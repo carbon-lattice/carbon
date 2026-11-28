@@ -1,6 +1,7 @@
 import { useLayoutEffect } from "react";
 import type { MessageKey } from "../i18n/i18n";
 import { preference } from "../settings/preference";
+import { withRecent } from "../ui/color";
 
 /*
  * The accent color of the app: a switch that is on, a done task,
@@ -14,6 +15,12 @@ export function parseHexColor(value: string): string | undefined {
   return /^#[0-9a-f]{6}$/i.test(value) ? value.toLowerCase() : undefined;
 }
 
+/**
+ * The default accent, as in tokens.css (`--cb-accent-default`): where the
+ * color picker starts.
+ */
+export const DEFAULT_ACCENT = "#00a896";
+
 /** The accent the user picked, or `null` for the default teal. */
 export const accentPreference = preference<string | null>(
   "carbon.accent",
@@ -21,6 +28,36 @@ export const accentPreference = preference<string | null>(
   parseHexColor,
   (value) => value ?? "",
 );
+
+/** How many colors of their own the settings remember. */
+const RECENT_LIMIT = 8;
+
+/** The colors picked last in the color picker, the latest first. */
+export const recentAccentsPreference = preference<readonly string[]>(
+  "carbon.accent.recent",
+  [],
+  (stored) => {
+    try {
+      const value: unknown = JSON.parse(stored);
+      if (!Array.isArray(value)) return undefined;
+      return value
+        .flatMap((item) =>
+          typeof item === "string" ? (parseHexColor(item) ?? []) : [],
+        )
+        .slice(0, RECENT_LIMIT);
+    } catch {
+      return undefined;
+    }
+  },
+  (value) => JSON.stringify(value),
+);
+
+/** Remembers a color picked in the color picker, first among the recent. */
+export function rememberAccent(color: string): void {
+  recentAccentsPreference.set(
+    withRecent(recentAccentsPreference.get(), color, RECENT_LIMIT),
+  );
+}
 
 /** The colors the settings offer besides the default and a custom one. */
 export const ACCENT_SWATCHES: readonly { color: string; label: MessageKey }[] =

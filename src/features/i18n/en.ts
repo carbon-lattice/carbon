@@ -27,6 +27,9 @@ export const en = {
   "browser.title": "Carbon runs as a desktop app",
   "browser.why":
     "This page is its interface without the app around it: notes, the index and the window come from Tauri, which a web browser does not have.",
+  "color.hex": "Color code",
+  "color.noRecent": "Colors you pick show here",
+  "color.recent": "Recent",
   "common.cancel": "Cancel",
   "common.close": "Close",
   "common.closeEscape": "Close (Escape)",

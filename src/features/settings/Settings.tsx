@@ -4,6 +4,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type ComponentPropsWithRef,
   type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
@@ -23,8 +24,11 @@ import { THEMES, themePreference, type Theme } from "../theme/use-theme";
 import {
   ACCENT_SWATCHES,
   accentPreference,
-  parseHexColor,
+  DEFAULT_ACCENT,
+  recentAccentsPreference,
+  rememberAccent,
 } from "../theme/accent";
+import { ColorPicker } from "../ui/ColorPicker";
 import { DELETE_TO, deleteToPreference } from "../trash/delete-to";
 import {
   INDENTS,
@@ -795,11 +799,12 @@ function AppearanceSettings() {
 
 /**
  * The accent color: the default teal, a few others, one of the user's own
- * from the color dialog of the system, and a reset to the default.
+ * from the color picker, and a reset to the default.
  */
 function AccentPicker() {
   const t = useT();
   const accent = accentPreference.use();
+  const recent = recentAccentsPreference.use();
   const custom =
     accent !== null && !ACCENT_SWATCHES.some((s) => s.color === accent);
   return (
@@ -807,42 +812,35 @@ function AccentPicker() {
       <AccentSwatch
         label={t("settings.accent.teal")}
         color="var(--cb-accent-default)"
-        selected={accent === null}
-        onPick={accentPreference.reset}
+        ring={accent === null ? "var(--cb-accent-default)" : null}
+        onClick={accentPreference.reset}
       />
       {ACCENT_SWATCHES.map((swatch) => (
         <AccentSwatch
           key={swatch.color}
           label={t(swatch.label)}
           color={swatch.color}
-          selected={accent === swatch.color}
-          onPick={() => accentPreference.set(swatch.color)}
+          ring={accent === swatch.color ? swatch.color : null}
+          onClick={() => accentPreference.set(swatch.color)}
         />
       ))}
-      <Tooltip label={t("settings.accent.custom")}>
-        <label
-          className={`${SWATCH_CLASS} relative cursor-pointer`}
-          style={
-            {
-              background: custom
-                ? accent
-                : "conic-gradient(#f43f5e, #f59e0b, #22c55e, #06b6d4, #6366f1, #d946ef, #f43f5e)",
-              "--tw-ring-color": custom ? accent : "transparent",
-            } as CSSProperties
+      <ColorPicker
+        label={t("settings.accent")}
+        value={accent ?? DEFAULT_ACCENT}
+        onChange={accentPreference.set}
+        recent={recent}
+        onPicked={rememberAccent}
+      >
+        <AccentSwatch
+          label={t("settings.accent.custom")}
+          color={
+            custom
+              ? accent
+              : "conic-gradient(#f43f5e, #f59e0b, #22c55e, #06b6d4, #6366f1, #d946ef, #f43f5e)"
           }
-        >
-          <input
-            type="color"
-            aria-label={t("settings.accent.custom")}
-            className="sr-only"
-            value={accent ?? "#00a896"}
-            onChange={(event) => {
-              const color = parseHexColor(event.target.value);
-              if (color !== undefined) accentPreference.set(color);
-            }}
-          />
-        </label>
-      </Tooltip>
+          ring={custom ? accent : null}
+        />
+      </ColorPicker>
       <ResetButton
         label={t("settings.accent.reset")}
         disabled={accent === null}
@@ -856,31 +854,34 @@ function AccentPicker() {
 const SWATCH_CLASS =
   "block size-5 shrink-0 rounded-full ring-2 ring-offset-2 ring-offset-bg outline-none";
 
+/**
+ * One swatch of the accent row, filled with `color`, with a ring of
+ * `ring` around it when given. Other props go to its button: the one of
+ * the color picker opens it.
+ */
 function AccentSwatch({
   label,
   color,
-  selected,
-  onPick,
+  ring,
+  ...props
 }: {
   label: string;
   color: string;
-  selected: boolean;
-  onPick: () => void;
-}) {
+  ring: string | null;
+} & ComponentPropsWithRef<"button">) {
   return (
     <Tooltip label={label}>
       <button
         type="button"
         aria-label={label}
-        aria-pressed={selected}
+        {...props}
         className={SWATCH_CLASS}
         style={
           {
             background: color,
-            "--tw-ring-color": selected ? color : "transparent",
+            "--tw-ring-color": ring ?? "transparent",
           } as CSSProperties
         }
-        onClick={onPick}
       />
     </Tooltip>
   );
