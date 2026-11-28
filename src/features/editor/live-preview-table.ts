@@ -29,6 +29,18 @@ import { webLinkStyle } from "./web-link";
 import { fadeBase, fadeStyles } from "./table-fade";
 
 /**
+ * A selected cell, of a whole table or of cells selected together. Over a
+ * whole block the tint of selected text is too strong, so it is lighter
+ * here, and the lines between the cells take it on: dark lines over the
+ * tint would stand out as a grid. The frame of the accent marks the edge.
+ */
+const selectedCell = {
+  backgroundImage:
+    "linear-gradient(color-mix(in srgb, var(--cb-accent) 16%, transparent), color-mix(in srgb, var(--cb-accent) 16%, transparent))",
+  borderColor: "color-mix(in srgb, var(--cb-accent) 30%, var(--cb-line))",
+};
+
+/**
  * Live preview of tables: a table is drawn as a table, and its cells are
  * edited where they are (`DrawnTable`): a click on a cell edits its
  * Markdown in it, in live preview as the rest of the note. While the
@@ -76,6 +88,7 @@ export const tablePreview = [
     // than it is drawn, and a box as wide as that cut off its right edge,
     // with room to spare beside it.
     ".cm-table-scroll": {
+      position: "relative",
       width: "100%",
       overflowX: "auto",
       overflowY: "hidden",
@@ -151,14 +164,28 @@ export const tablePreview = [
       { backgroundColor: "var(--cb-selection) !important" },
     // Shown while the selection is: with the focus, or held for the menu.
     "&.cm-focused .cm-table-selected .cm-table :is(th, td), &.cb-holding-selection .cm-table-selected .cm-table :is(th, td)":
-      {
-        backgroundImage:
-          "linear-gradient(var(--cb-selection), var(--cb-selection))",
-      },
+      selectedCell,
     ".cm-table tbody tr:last-child > :first-child, .cm-table:not(:has(tbody tr)) th:first-child":
       { borderBottomLeftRadius: "5px" },
     ".cm-table tbody tr:last-child > :last-child, .cm-table:not(:has(tbody tr)) th:last-child":
       { borderBottomRightRadius: "5px" },
+    // Cells selected together (`DrawnTable.select`): tinted as a whole
+    // table is, in a thick frame of the accent over the lines around them.
+    // A whole table selected has the frame around it, while it shows.
+    ".cm-table .cm-table-cell-selected": selectedCell,
+    ".cm-table:focus": { outline: "none" },
+    ".cm-table-frame": {
+      position: "absolute",
+      display: "none",
+      boxSizing: "border-box",
+      border: "2px solid var(--cb-accent)",
+      borderRadius: "4px",
+      pointerEvents: "none",
+    },
+    ".cm-table-frame.cm-table-frame-cells": { display: "block" },
+    ".cm-table-frame.cm-table-frame-whole": { borderRadius: "6px" },
+    "&.cm-focused .cm-table-selected .cm-table-frame-whole, &.cb-holding-selection .cm-table-selected .cm-table-frame-whole":
+      { display: "block" },
     ".cm-table .cm-table-editing": {
       boxShadow:
         "inset 0 0 0 1px color-mix(in srgb, var(--cb-link) 45%, transparent)",
@@ -189,7 +216,7 @@ export const tablePreview = [
  * the fade on those sides: as it scrolls, and as it, its box or the note
  * changes width. `TableWidget.destroy` stops it.
  */
-function watchOverflow(scroll: HTMLElement): void {
+function watchOverflow(scroll: HTMLElement, onResize: () => void): void {
   const update = () => {
     const more = scroll.scrollWidth - scroll.clientWidth;
     scroll.classList.toggle("cm-table-more-left", scroll.scrollLeft > 1);
@@ -201,7 +228,10 @@ function watchOverflow(scroll: HTMLElement): void {
   scroll.addEventListener("scroll", update, { passive: true });
   // The table too: it may grow while its box, as wide as the note, does
   // not, as when its font comes in. Then only the table tells.
-  const observer = new ResizeObserver(update);
+  const observer = new ResizeObserver(() => {
+    update();
+    onResize();
+  });
   observer.observe(scroll);
   if (scroll.firstElementChild !== null) {
     observer.observe(scroll.firstElementChild);
@@ -350,7 +380,7 @@ class TableWidget extends WidgetType {
   toDOM(view: EditorView): HTMLElement {
     const table = new DrawnTable(view, this.model);
     drawnTables.set(table.dom, table);
-    table.dom.classList.toggle("cm-table-selected", this.selected);
+    table.setSelected(this.selected);
     return table.dom;
   }
 
@@ -362,7 +392,7 @@ class TableWidget extends WidgetType {
     const table = drawnTables.get(dom);
     if (table === undefined) return false;
     table.update(this.model);
-    dom.classList.toggle("cm-table-selected", this.selected);
+    table.setSelected(this.selected);
     return true;
   }
 
@@ -405,6 +435,12 @@ interface Place {
  * the one below (a new row after the last), the arrows across the edges
  * of the cell to the cells around it and out of the table, and Escape
  * shows the Markdown of the whole table, as for changing its columns.
+ *
+ * Cells are selected together by dragging from one to another, or by a
+ * Shift+click from the cell being edited (`select`): Shift and the arrows
+ * grow or shrink the selection, Delete and Backspace empty its cells,
+ * Ctrl+C and Ctrl+X copy them as rows of text split by tabs, as a
+ * spreadsheet takes them; Escape, Enter or a click edit a cell again.
  */
 class DrawnTable {
   /** The box the table scrolls in, which the widget is. */
@@ -416,6 +452,12 @@ class DrawnTable {
     /** The editor in the cell, with the Markdown of the cell. */
     view: EditorView;
   } | null = null;
+  /** Cells selected together: the corners of their rectangle. */
+  private range: { anchor: Place; head: Place } | null = null;
+  /** Whether a selection of the note goes over the whole table. */
+  private whole = false;
+  /** The frame around the selected cells, or the whole table. */
+  private readonly frame: HTMLElement;
 
   constructor(
     private readonly view: EditorView,
@@ -429,11 +471,21 @@ class DrawnTable {
     );
     this.dom = document.createElement("div");
     this.dom.className = "cm-table-scroll";
-    this.dom.append(this.table);
+    this.frame = document.createElement("div");
+    this.frame.className = "cm-table-frame";
+    this.dom.append(this.table, this.frame);
+    // Takes the keys while cells are selected (`select`).
+    this.table.tabIndex = -1;
     this.draw();
-    watchOverflow(this.dom);
+    watchOverflow(this.dom, () => this.drawSelection());
 
     this.table.addEventListener("mousedown", (event) => this.click(event));
+    this.table.addEventListener("keydown", (event) => this.rangeKey(event));
+    this.table.addEventListener("focusout", (event) => {
+      if (this.range === null) return;
+      if (this.table.contains(event.relatedTarget as Node | null)) return;
+      this.select(null);
+    });
     this.table.addEventListener("focusout", (event) => {
       const element = this.editing?.element;
       if (element === undefined) return;
@@ -447,6 +499,13 @@ class DrawnTable {
     this.model = model;
     if (this.view.state.readOnly) this.finish();
     this.draw();
+  }
+
+  /** Whether a selection of the note goes over the whole table. */
+  setSelected(selected: boolean): void {
+    this.whole = selected;
+    this.dom.classList.toggle("cm-table-selected", selected);
+    this.drawSelection();
   }
 
   destroy(): void {
@@ -492,6 +551,7 @@ class DrawnTable {
       this.drawRow(body, index, row, "td"),
     );
     while (body.rows.length > this.model.rows.length) body.lastChild!.remove();
+    this.drawSelection();
     // The row being edited went, as by an undo.
     if (this.editing !== null && !this.editing.element.isConnected) {
       this.editing.view.destroy();
@@ -671,22 +731,282 @@ class DrawnTable {
     };
   }
 
+  /** The place of a drawn cell. */
+  private placeOf(element: HTMLTableCellElement): Place {
+    const tr = element.parentElement as HTMLTableRowElement;
+    return {
+      row: tr.parentElement?.tagName === "THEAD" ? -1 : tr.sectionRowIndex,
+      column: element.cellIndex,
+    };
+  }
+
+  /** The drawn cell of this table at a point on the screen, if any. */
+  private cellAt(x: number, y: number): HTMLTableCellElement | null {
+    const element = document
+      .elementFromPoint(x, y)
+      ?.closest<HTMLTableCellElement>("th, td");
+    return element !== null &&
+      element !== undefined &&
+      element.closest("table") === this.table
+      ? element
+      : null;
+  }
+
   private click(event: MouseEvent): void {
     if (this.view.state.readOnly || event.button !== 0) return;
     const element = (event.target as Element).closest<HTMLTableCellElement>(
       "th, td",
     );
     if (element === null) return;
+    const place = this.placeOf(element);
+    // Shift+click selects from the cell being edited, or the selection's
+    // first one, to this one.
+    const from = this.range?.anchor ?? this.editing?.place;
+    if (event.shiftKey && from !== undefined) {
+      event.preventDefault();
+      this.select({ anchor: from, head: place });
+      this.dragFrom(from);
+      return;
+    }
+    this.dragFrom(place);
     const content = element.firstElementChild as HTMLElement;
     // In the cell being edited the click puts the caret, as in any text.
     if (content === this.editing?.element) return;
     event.preventDefault();
-    const tr = element.parentElement as HTMLTableRowElement;
-    const place = {
-      row: tr.parentElement?.tagName === "THEAD" ? -1 : tr.sectionRowIndex,
-      column: element.cellIndex,
-    };
+    this.select(null);
     this.edit(place, { x: event.clientX, y: event.clientY });
+  }
+
+  /**
+   * Follows the pointer as the button is held, from the cell at `anchor`:
+   * once it goes into another cell, the cells between are selected.
+   */
+  private dragFrom(anchor: Place): void {
+    const move = (event: MouseEvent) => {
+      const element = this.cellAt(event.clientX, event.clientY);
+      if (element === null) return;
+      const head = this.placeOf(element);
+      if (
+        this.range === null &&
+        head.row === anchor.row &&
+        head.column === anchor.column
+      ) {
+        return;
+      }
+      event.preventDefault();
+      this.select({ anchor, head });
+    };
+    const up = () => {
+      document.removeEventListener("mousemove", move);
+      document.removeEventListener("mouseup", up);
+    };
+    document.addEventListener("mousemove", move);
+    document.addEventListener("mouseup", up);
+  }
+
+  /**
+   * Selects the cells of a rectangle, or none. The cell being edited is
+   * drawn again, and the table takes the keys.
+   */
+  private select(range: { anchor: Place; head: Place } | null): void {
+    if (range !== null) {
+      this.finish();
+      this.range = range;
+      if (document.activeElement !== this.table) {
+        this.table.focus({ preventScroll: true });
+      }
+    } else {
+      if (this.range === null) return;
+      this.range = null;
+    }
+    this.drawSelection();
+  }
+
+  /** The rows and columns the selected cells span, kept to the table. */
+  private bounds(): {
+    top: number;
+    bottom: number;
+    left: number;
+    right: number;
+  } | null {
+    if (this.range === null) return null;
+    const { anchor, head } = this.range;
+    const last = this.model.rows.length - 1;
+    const clampRow = (row: number) => Math.min(Math.max(row, -1), last);
+    const clampColumn = (column: number) =>
+      Math.min(Math.max(column, 0), this.columns - 1);
+    return {
+      top: clampRow(Math.min(anchor.row, head.row)),
+      bottom: clampRow(Math.max(anchor.row, head.row)),
+      left: clampColumn(Math.min(anchor.column, head.column)),
+      right: clampColumn(Math.max(anchor.column, head.column)),
+    };
+  }
+
+  /** The places of the selected cells, row by row, as in the note. */
+  private selectedPlaces(): Place[] {
+    const bounds = this.bounds();
+    if (bounds === null) return [];
+    const places: Place[] = [];
+    for (let row = bounds.top; row <= bounds.bottom; row++) {
+      for (let column = bounds.left; column <= bounds.right; column++) {
+        places.push({ row, column });
+      }
+    }
+    return places;
+  }
+
+  /** Tints the selected cells and puts the frame around them. */
+  private drawSelection(): void {
+    const bounds = this.bounds();
+    const rows = [
+      this.table.tHead!.rows[0],
+      ...Array.from(this.table.tBodies[0]!.rows),
+    ];
+    rows.forEach((tr, index) => {
+      if (tr === undefined) return;
+      const row = index - 1;
+      for (const cell of Array.from(tr.cells)) {
+        cell.classList.toggle(
+          "cm-table-cell-selected",
+          bounds !== null &&
+            row >= bounds.top &&
+            row <= bounds.bottom &&
+            cell.cellIndex >= bounds.left &&
+            cell.cellIndex <= bounds.right,
+        );
+      }
+    });
+
+    const frame = this.frame;
+    frame.classList.toggle("cm-table-frame-cells", bounds !== null);
+    frame.classList.toggle(
+      "cm-table-frame-whole",
+      bounds === null && this.whole,
+    );
+    // In the place of the table, which scrolls with it: from the lines
+    // around the cells, over them.
+    let box = {
+      left: 0,
+      top: 0,
+      width: this.table.offsetWidth,
+      height: this.table.offsetHeight,
+    };
+    if (bounds !== null) {
+      const first = this.cellElement({
+        row: bounds.top,
+        column: bounds.left,
+      })?.parentElement;
+      const last = this.cellElement({
+        row: bounds.bottom,
+        column: bounds.right,
+      })?.parentElement;
+      if (!first || !last) return;
+      // Cells are placed from inside the border of the table. Each has
+      // the line on its right and below it, but not by the edge, where
+      // the border of the table is that line.
+      const { clientLeft, clientTop } = this.table;
+      const left = clientLeft + first.offsetLeft - 1;
+      const top = clientTop + first.offsetTop - 1;
+      const right =
+        clientLeft +
+        last.offsetLeft +
+        last.offsetWidth +
+        (bounds.right === this.columns - 1 ? 1 : 0);
+      const bottom =
+        clientTop +
+        last.offsetTop +
+        last.offsetHeight +
+        (bounds.bottom === this.model.rows.length - 1 ? 1 : 0);
+      box = { left, top, width: right - left, height: bottom - top };
+    }
+    frame.style.left = `${this.table.offsetLeft + box.left}px`;
+    frame.style.top = `${this.table.offsetTop + box.top}px`;
+    frame.style.width = `${box.width}px`;
+    frame.style.height = `${box.height}px`;
+  }
+
+  /** The keys while cells are selected. */
+  private rangeKey(event: KeyboardEvent): void {
+    if (this.range === null || event.target !== this.table) return;
+    if (event.isComposing) return;
+    const { anchor, head } = this.range;
+    const mod = event.ctrlKey || event.metaKey;
+    const arrows: Record<string, [number, number]> = {
+      ArrowUp: [-1, 0],
+      ArrowDown: [1, 0],
+      ArrowLeft: [0, -1],
+      ArrowRight: [0, 1],
+    };
+    const arrow = arrows[event.key];
+    if (arrow !== undefined && !mod && !event.altKey) {
+      const to = {
+        row: Math.min(
+          Math.max(head.row + arrow[0], -1),
+          this.model.rows.length - 1,
+        ),
+        column: Math.min(Math.max(head.column + arrow[1], 0), this.columns - 1),
+      };
+      if (event.shiftKey) this.select({ anchor, head: to });
+      else {
+        this.select(null);
+        this.edit(to, "end");
+      }
+    } else if (
+      (event.key === "Delete" || event.key === "Backspace") &&
+      !mod &&
+      !event.altKey
+    ) {
+      this.clearSelected();
+    } else if (
+      mod &&
+      !event.altKey &&
+      (event.code === "KeyC" || event.code === "KeyX")
+    ) {
+      void navigator.clipboard
+        .writeText(this.selectedText())
+        .catch(() => undefined);
+      if (event.code === "KeyX") this.clearSelected();
+    } else if (mod && !event.altKey && event.code === "KeyZ") {
+      if (event.shiftKey) redo(this.view);
+      else undo(this.view);
+    } else if (mod && !event.altKey && event.code === "KeyY") {
+      redo(this.view);
+    } else if ((event.key === "Escape" || event.key === "Enter") && !mod) {
+      this.select(null);
+      this.edit(head, "end");
+    } else if (event.key === "Tab" && !mod && !event.altKey) {
+      this.select(null);
+      this.tab(head, event.shiftKey ? -1 : 1);
+    } else return;
+    event.preventDefault();
+    event.stopPropagation();
+  }
+
+  /** Empties the selected cells, in one change. */
+  private clearSelected(): void {
+    if (this.view.state.readOnly) return;
+    const changes = this.selectedPlaces().flatMap(
+      (place) => this.change(place, "") ?? [],
+    );
+    if (changes.length > 0) {
+      this.view.dispatch({ changes, userEvent: "delete" });
+    }
+  }
+
+  /** The Markdown of the selected cells: tabs between, a line a row. */
+  private selectedText(): string {
+    const bounds = this.bounds();
+    if (bounds === null) return "";
+    const lines: string[] = [];
+    for (let row = bounds.top; row <= bounds.bottom; row++) {
+      const cells: string[] = [];
+      for (let column = bounds.left; column <= bounds.right; column++) {
+        cells.push(this.cell({ row, column })?.raw ?? "");
+      }
+      lines.push(cells.join("\t"));
+    }
+    return lines.join("\n");
   }
 
   private key(event: KeyboardEvent, view: EditorView): boolean {
