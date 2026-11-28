@@ -133,7 +133,8 @@ export const tablePreview = [
     ".cm-table .cm-table-link": { color: "var(--cb-link)" },
     // The cell being edited shows its Markdown as it is written.
     ".cm-table .cm-table-editing": {
-      boxShadow: "inset 0 0 0 2px var(--cb-link)",
+      boxShadow:
+        "inset 0 0 0 1px color-mix(in srgb, var(--cb-link) 45%, transparent)",
     },
     ".cm-table-cell[contenteditable]": {
       outline: "none",
