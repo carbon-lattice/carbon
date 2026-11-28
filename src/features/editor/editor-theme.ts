@@ -49,7 +49,7 @@ export const editorTheme = EditorView.theme({
   },
   ".cm-line": { padding: "0" },
   // The cursor is drawn by the editor (drawSelection).
-  ".cm-cursor, .cm-dropCursor": { borderLeftColor: "var(--cb-fg)" },
+  ".cm-cursor, .cm-dropCursor": { borderLeftColor: "var(--cb-accent)" },
   // The selection is the one of the page, over the text only, not the
   // block drawSelection draws over whole lines. It hides this one with
   // !important; these selectors are more specific.

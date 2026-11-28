@@ -318,7 +318,7 @@ function InstallView({
             className="mt-3 h-1 overflow-hidden rounded-full bg-raise"
           >
             <div
-              className="h-full bg-solid transition-[width]"
+              className="h-full bg-accent transition-[width]"
               style={{ width: `${percent ?? 0}%` }}
             />
           </div>

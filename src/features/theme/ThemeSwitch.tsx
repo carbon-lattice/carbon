@@ -1,7 +1,12 @@
+import { useAccent } from "./accent";
 import { useTheme } from "./use-theme";
 
-/** Makes the theme commands work for the whole app; draws nothing. */
+/**
+ * Applies the theme and the accent color and makes the theme commands work
+ * for the whole app; draws nothing.
+ */
 export function ThemeSwitch() {
   useTheme();
+  useAccent();
   return null;
 }

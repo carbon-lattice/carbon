@@ -138,12 +138,12 @@ export const livePreview = [
     },
     ".cm-task:hover rect": { stroke: "var(--cb-muted)" },
     ".cm-task-checked rect, .cm-task-checked:hover rect": {
-      fill: "var(--cb-solid)",
-      stroke: "var(--cb-solid)",
+      fill: "var(--cb-accent)",
+      stroke: "var(--cb-accent)",
     },
     ".cm-task path": {
       fill: "none",
-      stroke: "var(--cb-on-solid)",
+      stroke: "var(--cb-on-accent)",
       strokeWidth: "1.75",
       strokeLinecap: "round",
       strokeLinejoin: "round",

@@ -47,6 +47,8 @@
   --color-fg: var(--cb-fg);
   --color-muted: var(--cb-muted);
   --color-faint: var(--cb-faint);
+  --color-accent: var(--cb-accent);
+  --color-on-accent: var(--cb-on-accent);
   --color-link: var(--cb-link);
   --color-highlight: var(--cb-highlight);
   --color-solid: var(--cb-solid);

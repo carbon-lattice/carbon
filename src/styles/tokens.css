@@ -31,7 +31,23 @@
   --cb-muted: #4f5359;
   --cb-faint: #666b71;
 
-  /* Accent */
+  /*
+   * The accent of the app: a switch that is on, a done task, the text
+   * cursor. Teal by default; a color picked in the settings replaces
+   * --cb-accent and --cb-on-accent on the root element (accent.ts), the
+   * same in both themes. --cb-accent-default stays for the settings to
+   * show.
+   *
+   * The default is one color for both themes now: #00a896 holds up on
+   * white and on the dark background. It is still set in each theme,
+   * with --cb-on-accent, so the themes can get shades of their own if one
+   * color stops fitting both (it was #0d9488 light, #2dd4bf dark, with a
+   * white --cb-on-accent in the light theme).
+   */
+  --cb-accent-default: #00a896;
+  --cb-accent: var(--cb-accent-default);
+  --cb-on-accent: #0e0f10;
+
   --cb-link: #2c5a96;
   --cb-highlight: #d3d5d8; /* search match background */
   /*
@@ -110,6 +126,8 @@
     --cb-muted: #a4a7ac;
     --cb-faint: #8b8f94;
     --cb-link: #a9c1de;
+    --cb-accent-default: #00a896;
+    --cb-on-accent: #0e0f10;
     --cb-highlight: #2e3033;
     --cb-selection: rgb(231 232 234 / 0.2); /* as #3a3b3d on bg */
     --cb-solid: #e7e8ea;
@@ -155,6 +173,8 @@
   --cb-muted: #a4a7ac;
   --cb-faint: #8b8f94;
   --cb-link: #a9c1de;
+  --cb-accent-default: #00a896;
+  --cb-on-accent: #0e0f10;
   --cb-highlight: #2e3033;
   --cb-selection: rgb(231 232 234 / 0.2); /* as #3a3b3d on bg */
   --cb-solid: #e7e8ea;

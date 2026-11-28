@@ -4,6 +4,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
   type Ref,
@@ -19,6 +20,11 @@ import {
   type MessageKey,
 } from "../i18n/i18n";
 import { THEMES, themePreference, type Theme } from "../theme/use-theme";
+import {
+  ACCENT_SWATCHES,
+  accentPreference,
+  parseHexColor,
+} from "../theme/accent";
 import { DELETE_TO, deleteToPreference } from "../trash/delete-to";
 import {
   INDENTS,
@@ -749,6 +755,9 @@ function AppearanceSettings() {
             onChange={themePreference.set}
           />
         </Row>
+        <Row label={t("settings.accent")}>
+          <AccentPicker />
+        </Row>
         <Row label={t("settings.zoom")}>
           <SettingSelect
             label={t("settings.zoom")}
@@ -781,6 +790,99 @@ function AppearanceSettings() {
         ))}
       </Rows>
     </>
+  );
+}
+
+/**
+ * The accent color: the default teal, a few others, one of the user's own
+ * from the color dialog of the system, and a reset to the default.
+ */
+function AccentPicker() {
+  const t = useT();
+  const accent = accentPreference.use();
+  const custom =
+    accent !== null && !ACCENT_SWATCHES.some((s) => s.color === accent);
+  return (
+    <div className="flex items-center gap-2.5">
+      <AccentSwatch
+        label={t("settings.accent.teal")}
+        color="var(--cb-accent-default)"
+        selected={accent === null}
+        onPick={accentPreference.reset}
+      />
+      {ACCENT_SWATCHES.map((swatch) => (
+        <AccentSwatch
+          key={swatch.color}
+          label={t(swatch.label)}
+          color={swatch.color}
+          selected={accent === swatch.color}
+          onPick={() => accentPreference.set(swatch.color)}
+        />
+      ))}
+      <Tooltip label={t("settings.accent.custom")}>
+        <label
+          className={`${SWATCH_CLASS} relative cursor-pointer`}
+          style={
+            {
+              background: custom
+                ? accent
+                : "conic-gradient(#f43f5e, #f59e0b, #22c55e, #06b6d4, #6366f1, #d946ef, #f43f5e)",
+              "--tw-ring-color": custom ? accent : "transparent",
+            } as CSSProperties
+          }
+        >
+          <input
+            type="color"
+            aria-label={t("settings.accent.custom")}
+            className="sr-only"
+            value={accent ?? "#00a896"}
+            onChange={(event) => {
+              const color = parseHexColor(event.target.value);
+              if (color !== undefined) accentPreference.set(color);
+            }}
+          />
+        </label>
+      </Tooltip>
+      <ResetButton
+        label={t("settings.accent.reset")}
+        disabled={accent === null}
+        onReset={accentPreference.reset}
+      />
+    </div>
+  );
+}
+
+/** A round swatch; the chosen one has a ring of its color around it. */
+const SWATCH_CLASS =
+  "block size-5 shrink-0 rounded-full ring-2 ring-offset-2 ring-offset-bg outline-none";
+
+function AccentSwatch({
+  label,
+  color,
+  selected,
+  onPick,
+}: {
+  label: string;
+  color: string;
+  selected: boolean;
+  onPick: () => void;
+}) {
+  return (
+    <Tooltip label={label}>
+      <button
+        type="button"
+        aria-label={label}
+        aria-pressed={selected}
+        className={SWATCH_CLASS}
+        style={
+          {
+            background: color,
+            "--tw-ring-color": selected ? color : "transparent",
+          } as CSSProperties
+        }
+        onClick={onPick}
+      />
+    </Tooltip>
   );
 }
 

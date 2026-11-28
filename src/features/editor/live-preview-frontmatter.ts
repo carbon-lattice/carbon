@@ -147,7 +147,7 @@ export const frontmatterPreview = [
     },
     ".cm-frontmatter-check": {
       margin: "0",
-      accentColor: "var(--cb-solid)",
+      accentColor: "var(--cb-accent)",
       cursor: "pointer",
     },
     ".cm-frontmatter-remove": {
