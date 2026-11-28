@@ -3,8 +3,8 @@ import type { MessageKey } from "../i18n/i18n";
 import { preference } from "../settings/preference";
 
 /*
- * The accent color of the app: a switch that is on, a done task, the text
- * cursor. By default it is teal, set in each theme (`--cb-accent-default`
+ * The accent color of the app: a switch that is on, a done task,
+ * selected text. By default it is teal, set in each theme (`--cb-accent-default`
  * in tokens.css), though one color for both now. A color the user picks
  * is the same in both themes.
  */
