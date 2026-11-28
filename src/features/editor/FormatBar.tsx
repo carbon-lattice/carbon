@@ -177,7 +177,7 @@ const WHEEL_STEP = 50;
  * of a level picked from a menu, lists, quotes and code blocks, on the
  * selection or at the cursor. A press keeps the focus in the text, so the
  * cursor stays where it was and typing goes on. Its frame is in the accent,
- * so it stands out from the note; its size is picked in its menu, or with
+ * 2 pixels as the one of a selected table, so it stands out from the note; its size is picked in its menu, or with
  * Ctrl and the wheel over it.
  */
 export function FormatBar({ view }: { view: () => EditorView | null }) {
@@ -234,7 +234,7 @@ export function FormatBar({ view }: { view: () => EditorView | null }) {
     <ContextMenu.Root>
       <ContextMenu.Trigger
         ref={bar}
-        className="absolute inset-x-3 bottom-3 z-10 mx-auto flex w-fit max-w-full items-center gap-0.5 overflow-x-auto rounded-lg border border-accent/45 bg-bg p-1 shadow-dialog"
+        className="absolute inset-x-3 bottom-3 z-10 mx-auto flex w-fit max-w-full items-center gap-0.5 overflow-x-auto rounded-lg border-2 border-accent bg-bg p-1 shadow-dialog"
       >
         {GROUPS.map((group, index) => (
           <Fragment key={index}>
