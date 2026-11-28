@@ -1,11 +1,21 @@
+import { ContextMenu } from "@base-ui/react/context-menu";
+import { Menu } from "@base-ui/react/menu";
 import type { EditorView } from "@codemirror/view";
-import { Fragment, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { useT, type MessageKey } from "../i18n/i18n";
 import { Tooltip } from "../ui/Tooltip";
 import {
+  FORMAT_BAR_SIZES,
+  formatBarSizePreference,
+  stepFormatBarSize,
+  type FormatBarSize,
+} from "./format-bar-size";
+import { holdSelection } from "./held-selection";
+import {
   clearFormatting,
-  cycleHeading,
+  headingLevel,
   insertLink,
+  setHeading,
   toggleBold,
   toggleBulletList,
   toggleCodeBlock,
@@ -14,13 +24,16 @@ import {
   toggleOrderedList,
   toggleQuote,
   toggleStrikethrough,
+  toggleSubscript,
+  toggleSuperscript,
   toggleTaskList,
   type FormatCommand,
 } from "./formatting";
 
 interface FormatButton {
   label: MessageKey;
-  command: FormatCommand;
+  /** What a press does; `null` for the heading, which opens its menu. */
+  command: FormatCommand | null;
   /** The shapes of its icon, drawn on 16 by 16. */
   icon: ReactNode;
 }
@@ -56,6 +69,22 @@ const GROUPS: FormatButton[][] = [
       icon: <path d="M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5" />,
     },
     {
+      label: "format.subscript",
+      command: toggleSubscript,
+      // An x with a small 2 below at its right.
+      icon: (
+        <path d="M2.5 4l5.5 6.5M8 4 2.5 10.5M11 11.25c.15-.5.6-.85 1.2-.85.65 0 1.1.4 1.1.95 0 .9-2.3 1.35-2.3 2.4h2.4" />
+      ),
+    },
+    {
+      label: "format.superscript",
+      command: toggleSuperscript,
+      // An x with a small 2 above at its right.
+      icon: (
+        <path d="M2.5 5.5 8 12M8 5.5 2.5 12M11 3.25c.15-.5.6-.85 1.2-.85.65 0 1.1.4 1.1.95 0 .9-2.3 1.35-2.3 2.4h2.4" />
+      ),
+    },
+    {
       label: "format.link",
       command: insertLink,
       icon: (
@@ -66,7 +95,7 @@ const GROUPS: FormatButton[][] = [
   [
     {
       label: "format.heading",
-      command: cycleHeading,
+      command: null,
       icon: <path d="M3.5 3v10M11.5 3v10M3.5 8h8" />,
     },
     {
@@ -120,14 +149,42 @@ const GROUPS: FormatButton[][] = [
   ],
 ];
 
+/** The buttons and their icons at each size of the bar. */
+const SIZES: Record<FormatBarSize, { button: string; icon: string }> = {
+  small: { button: "size-7", icon: "size-4" },
+  medium: { button: "size-8", icon: "size-5" },
+  large: { button: "size-10", icon: "size-6" },
+};
+
+const SIZE_LABELS: Record<FormatBarSize, MessageKey> = {
+  small: "format.size.small",
+  medium: "format.size.medium",
+  large: "format.size.large",
+};
+
+const buttonClass =
+  "flex shrink-0 items-center justify-center rounded-md text-muted transition-colors duration-100 outline-none hover:bg-accent/8 hover:text-fg data-popup-open:bg-accent/15 data-popup-open:text-fg";
+
+const menuItem =
+  "flex h-7 cursor-default items-center gap-2 rounded-sm px-2 whitespace-nowrap outline-none select-none data-highlighted:bg-raise";
+
+/** How far the wheel turns, in pixels, for one size of the bar. */
+const WHEEL_STEP = 50;
+
 /**
- * The formatting bar, floating over the bottom of a note: bold, italic and the other marks, a
- * link, headings, lists, quotes and code blocks, on the selection or at
- * the cursor. A press keeps the focus in the text, so the cursor stays
- * where it was and typing goes on.
+ * The formatting bar, floating over the bottom of a note: bold, italic and
+ * the other marks, small text below and above the line, a link, headings
+ * of a level picked from a menu, lists, quotes and code blocks, on the
+ * selection or at the cursor. A press keeps the focus in the text, so the
+ * cursor stays where it was and typing goes on. Its frame is in the accent,
+ * so it stands out from the note; its size is picked in its menu, or with
+ * Ctrl and the wheel over it.
  */
 export function FormatBar({ view }: { view: () => EditorView | null }) {
   const t = useT();
+  const size = SIZES[formatBarSizePreference.use()];
+  const bar = useRef<HTMLDivElement>(null);
+
   function run(command: FormatCommand) {
     const editor = view();
     if (editor === null) return;
@@ -136,46 +193,212 @@ export function FormatBar({ view }: { view: () => EditorView | null }) {
     editor.focus();
   }
 
+  // Ctrl and the wheel over the bar change its size, not the text of the
+  // note: a listener of its own, which may keep the wheel from the page.
+  useEffect(() => {
+    const element = bar.current;
+    if (element === null) return;
+    let turned = 0;
+    const onWheel = (event: WheelEvent) => {
+      if (!event.ctrlKey && !event.metaKey) return;
+      event.preventDefault();
+      event.stopPropagation();
+      turned += event.deltaY;
+      if (Math.abs(turned) < WHEEL_STEP) return;
+      // Away from the user, up, makes it larger.
+      stepFormatBarSize(turned < 0 ? 1 : -1);
+      turned = 0;
+    };
+    element.addEventListener("wheel", onWheel, { passive: false });
+    return () => element.removeEventListener("wheel", onWheel);
+  }, []);
+
+  const icon = (button: FormatButton) => (
+    <svg
+      viewBox="0 0 16 16"
+      aria-hidden="true"
+      className={size.icon}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.25"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {button.icon}
+    </svg>
+  );
+
   // Centered by its margins, not by a transform: a shift of half its width
   // can land between pixels, and WebKitGTK then draws the icons blurred.
   return (
-    <div className="absolute inset-x-3 bottom-3 z-10 mx-auto flex w-fit max-w-full items-center gap-0.5 overflow-x-auto rounded-lg border border-line bg-bg p-1 shadow-dialog">
-      {GROUPS.map((group, index) => (
-        <Fragment key={index}>
-          {index > 0 && (
-            <span
-              aria-hidden="true"
-              className="mx-1 h-5 w-px shrink-0 bg-line"
-            />
-          )}
-          {group.map((button) => (
-            <Tooltip key={button.label} label={t(button.label)} side="top">
-              <button
-                type="button"
-                aria-label={t(button.label)}
-                className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted transition-colors duration-100 outline-none hover:bg-selected hover:text-fg"
-                // The text keeps the focus and its selection.
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => run(button.command)}
-              >
-                <svg
-                  viewBox="0 0 16 16"
-                  aria-hidden="true"
-                  className="size-5"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.25"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
+    <ContextMenu.Root>
+      <ContextMenu.Trigger
+        ref={bar}
+        className="absolute inset-x-3 bottom-3 z-10 mx-auto flex w-fit max-w-full items-center gap-0.5 overflow-x-auto rounded-lg border border-accent/45 bg-bg p-1 shadow-dialog"
+      >
+        {GROUPS.map((group, index) => (
+          <Fragment key={index}>
+            {index > 0 && (
+              <span
+                aria-hidden="true"
+                className="mx-1 h-5 w-px shrink-0 bg-line"
+              />
+            )}
+            {group.map((button) =>
+              button.command === null ? (
+                <HeadingMenu
+                  key={button.label}
+                  view={view}
+                  run={run}
+                  label={t(button.label)}
+                  className={`${buttonClass} ${size.button}`}
                 >
-                  {button.icon}
-                </svg>
-              </button>
-            </Tooltip>
-          ))}
-        </Fragment>
-      ))}
-    </div>
+                  {icon(button)}
+                </HeadingMenu>
+              ) : (
+                <Tooltip key={button.label} label={t(button.label)} side="top">
+                  <button
+                    type="button"
+                    aria-label={t(button.label)}
+                    className={`${buttonClass} ${size.button}`}
+                    // The text keeps the focus and its selection.
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => run(button.command!)}
+                  >
+                    {icon(button)}
+                  </button>
+                </Tooltip>
+              ),
+            )}
+          </Fragment>
+        ))}
+      </ContextMenu.Trigger>
+      <ContextMenu.Portal>
+        <ContextMenu.Positioner className="z-50 outline-none">
+          <ContextMenu.Popup
+            finalFocus={() => view()?.contentDOM ?? false}
+            className="min-w-48 rounded-md border border-line bg-bg p-1 text-ui text-fg shadow-dialog outline-none"
+          >
+            <div className="px-2 py-1 text-small text-muted">
+              {t("format.size")}
+            </div>
+            <ContextMenu.RadioGroup
+              value={formatBarSizePreference.get()}
+              onValueChange={(next: FormatBarSize) =>
+                formatBarSizePreference.set(next)
+              }
+            >
+              {FORMAT_BAR_SIZES.map((value) => (
+                <ContextMenu.RadioItem
+                  key={value}
+                  value={value}
+                  className={menuItem}
+                >
+                  <span className="flex-1">{t(SIZE_LABELS[value])}</span>
+                  <span className="flex size-4 shrink-0 items-center justify-center">
+                    <ContextMenu.RadioItemIndicator>
+                      <Check />
+                    </ContextMenu.RadioItemIndicator>
+                  </span>
+                </ContextMenu.RadioItem>
+              ))}
+            </ContextMenu.RadioGroup>
+          </ContextMenu.Popup>
+        </ContextMenu.Positioner>
+      </ContextMenu.Portal>
+    </ContextMenu.Root>
+  );
+}
+
+/** The levels the heading menu offers. */
+const LEVELS = [1, 2, 3, 4, 5, 6];
+
+/**
+ * The heading button: a menu of the levels, the one of the line of the
+ * cursor checked; that one picked again takes the heading off. While it
+ * is open the note keeps its cursor in sight (`holdSelection`).
+ */
+function HeadingMenu({
+  view,
+  run,
+  label,
+  className,
+  children,
+}: {
+  view: () => EditorView | null;
+  run: (command: FormatCommand) => void;
+  label: string;
+  className: string;
+  children: ReactNode;
+}) {
+  const t = useT();
+  const [level, setLevel] = useState(0);
+  return (
+    <Menu.Root
+      onOpenChange={(open) => {
+        const editor = view();
+        if (editor === null || !open) return;
+        setLevel(headingLevel(editor.state));
+        holdSelection(editor, editor.hasFocus);
+      }}
+    >
+      <Tooltip label={label} side="top">
+        <Menu.Trigger aria-label={label} className={className}>
+          {children}
+        </Menu.Trigger>
+      </Tooltip>
+      <Menu.Portal>
+        <Menu.Positioner
+          side="top"
+          align="center"
+          sideOffset={6}
+          collisionPadding={8}
+          className="z-50 outline-none"
+        >
+          <Menu.Popup
+            // Back to the text, where the cursor is.
+            finalFocus={() => view()?.contentDOM ?? false}
+            className="min-w-48 rounded-md border border-line bg-bg p-1 text-ui text-fg shadow-dialog outline-none"
+          >
+            {LEVELS.map((value) => (
+              <Menu.Item
+                key={value}
+                className={menuItem}
+                onClick={() => run(setHeading(value === level ? 0 : value))}
+              >
+                <span className="w-6 shrink-0 font-mono text-small text-faint">
+                  H{value}
+                </span>
+                <span className="flex-1">
+                  {t("format.headingLevel", { level: value })}
+                </span>
+                <span className="flex size-4 shrink-0 items-center justify-center">
+                  {value === level && <Check />}
+                </span>
+              </Menu.Item>
+            ))}
+          </Menu.Popup>
+        </Menu.Positioner>
+      </Menu.Portal>
+    </Menu.Root>
+  );
+}
+
+/** The tick of the item checked in a menu. */
+function Check() {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      aria-hidden="true"
+      className="size-4"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M3.5 8.5l3 3 6-7" />
+    </svg>
   );
 }
 

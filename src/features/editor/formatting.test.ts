@@ -3,8 +3,9 @@ import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { EditorSelection, EditorState } from "@codemirror/state";
 import {
   clearFormatting,
-  cycleHeading,
+  headingLevel,
   insertLink,
+  setHeading,
   toggleBold,
   toggleBulletList,
   toggleCodeBlock,
@@ -13,6 +14,8 @@ import {
   toggleOrderedList,
   toggleQuote,
   toggleStrikethrough,
+  toggleSubscript,
+  toggleSuperscript,
   toggleTaskList,
   type FormatCommand,
 } from "./formatting";
@@ -101,14 +104,6 @@ describe("insertLink", () => {
   });
 });
 
-describe("cycleHeading", () => {
-  test("goes round none, #, ##, ### and none", () => {
-    expect(run(cycleHeading, "Ti|tle")).toBe("# Ti|tle");
-    expect(run(cycleHeading, "# Ti|tle")).toBe("## Ti|tle");
-    expect(run(cycleHeading, "### Ti|tle")).toBe("Ti|tle");
-  });
-});
-
 describe("lists", () => {
   test("make each selected line an item, and take it off again", () => {
     expect(run(toggleBulletList, "[a\nb]")).toBe("- [a\n- b]");
@@ -183,5 +178,42 @@ describe("clearFormatting", () => {
 
   test("keeps links", () => {
     expect(all(clearFormatting, "see [x](y) **z**")).toBe("see [x](y) z");
+  });
+});
+
+describe("headings of a chosen level", () => {
+  test("a line gets the level, in place of the one it had", () => {
+    expect(run(setHeading(2), "Ti|tle")).toBe("## Ti|tle");
+    expect(run(setHeading(4), "# Ti|tle")).toBe("#### Ti|tle");
+    expect(run(setHeading(1), "- [x] Ta|sk")).toBe("- [x] # Ta|sk");
+  });
+
+  test("level 0 makes it plain text", () => {
+    expect(run(setHeading(0), "### Ti|tle")).toBe("Ti|tle");
+    expect(run(setHeading(0), "Ti|tle")).toBe("Ti|tle");
+  });
+
+  test("the level of the line of the cursor", () => {
+    const state = (doc: string) =>
+      EditorState.create({ doc, selection: EditorSelection.single(3) });
+    expect(headingLevel(state("## Title"))).toBe(2);
+    expect(headingLevel(state("Title"))).toBe(0);
+  });
+});
+
+describe("small text below and above the line", () => {
+  test("around the selection, the word, or empty at the cursor", () => {
+    expect(run(toggleSubscript, "H[2]O")).toBe("H<sub>[2]</sub>O");
+    expect(run(toggleSuperscript, "x squ|ared")).toBe("x <sup>squ|ared</sup>");
+    expect(run(toggleSuperscript, "x^ |")).toBe("x^ <sup>|</sup>");
+  });
+
+  test("inside the tags, or with them selected, they come off", () => {
+    expect(run(toggleSubscript, "H<sub>|2</sub>O")).toBe("H|2O");
+    expect(run(toggleSubscript, "H[<sub>2</sub>]O")).toBe("H[2]O");
+    // After the tags, not in them: new ones, at the edge of the word.
+    expect(run(toggleSuperscript, "<sup>a</sup> b|")).toBe(
+      "<sup>a</sup> b<sup>|</sup>",
+    );
   });
 });

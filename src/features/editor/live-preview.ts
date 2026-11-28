@@ -30,7 +30,8 @@ import { holdingChanged, keepsFocus } from "./held-selection";
  * hidden and only the formatting shows, except in the element the cursor is
  * in, which shows its raw Markdown so it can be edited.
  *
- * Covers headings, bold, italic, strikethrough, inline code, wiki links,
+ * Covers headings, bold, italic, strikethrough, inline code, small text
+ * below and above the line (`<sub>`, `<sup>`), wiki links,
  * lists, task checkboxes, quotes, callouts, horizontal rules and code
  * blocks (`live-preview-code.ts`). Hiding is decoration only: the text of the note changes only
  * when the user types or ticks a task.
@@ -75,6 +76,9 @@ export const livePreview = [
       fontSize: noteSize(13),
     },
     ".cm-unseen, .cm-unseen *": { color: "transparent" },
+    // Small text below and above the line (`toggleSubscript`).
+    ".cm-sub": { verticalAlign: "sub", fontSize: "0.75em" },
+    ".cm-sup": { verticalAlign: "super", fontSize: "0.75em" },
     // A code block is drawn line by line: every line carries the sides of
     // the box, the first and the last one close it.
     ".cm-line.cm-code": {
@@ -317,6 +321,12 @@ const calloutTitle = Decoration.mark({ class: "cm-callout-title" });
 const task = (checked: boolean) =>
   Decoration.replace({ widget: new TaskWidget(checked) });
 
+/** The opening tags of small text, their closing tag and how it is drawn. */
+const SMALL_TEXT: Record<string, { close: string; mark: Decoration }> = {
+  "<sub>": { close: "</sub>", mark: Decoration.mark({ class: "cm-sub" }) },
+  "<sup>": { close: "</sup>", mark: Decoration.mark({ class: "cm-sup" }) },
+};
+
 /** Inline elements and the name of the marks around their text. */
 const INLINE_MARKS: Record<string, string> = {
   Emphasis: "EmphasisMark",
@@ -364,6 +374,30 @@ function decorate(view: EditorView): DecorationSet {
       const after = state.sliceDoc(marker.to, text.to);
       const from = marker.to + (after.length - after.trimStart().length);
       if (from < text.to) ranges.push(taskDone.range(from, text.to));
+    }
+  }
+
+  /**
+   * Small text below or above the line, `<sub>` or `<sup>` and its closing
+   * tag on the same line: drawn small and low or high, the tags hidden
+   * unless the cursor is in it. Visited at the opening tag.
+   */
+  function decorateSmallText(tag: SyntaxNode) {
+    const kind = SMALL_TEXT[state.sliceDoc(tag.from, tag.to).toLowerCase()];
+    if (kind === undefined) return;
+    const line = state.doc.lineAt(tag.from);
+    const closeAt = state
+      .sliceDoc(tag.to, line.to)
+      .toLowerCase()
+      .indexOf(kind.close);
+    if (closeAt === -1) return;
+    const close = tag.to + closeAt;
+    if (close > tag.to) ranges.push(kind.mark.range(tag.to, close));
+    if (!editing(tag.from, close + kind.close.length)) {
+      ranges.push(
+        hide.range(tag.from, tag.to),
+        hide.range(close, close + kind.close.length),
+      );
     }
   }
 
@@ -495,6 +529,8 @@ function decorate(view: EditorView): DecorationSet {
           if (!editing(node.from, node.to)) {
             ranges.push(hide.range(node.from, node.from + 1));
           }
+        } else if (name === "HTMLTag") {
+          decorateSmallText(node);
         } else if (name in INLINE_MARKS && !editing(node.from, node.to)) {
           // The backticks of inline code stay in place, only unseen: the
           // box keeps its width when the cursor comes in and shows them.

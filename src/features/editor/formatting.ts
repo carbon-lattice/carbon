@@ -255,17 +255,111 @@ function parts(line: Line) {
 }
 
 /**
- * The heading of each selected line one level further, round the levels
- * a note mostly uses: none, "#", "##", "###", and none again.
+ * The heading of each selected line set to `level`, 1 to 6, or taken off
+ * with 0: the lines become plain text.
  */
-export const cycleHeading: FormatCommand = (state) =>
-  onLines(state, (line) => {
-    const { indent, quote, list, heading } = parts(line);
-    const level = heading.trim().length;
-    const next = level >= 3 ? "" : `${"#".repeat(level + 1)} `;
-    const from = line.from + indent.length + quote.length + list.length;
-    return { from, to: from + heading.length, insert: next };
-  });
+export function setHeading(level: number): FormatCommand {
+  const mark = level === 0 ? "" : `${"#".repeat(level)} `;
+  return (state) =>
+    onLines(state, (line) => {
+      const { indent, quote, list, heading } = parts(line);
+      if (heading === mark) return null;
+      const from = line.from + indent.length + quote.length + list.length;
+      return { from, to: from + heading.length, insert: mark };
+    });
+}
+
+/** The level of the heading on the line of the cursor; 0 for none. */
+export function headingLevel(state: EditorState): number {
+  const line = state.doc.lineAt(state.selection.main.head);
+  return parts(line).heading.trim().length;
+}
+
+/** An HTML tag around text, for what Markdown has no mark of its own. */
+interface HtmlTag {
+  open: string;
+  close: string;
+}
+
+/**
+ * Small text below the line, as in H<sub>2</sub>O, or above it, as in
+ * x<sup>2</sup>: Markdown has no mark for them, HTML does, and GitHub and
+ * Obsidian show it so too. Live preview hides the tags.
+ */
+export const toggleSubscript = toggleTag({ open: "<sub>", close: "</sub>" });
+export const toggleSuperscript = toggleTag({ open: "<sup>", close: "</sup>" });
+
+/**
+ * A pair of tags on each selection, as `toggleInline` puts a mark: around
+ * the selected text, the word at the cursor, or empty with the cursor in
+ * it. In text inside the tags on its line, or with the tags selected too,
+ * the tags come off instead.
+ */
+function toggleTag({ open, close }: HtmlTag): FormatCommand {
+  return (state) => {
+    if (state.readOnly) return null;
+    return {
+      ...state.changeByRange((range) => {
+        const line = state.doc.lineAt(range.from);
+        const unwrapAt = (openAt: number, closeAt: number) => {
+          const changes = state.changes([
+            { from: openAt, to: openAt + open.length },
+            { from: closeAt, to: closeAt + close.length },
+          ]);
+          return {
+            changes,
+            range: EditorSelection.range(
+              changes.mapPos(range.anchor, -1),
+              changes.mapPos(range.head, -1),
+            ),
+          };
+        };
+        // Inside the tags on its line.
+        const before = state.sliceDoc(line.from, range.from);
+        const openAt = before.lastIndexOf(open);
+        if (
+          openAt !== -1 &&
+          !before.slice(openAt).includes(close) &&
+          range.to <= line.to
+        ) {
+          const after = state.sliceDoc(range.to, line.to);
+          const closeAt = after.indexOf(close);
+          if (closeAt !== -1 && !after.slice(0, closeAt).includes(open)) {
+            return unwrapAt(line.from + openAt, range.to + closeAt);
+          }
+        }
+        // The tags selected with their text.
+        const text = state.sliceDoc(range.from, range.to);
+        if (
+          text.length >= open.length + close.length &&
+          text.startsWith(open) &&
+          text.endsWith(close)
+        ) {
+          return unwrapAt(range.from, range.to - close.length);
+        }
+        let { from, to } = range;
+        if (range.empty) {
+          const word = wordAt(line, range.from);
+          if (word !== null) ({ from, to } = word);
+        }
+        return {
+          changes: [
+            { from, insert: open },
+            { from: to, insert: close },
+          ],
+          range: range.empty
+            ? EditorSelection.cursor(range.from + open.length)
+            : EditorSelection.range(
+                range.from + open.length,
+                range.to + open.length,
+              ),
+        };
+      }),
+      scrollIntoView: true,
+      userEvent: "input.format",
+    };
+  };
+}
 
 type ListKind = "bullet" | "ordered" | "task";
 
