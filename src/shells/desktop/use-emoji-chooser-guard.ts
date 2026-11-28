@@ -3,7 +3,8 @@ import { useEffect } from "react";
 /**
  * WebKitGTK opens the emoji chooser of GTK on Ctrl+. and Ctrl+; in any
  * field and in the editor. On a Russian layout the key of "/" types ".",
- * so Ctrl+/ opened it too. This turns the chooser off: a key press the
+ * so Ctrl+/ opened it too. The app has an emoji picker of its own, on
+ * Ctrl+. (`EmojiPicker`). This turns the chooser off: a key press the
  * page marks handled is not passed on to GTK. Shortcuts set on these keys
  * still run, their handlers do not look at whether a press was handled.
  * Listens before everything else, so no handler can keep the press from

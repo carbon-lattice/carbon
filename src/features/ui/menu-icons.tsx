@@ -28,6 +28,14 @@ export const menuIcons = {
       <rect x="5.5" y="1.5" width="5" height="2.5" rx="0.75" />
     </>
   ),
+  // A smiling face.
+  emoji: (
+    <>
+      <circle cx="8" cy="8" r="6" />
+      <path d="M5.5 9.5a3 3 0 0 0 5 0" />
+      <path d="M6 6.25v.5M10 6.25v.5" />
+    </>
+  ),
   // A frame of dashes round the text.
   selectAll: (
     <>

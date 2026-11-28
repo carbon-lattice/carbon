@@ -86,6 +86,7 @@ import { TabBar } from "./TabBar";
 import { useContextMenuGuard } from "./use-context-menu-guard";
 import { useTabFocusGuard } from "./use-tab-focus-guard";
 import { useEmojiChooserGuard } from "./use-emoji-chooser-guard";
+import { EmojiPicker } from "../../features/emoji/EmojiPicker";
 import { useClickFocusGuard } from "./use-click-focus-guard";
 import { useReadyToShow } from "./use-ready-to-show";
 import { VaultMenu } from "./VaultMenu";
@@ -439,6 +440,7 @@ export function DesktopShell({
           </WorkspaceProvider>
         )}
       </div>
+      <EmojiPicker />
       {/* Not on the start screen: there a vault is opened or made. */}
       {vault !== null && (
         <>

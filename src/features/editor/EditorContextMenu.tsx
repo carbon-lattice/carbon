@@ -19,6 +19,8 @@ import { useClipboard } from "./clipboard";
 import { codeAt, type CodeAt } from "./code-at";
 import { scrollParentOf } from "./glide";
 import { holdSelection } from "./held-selection";
+import { openEmojiPicker } from "../emoji/open-emoji-picker";
+import { useShortcutLabel } from "../shortcuts/shortcuts";
 import { inDrawnTable } from "./live-preview-table";
 import { pasteIntoListItem } from "./list-paste";
 import { useOpenWebLink, webLinkAt, type WebLink } from "./web-link";
@@ -58,9 +60,10 @@ function Check() {
 
 /**
  * The menu of the right button in a note: undo and redo, cut, copy,
- * paste and select all, as the one of a text field in other apps. On
- * inline code or a code block it also copies that code alone, without
- * its backticks or fences, and in a block the line clicked (`codeAt`).
+ * paste, an emoji (`EmojiPicker`) and select all, as the one of a text
+ * field in other apps. On inline code or a code block it also copies
+ * that code alone, without its backticks or fences, and in a block the
+ * line clicked (`codeAt`).
  * On a web link or an email address it opens it in the browser or the
  * mail app, or copies it (`webLinkAt`). At the end, the look of notes:
  * the width of their content, the inline title, line numbers and the
@@ -90,6 +93,9 @@ export function EditorContextMenu({
   const [steps, setSteps] = useState({ undo: false, redo: false });
   /** Whether the text had the focus when the menu was asked for. */
   const focused = useRef(false);
+  /** Set by "Insert emoji": the picker opens once the menu is shut. */
+  const pendingEmoji = useRef(false);
+  const emojiShortcut = useShortcutLabel("emoji.open");
 
   function onContextMenuCapture(event: MouseEvent<HTMLDivElement>) {
     const editor = view();
@@ -207,8 +213,13 @@ export function EditorContextMenu({
         // microtask, and the text would be let go before it has it.
         const editor = view();
         if (editor === null || open) return;
+        const emoji = pendingEmoji.current;
+        pendingEmoji.current = false;
         setTimeout(() => {
           if (!editor.hasFocus) holdSelection(editor, false);
+          // With the focus back in the text: the picker takes it from
+          // there, and gives it back there.
+          if (emoji) openEmojiPicker(editor);
         }, 0);
       }}
     >
@@ -348,6 +359,17 @@ export function EditorContextMenu({
             >
               <MenuItemBody icon="paste" keys={keys("Mod+V")}>
                 {t("editor.paste")}
+              </MenuItemBody>
+            </ContextMenu.Item>
+            <ContextMenu.Item
+              className={item}
+              disabled={readOnly}
+              onClick={() => {
+                pendingEmoji.current = true;
+              }}
+            >
+              <MenuItemBody icon="emoji" keys={emojiShortcut}>
+                {t("emoji.open")}
               </MenuItemBody>
             </ContextMenu.Item>
             <ContextMenu.Separator className={separator} />

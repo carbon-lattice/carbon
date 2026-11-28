@@ -26,6 +26,7 @@ export const SHORTCUTS = [
   },
   { id: "shell.toolbar", label: "shell.toggleToolbar", fallback: "Mod+`" },
   { id: "settings.open", label: "settings.open", fallback: "Mod+," },
+  { id: "emoji.open", label: "emoji.open", fallback: "Mod+." },
 ] as const satisfies readonly {
   id: string;
   label: MessageKey;

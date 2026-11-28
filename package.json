@@ -52,6 +52,7 @@
     "@tauri-apps/plugin-sql": "^2.6.0",
     "@tauri-apps/plugin-updater": "^2",
     "d3-force": "3.0.1",
+    "emojibase-data": "^18.0.0",
     "fuzzysort": "^4.0.2",
     "graphology": "0.26.0",
     "react": "^19.1.0",
