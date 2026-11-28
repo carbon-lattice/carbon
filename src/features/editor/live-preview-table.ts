@@ -141,6 +141,24 @@ export const tablePreview = [
     ".cm-table strong": { fontWeight: "600" },
     ".cm-table del": { color: "var(--cb-faint)" },
     ".cm-table .cm-table-link": { color: "var(--cb-link)" },
+    // The selection of the page would tint each cell apart, the gaps
+    // between them dark, and the empty box beside the table: none of it.
+    // A selection over the whole table tints the table as one, within its
+    // rounded box. The editor of a cell keeps the selection in it.
+    ".cm-content .cm-table-scroll::selection, .cm-content .cm-table-scroll ::selection":
+      { backgroundColor: "transparent !important" },
+    ".cm-content .cm-table-scroll .cm-table-cell-editor .cm-content ::selection":
+      { backgroundColor: "var(--cb-selection) !important" },
+    // Shown while the selection is: with the focus, or held for the menu.
+    "&.cm-focused .cm-table-selected .cm-table :is(th, td), &.cb-holding-selection .cm-table-selected .cm-table :is(th, td)":
+      {
+        backgroundImage:
+          "linear-gradient(var(--cb-selection), var(--cb-selection))",
+      },
+    ".cm-table tbody tr:last-child > :first-child, .cm-table:not(:has(tbody tr)) th:first-child":
+      { borderBottomLeftRadius: "5px" },
+    ".cm-table tbody tr:last-child > :last-child, .cm-table:not(:has(tbody tr)) th:last-child":
+      { borderBottomRightRadius: "5px" },
     ".cm-table .cm-table-editing": {
       boxShadow:
         "inset 0 0 0 1px color-mix(in srgb, var(--cb-link) 45%, transparent)",
@@ -243,6 +261,11 @@ function decorate(state: EditorState): DecorationSet {
         : (from < range.anchor && range.anchor < to) ||
           (from < range.head && range.head < to),
     );
+  // A selection over the whole of a table, which it shows as selected.
+  const selected = (from: number, to: number) =>
+    state.selection.ranges.some(
+      (range) => !range.empty && range.from <= from && range.to >= to,
+    );
 
   // Tables are blocks: only the top level is walked, not the whole tree.
   const top = syntaxTree(state).topNode;
@@ -259,6 +282,7 @@ function decorate(state: EditorState): DecorationSet {
         state.sliceDoc(node.from, node.to),
         readTable(state, node),
         state.readOnly,
+        selected(node.from, node.to),
       );
       ranges.push(
         Decoration.replace({ widget, block: true }).range(node.from, node.to),
@@ -309,17 +333,24 @@ class TableWidget extends WidgetType {
     private readonly source: string,
     private readonly model: TableModel,
     private readonly readOnly: boolean,
+    /** Whether a selection goes over the whole table. */
+    private readonly selected: boolean,
   ) {
     super();
   }
 
   eq(other: TableWidget): boolean {
-    return other.source === this.source && other.readOnly === this.readOnly;
+    return (
+      other.source === this.source &&
+      other.readOnly === this.readOnly &&
+      other.selected === this.selected
+    );
   }
 
   toDOM(view: EditorView): HTMLElement {
     const table = new DrawnTable(view, this.model);
     drawnTables.set(table.dom, table);
+    table.dom.classList.toggle("cm-table-selected", this.selected);
     return table.dom;
   }
 
@@ -331,6 +362,7 @@ class TableWidget extends WidgetType {
     const table = drawnTables.get(dom);
     if (table === undefined) return false;
     table.update(this.model);
+    dom.classList.toggle("cm-table-selected", this.selected);
     return true;
   }
 
