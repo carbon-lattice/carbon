@@ -232,11 +232,16 @@ const sourceLine = Decoration.line({ class: "cm-table-source" });
 
 function decorate(state: EditorState): DecorationSet {
   const ranges: Range<Decoration>[] = [];
-  // Nothing is edited in reading mode, wherever the cursor was left.
+  // Nothing is edited in reading mode, wherever the cursor was left. A
+  // selection that only goes over a table, or ends at its edge, as one
+  // dragged across it, leaves it drawn; one that ends inside it does not.
   const editing = (from: number, to: number) =>
     !state.readOnly &&
-    state.selection.ranges.some(
-      (range) => range.from <= to && range.to >= from,
+    state.selection.ranges.some((range) =>
+      range.empty
+        ? from <= range.head && range.head <= to
+        : (from < range.anchor && range.anchor < to) ||
+          (from < range.head && range.head < to),
     );
 
   // Tables are blocks: only the top level is walked, not the whole tree.
