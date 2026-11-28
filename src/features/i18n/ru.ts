@@ -153,6 +153,7 @@ export const ru: Record<keyof typeof en, Message> = {
   "format.clear": "Очистить форматирование",
   "format.code": "Код в строке",
   "format.codeBlock": "Блок кода",
+  "format.frame": "Акцентная рамка",
   "format.heading": "Заголовок",
   "format.headingLevel": "Заголовок {level}",
   "format.italic": "Курсив",

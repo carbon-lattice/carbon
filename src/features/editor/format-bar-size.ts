@@ -23,3 +23,11 @@ export function stepFormatBarSize(steps: 1 | -1): void {
   const next = FORMAT_BAR_SIZES[at];
   if (next !== undefined) formatBarSizePreference.set(next);
 }
+
+/** Whether the bar has its frame in the accent, or a plain thin line. */
+export const formatBarFramePreference = preference<boolean>(
+  "carbon.formatBar.frame",
+  true,
+  (stored) =>
+    stored === "true" ? true : stored === "false" ? false : undefined,
+);

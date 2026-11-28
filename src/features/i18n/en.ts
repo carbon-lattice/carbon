@@ -160,6 +160,7 @@ export const en = {
   "format.clear": "Clear formatting",
   "format.code": "Inline code",
   "format.codeBlock": "Code block",
+  "format.frame": "Accent frame",
   "format.heading": "Heading",
   "format.headingLevel": "Heading {level}",
   "format.italic": "Italic",

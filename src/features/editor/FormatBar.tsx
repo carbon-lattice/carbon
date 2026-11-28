@@ -6,6 +6,7 @@ import { useT, type MessageKey } from "../i18n/i18n";
 import { Tooltip } from "../ui/Tooltip";
 import {
   FORMAT_BAR_SIZES,
+  formatBarFramePreference,
   formatBarSizePreference,
   stepFormatBarSize,
   type FormatBarSize,
@@ -177,12 +178,14 @@ const WHEEL_STEP = 50;
  * of a level picked from a menu, lists, quotes and code blocks, on the
  * selection or at the cursor. A press keeps the focus in the text, so the
  * cursor stays where it was and typing goes on. Its frame is in the accent,
- * 2 pixels as the one of a selected table, so it stands out from the note; its size is picked in its menu, or with
+ * 2 pixels as the one of a selected table, so it stands out from the note
+ * (its menu turns it off); its size is picked in its menu, or with
  * Ctrl and the wheel over it.
  */
 export function FormatBar({ view }: { view: () => EditorView | null }) {
   const t = useT();
   const size = SIZES[formatBarSizePreference.use()];
+  const frame = formatBarFramePreference.use();
   const bar = useRef<HTMLDivElement>(null);
 
   function run(command: FormatCommand) {
@@ -234,7 +237,13 @@ export function FormatBar({ view }: { view: () => EditorView | null }) {
     <ContextMenu.Root>
       <ContextMenu.Trigger
         ref={bar}
-        className="absolute inset-x-3 bottom-3 z-10 mx-auto flex w-fit max-w-full items-center gap-0.5 overflow-x-auto rounded-lg border-2 border-accent bg-bg p-1 shadow-dialog"
+        className={`absolute inset-x-3 bottom-3 z-10 mx-auto flex w-fit max-w-full items-center gap-0.5 overflow-x-auto rounded-lg bg-bg p-1 shadow-dialog ${
+          // A line of 1 pixel either way, so the bar keeps its size; the
+          // frame adds one more inside it.
+          frame
+            ? "border border-accent ring-1 ring-accent ring-inset"
+            : "border border-line"
+        }`}
       >
         {GROUPS.map((group, index) => (
           <Fragment key={index}>
@@ -303,6 +312,19 @@ export function FormatBar({ view }: { view: () => EditorView | null }) {
                 </ContextMenu.RadioItem>
               ))}
             </ContextMenu.RadioGroup>
+            <ContextMenu.Separator className="mx-1 my-1 h-px bg-line" />
+            <ContextMenu.CheckboxItem
+              checked={frame}
+              onCheckedChange={formatBarFramePreference.set}
+              className={menuItem}
+            >
+              <span className="flex-1">{t("format.frame")}</span>
+              <span className="flex size-4 shrink-0 items-center justify-center">
+                <ContextMenu.CheckboxItemIndicator>
+                  <Check />
+                </ContextMenu.CheckboxItemIndicator>
+              </span>
+            </ContextMenu.CheckboxItem>
           </ContextMenu.Popup>
         </ContextMenu.Positioner>
       </ContextMenu.Portal>
