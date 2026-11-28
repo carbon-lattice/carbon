@@ -41,8 +41,8 @@ const TREE_SCROLLBAR_ROOM = "group-data-scrolls/scroll:pr-4.5";
 
 /** Every row has this height, in pixels: the list is windowed by it. */
 const ROW_HEIGHT = 26;
-/** Room between two rows, in pixels: none, the rows touch. */
-const ROW_GAP = 0;
+/** Room between two rows, in pixels, so their tints and frames stand apart. */
+const ROW_GAP = 2;
 /** From the top of a row to the top of the next one. */
 const ROW_STEP = ROW_HEIGHT + ROW_GAP;
 /** Room around the rows, in pixels: Tailwind's `px-2` at the sides. */
@@ -381,7 +381,10 @@ export function FileTree({
         }`}
         style={
           {
-            "--cb-tree-height": `${shown.length * ROW_STEP}px`,
+            gap: ROW_GAP,
+            // The rows with the room between them, not after the last:
+            // the list puts that after the block.
+            "--cb-tree-height": `${shown.length * ROW_STEP - ROW_GAP}px`,
           } as CSSProperties
         }
         // The rows of a closing folder are gone already: only drawn.
