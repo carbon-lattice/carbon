@@ -52,6 +52,34 @@ export class Element {
     return this.session.post(`/element/${this.id}/click`, {});
   }
 
+  /** Two clicks in a row on the middle of the element, as a person does. */
+  doubleClick(): Promise<unknown> {
+    const click = [
+      { type: "pointerDown", button: 0 },
+      { type: "pointerUp", button: 0 },
+    ];
+    return this.session.post("/actions", {
+      actions: [
+        {
+          type: "pointer",
+          id: "mouse",
+          parameters: { pointerType: "mouse" },
+          actions: [
+            {
+              type: "pointerMove",
+              duration: 0,
+              origin: { [ELEMENT]: this.id },
+              x: 0,
+              y: 0,
+            },
+            ...click,
+            ...click,
+          ],
+        },
+      ],
+    });
+  }
+
   async text(): Promise<string> {
     return (await this.session.get(`/element/${this.id}/text`)) as string;
   }

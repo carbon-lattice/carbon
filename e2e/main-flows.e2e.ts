@@ -84,10 +84,10 @@ async function waitForFile(path: string, text: string): Promise<void> {
   );
 }
 
-/** Opens a note by clicking it in the file tree. */
+/** Opens a note by a double click on it in the file tree. */
 async function openFromTree(path: string): Promise<void> {
   const selector = `[role="tree"] [data-path=${JSON.stringify(path)}]`;
-  await (await app.find(selector)).click();
+  await (await app.find(selector)).doubleClick();
 }
 
 beforeAll(async () => {
