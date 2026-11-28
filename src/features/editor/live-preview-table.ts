@@ -186,9 +186,9 @@ export const tablePreview = [
     ".cm-table-frame.cm-table-frame-whole": { borderRadius: "6px" },
     "&.cm-focused .cm-table-selected .cm-table-frame-whole, &.cb-holding-selection .cm-table-selected .cm-table-frame-whole":
       { display: "block" },
+    // The cell being edited: a thin line of the accent inside it.
     ".cm-table .cm-table-editing": {
-      boxShadow:
-        "inset 0 0 0 1px color-mix(in srgb, var(--cb-link) 45%, transparent)",
+      boxShadow: "inset 0 0 0 1px var(--cb-accent)",
     },
     // The editor of a cell (`DrawnTable.edit`) sits in the note's: the
     // rules of the note's editor for its column reach it too, and these
