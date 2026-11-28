@@ -57,6 +57,8 @@ const INDENT = 14;
  * or copy, Ctrl+Z to take back the last move, rename or copy, and
  * Ctrl+Shift+Z or Ctrl+Y to make it again.
  * Ctrl+click, the middle button and Ctrl+Enter open a note in a new tab.
+ * Shift+click and Shift with the arrows pick several rows, which are then
+ * deleted, dragged, cut, copied or moved together; Escape lets them go.
  */
 export function FileTree({
   vault,
@@ -125,7 +127,8 @@ export function FileTree({
   const { viewportRef, onScroll, first, end, totalHeight, scrollToIndex } =
     useVirtualRows(tree.rows.length, ROW_STEP, LIST_PADDING);
   const { motion, done } = useTreeMotion(tree.rows);
-  const [dragging, setDragging] = useState<string | null>(null);
+  /** The rows being dragged: the one pressed, or the picked ones with it. */
+  const [dragging, setDragging] = useState<readonly string[] | null>(null);
   /** The folder a drop would go to; `tree.root` is the root of the tree. */
   const [dropFolder, setDropFolder] = useState<string | null>(null);
   /**
@@ -163,7 +166,10 @@ export function FileTree({
             (r): r is Extract<typeof r, { kind: "node" }> =>
               r.kind === "node" && r.node.path === path,
           )?.node;
-    tree.select(node?.path ?? null);
+    // A row among the picked ones keeps them: the menu acts on them all.
+    if (node === undefined || !tree.picked.has(node.path)) {
+      tree.select(node?.path ?? null);
+    }
     setMenuTarget(node ?? null);
     pendingEdit.current = null;
   }
@@ -178,8 +184,8 @@ export function FileTree({
     if (event.target !== event.currentTarget) return;
     const command = event.ctrlKey || event.metaKey;
     const row = tree.rows[tree.selectedIndex];
-    if (event.key === "ArrowDown") tree.step(1);
-    else if (event.key === "ArrowUp") tree.step(-1);
+    if (event.key === "ArrowDown") tree.step(1, event.shiftKey);
+    else if (event.key === "ArrowUp") tree.step(-1, event.shiftKey);
     else if (event.key === "ArrowRight") tree.expandOrEnter();
     else if (event.key === "ArrowLeft") tree.collapseOrLeave();
     else if (event.key === "Enter" && row?.kind === "node") {
@@ -250,6 +256,7 @@ export function FileTree({
     const { node } = row;
     const isFolder = node.kind === "folder";
     const selected = tree.selected === node.path;
+    const picked = tree.picked.has(node.path);
     const renaming =
       tree.edit?.kind === "rename" && tree.edit.path === node.path;
     const inDrop =
@@ -262,22 +269,31 @@ export function FileTree({
         data-path={node.path}
         role="treeitem"
         aria-level={row.depth + 1}
-        aria-selected={selected}
+        aria-selected={selected || picked}
         aria-expanded={isFolder ? tree.isExpanded(node.path) : undefined}
         draggable={!renaming}
         className={`flex shrink-0 cursor-default items-center gap-1 rounded-md pr-2 select-none ${
-          tree.activePath === node.path || inDrop
+          inDrop
             ? "bg-selected"
-            : "hover:bg-raise"
+            : picked
+              ? "bg-accent/15"
+              : tree.activePath === node.path
+                ? "bg-selected"
+                : "hover:bg-raise"
         } ${
           selected && byKeys
             ? "outline-1 -outline-offset-1 outline-line-strong"
             : ""
         } ${
-          tree.cut === node.path || dragging === node.path ? "opacity-50" : ""
+          tree.isCut(node.path) || dragging?.includes(node.path)
+            ? "opacity-50"
+            : ""
         } ${node.kind === "file" ? "text-muted" : ""}`}
         style={{ ...indent, height: ROW_HEIGHT }}
-        onClick={(event) => tree.activate(node, event.ctrlKey || event.metaKey)}
+        onClick={(event) => {
+          if (event.shiftKey) tree.selectTo(node.path);
+          else tree.activate(node, event.ctrlKey || event.metaKey);
+        }}
         onAuxClick={(event) => {
           // The middle button opens a note in a new tab.
           if (event.button === 1 && !isFolder) {
@@ -285,9 +301,11 @@ export function FileTree({
           }
         }}
         onDragStart={(event) => {
-          event.dataTransfer.setData("text/plain", node.path);
+          // A picked row takes the others along; another goes alone.
+          const paths = picked ? tree.selection : [node.path];
+          event.dataTransfer.setData("text/plain", paths.join("\n"));
           event.dataTransfer.effectAllowed = "move";
-          setDragging(node.path);
+          setDragging(paths);
         }}
         onDragEnd={endDrag}
         {...dropZone(isFolder ? node.path : parentOf(node.path))}
@@ -443,6 +461,11 @@ export function FileTree({
         </ContextMenu.Trigger>
         <TreeMenu
           target={menuTarget}
+          count={
+            menuTarget !== null && tree.picked.has(menuTarget.path)
+              ? tree.picked.size
+              : 1
+          }
           // After an item that starts typing a name, the field has the
           // focus; after the others, the tree takes it back.
           finalFocus={() =>
@@ -450,6 +473,7 @@ export function FileTree({
           }
           onOpenInNewTab={
             menuTarget !== null &&
+            !tree.picked.has(menuTarget.path) &&
             (menuTarget.kind === "note" ||
               imageTypeOf(menuTarget.path) !== null)
               ? () => tree.activate(menuTarget, true)
@@ -475,6 +499,7 @@ export function FileTree({
           bookmark={
             bookmarks === undefined ||
             menuTarget === null ||
+            tree.picked.has(menuTarget.path) ||
             !canBookmark(menuTarget.path)
               ? undefined
               : {
@@ -508,6 +533,12 @@ export function FileTree({
 interface TreeMenuProps {
   /** The row it was opened on, or `null` for the root. */
   target: TreeNode | null;
+  /**
+   * How many rows it acts on: more than one when it was opened on one of
+   * the rows picked with Shift. Then a row alone has nothing to offer:
+   * no new tab, no bookmark, no rename.
+   */
+  count: number;
   finalFocus: () => HTMLElement | false | null;
   /** Offered for a row that opens in a tab: a note or an image. */
   onOpenInNewTab?: () => void;
@@ -550,6 +581,7 @@ const separator = "mx-1 my-1 h-px bg-line";
  */
 function TreeMenu({
   target,
+  count,
   finalFocus,
   onOpenInNewTab,
   onNewNote,
@@ -579,6 +611,14 @@ function TreeMenu({
           finalFocus={finalFocus}
           className="min-w-64 rounded-md border border-line bg-bg p-1 text-ui text-fg shadow-dialog outline-none"
         >
+          {count > 1 && (
+            <>
+              <div className="flex h-7 items-center px-2 text-small text-muted select-none">
+                {t("tree.pickedCount", { count })}
+              </div>
+              <ContextMenu.Separator className={separator} />
+            </>
+          )}
           {onOpenInNewTab !== undefined && (
             <>
               <ContextMenu.Item className={menuItem} onClick={onOpenInNewTab}>
@@ -670,11 +710,13 @@ function TreeMenu({
           {target !== null && (
             <>
               <ContextMenu.Separator className={separator} />
-              <ContextMenu.Item className={menuItem} onClick={onRename}>
-                <MenuItemBody icon="rename" keys="F2">
-                  {t("tree.rename")}
-                </MenuItemBody>
-              </ContextMenu.Item>
+              {count === 1 && (
+                <ContextMenu.Item className={menuItem} onClick={onRename}>
+                  <MenuItemBody icon="rename" keys="F2">
+                    {t("tree.rename")}
+                  </MenuItemBody>
+                </ContextMenu.Item>
+              )}
               <ContextMenu.Item
                 className={`${menuItem} text-danger`}
                 onClick={onDelete}

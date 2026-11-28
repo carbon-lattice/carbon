@@ -43,7 +43,9 @@ export type TreeEdit =
  */
 type Undoable =
   | { kind: "move"; from: string; to: string; folder: boolean }
-  | { kind: "copy"; source: string; path: string; folder: boolean };
+  | { kind: "copy"; source: string; path: string; folder: boolean }
+  /** Changes made together, to several picked rows: taken back as one. */
+  | { kind: "batch"; changes: Undoable[] };
 
 /** How many changes "undo" and "redo" each keep, the latest first. */
 const UNDO_LIMIT = 50;
@@ -65,8 +67,15 @@ export interface FileTree {
   /** The note that is open in the workspace. */
   activePath: string | null;
   edit: TreeEdit | null;
-  /** The entry marked to be moved by "cut", then "paste". */
-  cut: string | null;
+  /**
+   * The rows picked together with Shift, the selected one among them, in
+   * the order shown; empty when only the selected row is.
+   */
+  picked: ReadonlySet<string>;
+  /** What the actions act on: the picked rows, or the selected one. */
+  selection: readonly string[];
+  /** Whether the entry is marked to be moved by "cut", then "paste". */
+  isCut(path: string): boolean;
   /** Whether "paste" would do something in the folder of the selection. */
   canPaste: boolean;
   /** Whether the selection is in a folder and could go to the root. */
@@ -88,12 +97,20 @@ export interface FileTree {
   /** Selects `path`; `null` selects nothing, so new things go to the root. */
   select(path: string | null): void;
   /**
+   * Shift+click: picks the rows shown from the last one selected without
+   * Shift to `path`, and selects `path`.
+   */
+  selectTo(path: string): void;
+  /**
    * A click or Enter: opens a note, opens or closes a folder. With
    * `newTab` the note gets a tab of its own.
    */
   activate(node: TreeNode, newTab?: boolean): void;
-  /** Moves the selection up (-1) or down (1) the visible rows. */
-  step(delta: number): void;
+  /**
+   * Moves the selection up (-1) or down (1) the visible rows; with
+   * `extend`, as Shift and an arrow, picks the rows on the way.
+   */
+  step(delta: number, extend?: boolean): void;
   /** Arrow right: opens the folder, or goes to its first child. */
   expandOrEnter(): void;
   /** Arrow left: closes the folder, or goes to the parent folder. */
@@ -111,9 +128,12 @@ export interface FileTree {
   removeForGood(): void;
   dismiss(): void;
 
-  /** Whether `path` can be moved into `folder` ("" is the vault root). */
-  canMove(path: string, folder: string): boolean;
-  move(path: string, folder: string): void;
+  /**
+   * Whether `paths` can be moved into `folder` ("" is the vault root):
+   * one of them at least is somewhere else, and none holds it.
+   */
+  canMove(paths: readonly string[], folder: string): boolean;
+  move(paths: readonly string[], folder: string): void;
   cutSelected(): void;
   /** Marks the selection to be copied by "paste". */
   copySelected(): void;
@@ -129,7 +149,7 @@ export interface FileTree {
    * drafts, a draft to the vault root.
    */
   moveAcross(): void;
-  /** Forgets what was cut or copied. */
+  /** Forgets what was cut or copied, and the rows picked with Shift. */
   cancelCut(): void;
   /** Whether there is a change for `undo` to take back. */
   canUndo: boolean;
@@ -165,10 +185,14 @@ export function useFileTree(
   );
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const [selected, setSelected] = useState<string | null>(active.path);
+  /** The rows picked with Shift (`picked` of `FileTree`). */
+  const [picked, setPicked] = useState<readonly string[]>([]);
+  /** Where a Shift+click picks from: the row selected without Shift. */
+  const [anchor, setAnchor] = useState<string | null>(active.path);
   const [edit, setEdit] = useState<TreeEdit | null>(null);
   /** What "cut" or "copy" marked, for "paste". */
   const [clipboard, setClipboard] = useState<{
-    path: string;
+    paths: readonly string[];
     mode: "cut" | "copy";
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -271,6 +295,8 @@ export function useFileTree(
   if (nextActive !== null && nextActive !== followed) {
     setFollowed(nextActive);
     setSelected(nextActive);
+    setPicked([]);
+    setAnchor(nextActive);
     setExpanded((current) => withParents(current, nextActive, root));
   }
 
@@ -284,6 +310,44 @@ export function useFileTree(
     (row) => row.kind === "node" && row.node.path === selected,
   );
   const selectedNode = selected === null ? undefined : find(selected);
+  const selection: readonly string[] =
+    picked.length > 0 ? picked : selected === null ? [] : [selected];
+
+  /**
+   * The nodes of `paths` that are not inside another of them: a folder
+   * moved, copied or deleted takes what is in it along.
+   */
+  function topNodes(paths: readonly string[]): TreeNode[] {
+    return paths
+      .filter((path) => !paths.some((p) => p !== path && isWithin(path, p)))
+      .flatMap((path) => find(path) ?? []);
+  }
+
+  /** Selects `path` alone, and picks from it with Shift from now on. */
+  function selectOnly(path: string | null) {
+    setSelected(path);
+    setPicked([]);
+    setAnchor(path);
+  }
+
+  /** Picks the rows shown from the anchor to `path`, and selects `path`. */
+  function selectTo(path: string) {
+    const shown = rows.flatMap((row) =>
+      row.kind === "node" ? [row.node.path] : [],
+    );
+    const to = shown.indexOf(path);
+    if (to === -1) return;
+    let from = anchor === null ? -1 : shown.indexOf(anchor);
+    if (from === -1) {
+      // The anchor is hidden or gone: from the selected row, or this one.
+      from = selected === null ? -1 : shown.indexOf(selected);
+      if (from === -1) from = to;
+      setAnchor(shown[from]);
+    }
+    const range = shown.slice(Math.min(from, to), Math.max(from, to) + 1);
+    setSelected(path);
+    setPicked(range.length > 1 ? range : []);
+  }
 
   /** The folder new and pasted things go to: where the selection is. */
   const targetFolder =
@@ -322,11 +386,17 @@ export function useFileTree(
       isWithin(path, from) ? rebase(path, from, to) : path;
     setExpanded((current) => new Set([...current].map(moved)));
     setSelected((current) => (current === null ? null : moved(current)));
+    setPicked((current) => current.map(moved));
+    setAnchor((current) => (current === null ? null : moved(current)));
     // A cut entry has been moved; a copied one is still to be copied.
     setClipboard((current) =>
-      current === null || current.mode === "cut"
+      current === null
         ? null
-        : { ...current, path: moved(current.path) },
+        : current.mode === "cut"
+          ? current.paths.some((path) => isWithin(path, from))
+            ? null
+            : current
+          : { ...current, paths: current.paths.map(moved) },
     );
     active.moved(from, to);
   }
@@ -338,9 +408,12 @@ export function useFileTree(
     setSelected((current) =>
       current !== null && isWithin(current, path) ? null : current,
     );
-    setClipboard((current) =>
-      current !== null && isWithin(current.path, path) ? null : current,
-    );
+    setPicked((current) => current.filter((p) => !isWithin(p, path)));
+    setClipboard((current) => {
+      if (current === null) return null;
+      const paths = current.paths.filter((p) => !isWithin(p, path));
+      return paths.length === 0 ? null : { ...current, paths };
+    });
     active.removed(path);
   }
 
@@ -358,50 +431,92 @@ export function useFileTree(
       : vault.notes.remove(node.path, options);
   }
 
-  const canMove = (path: string, folder: string) =>
+  const canMoveOne = (path: string, folder: string) =>
     parentOf(path) !== folder && !isWithin(folder, path);
 
-  function move(path: string, folder: string) {
-    const node = find(path);
-    if (node === undefined || !canMove(path, folder)) return;
-    const to = joinPath(folder, node.name);
+  const canMove = (paths: readonly string[], folder: string) =>
+    paths.some((path) => parentOf(path) !== folder) &&
+    paths.every((path) => !isWithin(folder, path));
+
+  /** One change for "undo", or the ones made together as a batch. */
+  function rememberAll(done: Undoable[]) {
+    if (done.length > 0) {
+      remember(done.length === 1 ? done[0] : { kind: "batch", changes: done });
+    }
+  }
+
+  /**
+   * Moves `paths` into `folder`, one by one: those in it already stay. A
+   * failure stops the rest; the ones moved before it are taken back by
+   * "undo" together.
+   */
+  function move(paths: readonly string[], folder: string) {
+    if (!canMove(paths, folder)) return;
+    const nodes = topNodes(paths).filter((node) =>
+      canMoveOne(node.path, folder),
+    );
+    if (nodes.length === 0) return;
     void run(async () => {
-      await rename(node, to);
-      follow(path, to);
-      remember({
-        kind: "move",
-        from: path,
-        to,
-        folder: node.kind === "folder",
-      });
-      if (folder !== root && inScope(to, scope)) expand(folder);
+      const done: Undoable[] = [];
+      try {
+        for (const node of nodes) {
+          const to = joinPath(folder, node.name);
+          await rename(node, to);
+          follow(node.path, to);
+          done.push({
+            kind: "move",
+            from: node.path,
+            to,
+            folder: node.kind === "folder",
+          });
+        }
+      } finally {
+        rememberAll(done);
+      }
+      if (folder !== root && inScope(folder, scope)) expand(folder);
     });
   }
 
-  /** Copies `path` into `folder`, under a free name. */
-  function copy(path: string, folder: string) {
-    const node = find(path);
-    if (node === undefined || tree === null) return;
-    if (isWithin(folder, path)) {
+  /** Copies `paths` into `folder`, each under a free name. */
+  function copy(paths: readonly string[], folder: string) {
+    if (tree === null) return;
+    if (paths.some((path) => isWithin(folder, path))) {
       setError(t("tree.copyIntoItself"));
       return;
     }
+    const nodes = topNodes(paths);
+    if (nodes.length === 0) return;
     const parent = find(folder);
     const siblings: readonly TreeNode[] =
       folder === root ? tree : parent?.kind === "folder" ? parent.children : [];
     const taken = new Set(siblings.map((n) => n.name.toLowerCase()));
-    const to = joinPath(folder, freeName(node, taken));
     void run(async () => {
-      await (node.kind === "folder"
-        ? vault.folders.copy(node.path, to)
-        : vault.notes.copy(node.path, to));
-      remember({
-        kind: "copy",
-        source: node.path,
-        path: to,
-        folder: node.kind === "folder",
-      });
-      setSelected(to);
+      const done: Undoable[] = [];
+      const made: string[] = [];
+      try {
+        for (const node of nodes) {
+          const name = freeName(node, taken);
+          taken.add(name.toLowerCase());
+          const to = joinPath(folder, name);
+          await (node.kind === "folder"
+            ? vault.folders.copy(node.path, to)
+            : vault.notes.copy(node.path, to));
+          done.push({
+            kind: "copy",
+            source: node.path,
+            path: to,
+            folder: node.kind === "folder",
+          });
+          made.push(to);
+        }
+      } finally {
+        rememberAll(done);
+        if (made.length > 0) {
+          setSelected(made.at(-1)!);
+          setPicked(made.length > 1 ? made : []);
+          setAnchor(made[0]);
+        }
+      }
       if (folder !== root) expand(folder);
     });
   }
@@ -409,8 +524,8 @@ export function useFileTree(
   const canPaste =
     clipboard !== null &&
     (clipboard.mode === "cut"
-      ? canMove(clipboard.path, targetFolder)
-      : !isWithin(targetFolder, clipboard.path));
+      ? canMove(clipboard.paths, targetFolder)
+      : !clipboard.paths.some((path) => isWithin(targetFolder, path)));
 
   function commitEdit(text: string) {
     const current = edit;
@@ -428,7 +543,7 @@ export function useFileTree(
       void run(async () => {
         if (isNote) await vault.notes.create(path);
         else await vault.folders.create(path);
-        setSelected(path);
+        selectOnly(path);
         if (isNote) active.open(path);
       });
       return;
@@ -455,7 +570,11 @@ export function useFileTree(
 
   /** Does `change` again (`forward`) or takes it back. */
   async function apply(change: Undoable, forward: boolean): Promise<void> {
-    if (change.kind === "move") {
+    if (change.kind === "batch") {
+      // Taken back in the other order: the last made, the first undone.
+      const changes = forward ? change.changes : [...change.changes].reverse();
+      for (const each of changes) await apply(each, forward);
+    } else if (change.kind === "move") {
       const [from, to] = forward
         ? [change.from, change.to]
         : [change.to, change.from];
@@ -468,7 +587,7 @@ export function useFileTree(
       await (change.folder
         ? vault.folders.copy(change.source, change.path)
         : vault.notes.copy(change.source, change.path));
-      setSelected(change.path);
+      selectOnly(change.path);
       if (parentOf(change.path) !== "") expand(parentOf(change.path));
     } else {
       // To the trash, not for good: the copy can still be got back.
@@ -505,10 +624,12 @@ export function useFileTree(
     selectedIndex,
     activePath: shownActive,
     edit,
-    cut: clipboard?.mode === "cut" ? clipboard.path : null,
+    picked: new Set(picked),
+    selection,
+    isCut: (path) =>
+      clipboard?.mode === "cut" && clipboard.paths.includes(path),
     canPaste,
-    canMoveToRoot:
-      selectedNode !== undefined && parentOf(selectedNode.path) !== root,
+    canMoveToRoot: selection.some((path) => parentOf(path) !== root),
     root,
     error,
     trashFailure,
@@ -520,9 +641,10 @@ export function useFileTree(
     setAllExpanded(open) {
       setExpanded(open ? new Set(folders) : new Set());
     },
-    select: setSelected,
+    select: selectOnly,
+    selectTo,
     activate(node, newTab = false) {
-      setSelected(node.path);
+      selectOnly(node.path);
       // A note opens in the editor, an image in a view of its own.
       if (node.kind === "note" || imageTypeOf(node.path) !== null) {
         active.open(node.path, { target: newTab ? "newTab" : "here" });
@@ -531,7 +653,7 @@ export function useFileTree(
         else expand(node.path);
       }
     },
-    step(delta) {
+    step(delta, extend = false) {
       const nodes = rows.filter((row) => row.kind === "node");
       if (nodes.length === 0) return;
       const index = nodes.findIndex((row) => row.node.path === selected);
@@ -541,13 +663,14 @@ export function useFileTree(
             ? 0
             : nodes.length - 1
           : Math.min(nodes.length - 1, Math.max(0, index + delta));
-      setSelected(nodes[next].node.path);
+      if (extend) selectTo(nodes[next].node.path);
+      else selectOnly(nodes[next].node.path);
     },
     expandOrEnter() {
       if (selectedNode?.kind !== "folder") return;
       if (!expanded.has(selectedNode.path)) expand(selectedNode.path);
       else if (selectedNode.children.length > 0) {
-        setSelected(selectedNode.children[0].path);
+        selectOnly(selectedNode.children[0].path);
       }
     },
     collapseOrLeave() {
@@ -555,7 +678,7 @@ export function useFileTree(
       if (selectedNode.kind === "folder" && expanded.has(selectedNode.path)) {
         collapse(selectedNode.path);
       } else if (parentOf(selectedNode.path) !== root) {
-        setSelected(parentOf(selectedNode.path));
+        selectOnly(parentOf(selectedNode.path));
       }
     },
 
@@ -564,22 +687,28 @@ export function useFileTree(
       setEdit({ kind: "new", what, parent: targetFolder });
     },
     startRename() {
+      // Several rows picked: which one to rename is not clear.
+      if (picked.length > 0) return;
       if (selectedNode) setEdit({ kind: "rename", path: selectedNode.path });
     },
     commitEdit,
     cancelEdit: () => setEdit(null),
 
     remove() {
-      const node = selectedNode;
-      if (node === undefined) return;
+      const nodes = topNodes(selection);
+      if (nodes.length === 0) return;
       void run(async () => {
-        try {
-          await removeNode(node, false);
-        } catch (reason) {
-          setTrashFailure({ path: node.path, message: messageOf(reason) });
-          return;
+        // One by one; the first that cannot go to the trash stops the
+        // rest, and may be deleted for good instead.
+        for (const node of nodes) {
+          try {
+            await removeNode(node, false);
+          } catch (reason) {
+            setTrashFailure({ path: node.path, message: messageOf(reason) });
+            return;
+          }
+          forget(node.path);
         }
-        forget(node.path);
       });
     },
     removeForGood() {
@@ -601,25 +730,28 @@ export function useFileTree(
     canMove,
     move,
     cutSelected() {
-      if (selectedNode) setClipboard({ path: selectedNode.path, mode: "cut" });
+      if (selection.length > 0) setClipboard({ paths: selection, mode: "cut" });
     },
     copySelected() {
-      if (selectedNode) setClipboard({ path: selectedNode.path, mode: "copy" });
+      if (selection.length > 0) {
+        setClipboard({ paths: selection, mode: "copy" });
+      }
     },
     paste() {
       if (clipboard === null || !canPaste) return;
-      if (clipboard.mode === "cut") move(clipboard.path, targetFolder);
-      else copy(clipboard.path, targetFolder);
+      if (clipboard.mode === "cut") move(clipboard.paths, targetFolder);
+      else copy(clipboard.paths, targetFolder);
     },
     moveToRoot() {
-      if (selectedNode) move(selectedNode.path, root);
+      move(selection, root);
     },
     moveAcross() {
-      if (selectedNode) {
-        move(selectedNode.path, scope === "drafts" ? "" : DRAFTS_FOLDER);
-      }
+      move(selection, scope === "drafts" ? "" : DRAFTS_FOLDER);
     },
-    cancelCut: () => setClipboard(null),
+    cancelCut() {
+      setClipboard(null);
+      setPicked([]);
+    },
     canUndo,
     undo: () => step("undo"),
     canRedo,

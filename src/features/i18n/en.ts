@@ -505,6 +505,10 @@ export const en = {
   "tree.newNoteName": "Name of the new note",
   "tree.openInNewTab": "Open in new tab",
   "tree.paste": "Paste",
+  "tree.pickedCount": {
+    one: "{count} item selected",
+    other: "{count} items selected",
+  },
   "tree.redo": "Redo",
   "tree.rename": "Rename",
   "tree.showInFileManager": "Show in the file manager",
