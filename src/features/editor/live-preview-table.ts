@@ -1,30 +1,40 @@
-import { syntaxTree } from "@codemirror/language";
-import { redo, undo } from "@codemirror/commands";
+import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
+import { syntaxHighlighting, syntaxTree } from "@codemirror/language";
+import { redo, standardKeymap, undo } from "@codemirror/commands";
 import {
+  Annotation,
+  EditorState,
   Prec,
   StateField,
+  Transaction,
   type ChangeSpec,
-  type EditorState,
+  type Extension,
   type Range,
 } from "@codemirror/state";
 import {
   Decoration,
+  drawSelection,
   EditorView,
   keymap,
   WidgetType,
   type DecorationSet,
 } from "@codemirror/view";
 import type { SyntaxNode } from "@lezer/common";
+import { blockId, hashtag, wikiLink } from "@carbon/core";
 import { wikiLinkLabel } from "./wiki-link";
-import { noteSize } from "./editor-theme";
+import { markdownHighlight, noteSize } from "./editor-theme";
+import { codeLanguage } from "./code-languages";
+import { livePreview } from "./live-preview";
+import { webLinkStyle } from "./web-link";
 import { fadeBase, fadeStyles } from "./table-fade";
 
 /**
  * Live preview of tables: a table is drawn as a table, and its cells are
- * edited where they are (`DrawnTable`): a click on a cell shows its
- * Markdown in it. While the cursor of the note is in a table, as after
- * Escape in a cell, the table shows its Markdown instead, in a monospace
- * font so the columns can be lined up by hand.
+ * edited where they are (`DrawnTable`): a click on a cell edits its
+ * Markdown in it, in live preview as the rest of the note. While the
+ * cursor of the note is in a table, as after Escape in a cell, the table
+ * shows its Markdown instead, in a monospace font so the columns can be
+ * lined up by hand.
  *
  * Only tables at the top level of the note are drawn; one inside a quote or
  * a list item stays as text.
@@ -131,16 +141,24 @@ export const tablePreview = [
     ".cm-table strong": { fontWeight: "600" },
     ".cm-table del": { color: "var(--cb-faint)" },
     ".cm-table .cm-table-link": { color: "var(--cb-link)" },
-    // The cell being edited shows its Markdown as it is written.
     ".cm-table .cm-table-editing": {
       boxShadow:
         "inset 0 0 0 1px color-mix(in srgb, var(--cb-link) 45%, transparent)",
     },
-    ".cm-table-cell[contenteditable]": {
-      outline: "none",
-      whiteSpace: "pre-wrap",
-      minHeight: "1lh",
+    // The editor of a cell (`DrawnTable.edit`) sits in the note's: the
+    // rules of the note's editor for its column reach it too, and these
+    // undo them. It wraps as a drawn cell does, between words only.
+    ".cm-table-cell-editor.cm-focused": { outline: "none" },
+    ".cm-table-cell-editor .cm-content": {
+      maxWidth: "none",
+      margin: "0",
+      padding: "0",
     },
+    ".cm-table-cell-editor .cm-content.cm-lineWrapping": {
+      overflowWrap: "normal",
+      wordBreak: "normal",
+    },
+    ".cm-table-cell-editor .cm-line": { padding: "0" },
     ".cm-line.cm-table-source": {
       fontFamily: "var(--cb-mono-font)",
       fontSize: noteSize(13),
@@ -355,7 +373,12 @@ class DrawnTable {
   /** The box the table scrolls in, which the widget is. */
   readonly dom: HTMLElement;
   private readonly table: HTMLTableElement;
-  private editing: { place: Place; element: HTMLElement } | null = null;
+  private editing: {
+    place: Place;
+    element: HTMLElement;
+    /** The editor in the cell, with the Markdown of the cell. */
+    view: EditorView;
+  } | null = null;
 
   constructor(
     private readonly view: EditorView,
@@ -374,11 +397,12 @@ class DrawnTable {
     watchOverflow(this.dom);
 
     this.table.addEventListener("mousedown", (event) => this.click(event));
-    this.table.addEventListener("keydown", (event) => this.key(event));
-    this.table.addEventListener("input", () => this.write());
-    this.table.addEventListener("paste", (event) => this.paste(event));
     this.table.addEventListener("focusout", (event) => {
-      if (event.target === this.editing?.element) this.finish();
+      const element = this.editing?.element;
+      if (element === undefined) return;
+      if (!element.contains(event.target as Node)) return;
+      if (element.contains(event.relatedTarget as Node | null)) return;
+      this.finish();
     });
   }
 
@@ -389,6 +413,8 @@ class DrawnTable {
   }
 
   destroy(): void {
+    this.editing?.view.destroy();
+    this.editing = null;
     observers.get(this.dom)?.disconnect();
   }
 
@@ -431,6 +457,7 @@ class DrawnTable {
     while (body.rows.length > this.model.rows.length) body.lastChild!.remove();
     // The row being edited went, as by an undo.
     if (this.editing !== null && !this.editing.element.isConnected) {
+      this.editing.view.destroy();
       this.editing = null;
       this.view.focus();
     }
@@ -457,9 +484,14 @@ class DrawnTable {
       const cell = row.cells[column];
       if (content === this.editing?.element) {
         const raw = cell?.raw ?? "";
-        if (cellText(content) !== raw) {
-          content.textContent = raw;
-          placeCaret(content, raw.length);
+        const { view } = this.editing;
+        const text = view.state.doc.toString();
+        if (cellText(text) !== raw) {
+          view.dispatch({
+            changes: { from: 0, to: text.length, insert: raw },
+            selection: { anchor: raw.length },
+            annotations: fromNote.of(true),
+          });
         }
       } else {
         content.replaceChildren();
@@ -478,22 +510,35 @@ class DrawnTable {
       null) as HTMLElement | null;
   }
 
-  /** Shows the Markdown of a cell in it and puts the caret there. */
-  private edit(place: Place, caret: number | "start" | "end"): void {
+  /**
+   * Puts an editor with the Markdown of a cell in it, and the caret at its
+   * start, its end or a point on the screen. Until the caret is in it, it
+   * looks as the drawn cell does, so the point is where the click was.
+   */
+  private edit(
+    place: Place,
+    caret: "start" | "end" | { x: number; y: number },
+  ): void {
     if (this.view.state.readOnly) return;
     const element = this.cellElement(place);
     if (element === null) return;
     this.finish();
     const raw = this.cell(place)?.raw ?? "";
-    element.contentEditable = "plaintext-only";
-    element.textContent = raw;
+    element.replaceChildren();
+    const view = new EditorView({
+      parent: element,
+      state: EditorState.create({ doc: raw, extensions: this.cellEditor() }),
+    });
     element.parentElement!.classList.add("cm-table-editing");
-    this.editing = { place, element };
-    element.focus({ preventScroll: true });
-    placeCaret(
-      element,
-      caret === "start" ? 0 : caret === "end" ? raw.length : caret,
-    );
+    this.editing = { place, element, view };
+    const anchor =
+      caret === "start"
+        ? 0
+        : caret === "end"
+          ? raw.length
+          : (view.posAtCoords(caret) ?? raw.length);
+    view.dispatch({ selection: { anchor } });
+    view.focus();
     element.parentElement!.scrollIntoView({
       block: "nearest",
       inline: "nearest",
@@ -505,18 +550,55 @@ class DrawnTable {
     const editing = this.editing;
     if (editing === null) return;
     this.editing = null;
-    const { element, place } = editing;
-    element.removeAttribute("contenteditable");
+    const { element, place, view } = editing;
+    view.destroy();
     element.parentElement?.classList.remove("cm-table-editing");
     element.replaceChildren();
     appendInline(element, this.cell(place)?.content ?? []);
   }
 
+  /**
+   * The editor of a cell: the grammar and live preview of the note, on one
+   * line. What is typed in it goes into the note at once (`write`); the
+   * keys of a table move between cells (`key`).
+   */
+  private cellEditor(): Extension {
+    return [
+      EditorView.lineWrapping,
+      markdown({
+        base: markdownLanguage,
+        codeLanguages: codeLanguage,
+        extensions: [wikiLink, hashtag, blockId],
+        addKeymap: false,
+      }),
+      syntaxHighlighting(markdownHighlight),
+      livePreview,
+      webLinkStyle,
+      drawSelection(),
+      oneLine,
+      Prec.highest(
+        EditorView.domEventHandlers({
+          keydown: (event, view) => this.key(event, view),
+        }),
+      ),
+      keymap.of(standardKeymap),
+      EditorView.updateListener.of((update) => {
+        if (
+          update.docChanged &&
+          !update.transactions.some((tr) => tr.annotation(fromNote))
+        ) {
+          this.write();
+        }
+      }),
+      EditorView.editorAttributes.of({ class: "cm-table-cell-editor" }),
+    ];
+  }
+
   /** Writes what the cell being edited holds into the note. */
   private write(): void {
     if (this.editing === null || this.view.state.readOnly) return;
-    const { place, element } = this.editing;
-    const changes = this.change(place, cellText(element));
+    const { place, view } = this.editing;
+    const changes = this.change(place, cellText(view.state.doc.toString()));
     if (changes !== null) {
       this.view.dispatch({ changes, userEvent: "input.type" });
     }
@@ -567,18 +649,15 @@ class DrawnTable {
       row: tr.parentElement?.tagName === "THEAD" ? -1 : tr.sectionRowIndex,
       column: element.cellIndex,
     };
-    // The caret goes where the click was, if the cell shows its Markdown
-    // as it is drawn; at its end otherwise.
-    const offset = offsetAtPoint(content, event.clientX, event.clientY);
-    const plain = (this.cell(place)?.raw ?? "") === content.textContent;
-    this.edit(place, plain && offset !== null ? offset : "end");
+    this.edit(place, { x: event.clientX, y: event.clientY });
   }
 
-  private key(event: KeyboardEvent): void {
+  private key(event: KeyboardEvent, view: EditorView): boolean {
     const editing = this.editing;
-    if (editing === null || event.target !== editing.element) return;
-    if (event.isComposing) return;
-    const { place, element } = editing;
+    if (editing === null || editing.view !== view) return false;
+    if (event.isComposing) return false;
+    const { place } = editing;
+    const { main } = view.state.selection;
     const mod = event.ctrlKey || event.metaKey;
     const plain = !mod && !event.altKey && !event.shiftKey;
     // By the place of the key, not its letter, so that it works on any
@@ -597,35 +676,30 @@ class DrawnTable {
       } else this.vertical(place, 1);
     } else if (event.key === "Escape" && plain) {
       this.toSource(place);
-    } else if (event.key === "ArrowUp" && plain && onEdgeLine(element, -1)) {
+    } else if (event.key === "ArrowUp" && plain && onEdgeLine(view, -1)) {
       this.vertical(place, -1);
-    } else if (event.key === "ArrowDown" && plain && onEdgeLine(element, 1)) {
+    } else if (event.key === "ArrowDown" && plain && onEdgeLine(view, 1)) {
       this.vertical(place, 1);
     } else if (
       event.key === "ArrowLeft" &&
       plain &&
-      caretOffset(element) === 0
+      main.empty &&
+      main.head === 0
     ) {
       const to = this.step(place, -1);
       if (to !== null) this.edit(to, "end");
     } else if (
       event.key === "ArrowRight" &&
       plain &&
-      caretOffset(element) === (element.textContent ?? "").length
+      main.empty &&
+      main.head === view.state.doc.length
     ) {
       const to = this.step(place, 1);
       if (to !== null) this.edit(to, "start");
-    } else return;
+    } else return false;
     event.preventDefault();
     event.stopPropagation();
-  }
-
-  /** A newline would break the row: pasted text goes on one line. */
-  private paste(event: ClipboardEvent): void {
-    if (this.editing === null) return;
-    event.preventDefault();
-    const text = event.clipboardData?.getData("text/plain") ?? "";
-    document.execCommand("insertText", false, text.replace(/\s*\n\s*/g, " "));
+    return true;
   }
 
   /** The cell after (1) or before (-1) another, row by row. */
@@ -702,15 +776,32 @@ class DrawnTable {
   }
 }
 
+/** Marks a change the note made in the editor of a cell, as an undo. */
+const fromNote = Annotation.define<boolean>();
+
+/**
+ * A row of a table is one line: a line break typed or pasted in a cell
+ * becomes a space.
+ */
+const oneLine = EditorState.transactionFilter.of((tr) => {
+  if (!tr.docChanged || tr.newDoc.lines === 1) return tr;
+  const flat = (text: string) => text.replace(/\s*\n\s*/g, " ");
+  const text = tr.newDoc.toString();
+  const head = tr.newSelection.main.head;
+  return {
+    changes: { from: 0, to: tr.startState.doc.length, insert: flat(text) },
+    selection: { anchor: flat(text.slice(0, head)).length },
+    userEvent: tr.annotation(Transaction.userEvent),
+  };
+});
+
 /**
  * The Markdown a cell being edited holds: on one line, a "|" in it kept
  * from closing the cell, without the spaces around it that the parser
  * would drop anyway, so that typing one is not undone.
  */
-function cellText(element: HTMLElement): string {
-  return escapePipes(
-    (element.textContent ?? "").replace(/[\n\r\u00a0]/g, " "),
-  ).trim();
+function cellText(text: string): string {
+  return escapePipes(text.replace(/[\n\r\u00a0]/g, " ")).trim();
 }
 
 /** "|" not escaped already becomes "\|". */
@@ -725,72 +816,19 @@ function escapePipes(text: string): string {
   return result;
 }
 
-function placeCaret(element: HTMLElement, offset: number): void {
-  const selection = element.ownerDocument.getSelection();
-  if (selection === null) return;
-  const range = element.ownerDocument.createRange();
-  const text = element.firstChild;
-  if (text?.nodeType === Node.TEXT_NODE) {
-    range.setStart(text, Math.min(offset, text.textContent!.length));
-  } else range.setStart(element, 0);
-  range.collapse(true);
-  selection.removeAllRanges();
-  selection.addRange(range);
-}
-
-/** Where the caret is in the text of an element, if it is there. */
-function caretOffset(element: HTMLElement): number | null {
-  const selection = element.ownerDocument.getSelection();
-  if (selection === null || selection.rangeCount === 0) return null;
-  if (!selection.isCollapsed) return null;
-  const range = selection.getRangeAt(0);
-  if (!element.contains(range.startContainer)) return null;
-  return textBefore(element, range.startContainer, range.startOffset);
-}
-
-/** Where in the text of an element a point on the screen is. */
-function offsetAtPoint(
-  element: HTMLElement,
-  x: number,
-  y: number,
-): number | null {
-  const doc = element.ownerDocument;
-  let node: Node | undefined;
-  let offset = 0;
-  if ("caretPositionFromPoint" in doc) {
-    const position = doc.caretPositionFromPoint(x, y);
-    node = position?.offsetNode;
-    offset = position?.offset ?? 0;
-  } else if ("caretRangeFromPoint" in doc) {
-    const range = (doc as Document).caretRangeFromPoint(x, y);
-    node = range?.startContainer;
-    offset = range?.startOffset ?? 0;
-  }
-  if (node === undefined || !element.contains(node)) return null;
-  return textBefore(element, node, offset);
-}
-
-function textBefore(element: HTMLElement, node: Node, offset: number): number {
-  const range = element.ownerDocument.createRange();
-  range.selectNodeContents(element);
-  range.setEnd(node, offset);
-  return range.toString().length;
-}
-
 /**
- * Whether the caret is on the first (-1) or last (1) line of the text of
- * a cell, from where the up or down key leaves it.
+ * Whether the caret of the editor of a cell is on its first (-1) or last
+ * (1) line as shown, from where the up or down key leaves it.
  */
-function onEdgeLine(element: HTMLElement, direction: 1 | -1): boolean {
-  const selection = element.ownerDocument.getSelection();
-  if (selection === null || selection.rangeCount === 0) return true;
-  const caret = selection.getRangeAt(0).getClientRects()[0];
-  if (caret === undefined || caret.height === 0) return true;
-  const box = element.getBoundingClientRect();
-  const half = caret.height / 2;
+function onEdgeLine(view: EditorView, direction: 1 | -1): boolean {
+  const { main } = view.state.selection;
+  const caret = view.coordsAtPos(main.head, main.assoc < 0 ? -1 : 1);
+  const edge = view.coordsAtPos(direction === -1 ? 0 : view.state.doc.length);
+  if (caret === null || edge === null) return true;
+  const half = (caret.bottom - caret.top) / 2;
   return direction === -1
-    ? caret.top - box.top < half
-    : box.bottom - caret.bottom < half;
+    ? caret.top - edge.top < half
+    : edge.bottom - caret.bottom < half;
 }
 
 function appendInline(parent: HTMLElement, content: Inline[]): void {
