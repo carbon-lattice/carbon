@@ -19,6 +19,7 @@ import { useClipboard } from "./clipboard";
 import { codeAt, type CodeAt } from "./code-at";
 import { scrollParentOf } from "./glide";
 import { holdSelection } from "./held-selection";
+import { inDrawnTable } from "./live-preview-table";
 import { pasteIntoListItem } from "./list-paste";
 import { useOpenWebLink, webLinkAt, type WebLink } from "./web-link";
 
@@ -103,11 +104,13 @@ export function EditorContextMenu({
     focused.current = editor.hasFocus;
     // As in a text field: a press outside the selection moves the cursor
     // there, so "Paste" puts the text where the menu was opened.
-    // Not on a drawn table: the cursor in it would show its Markdown.
-    const at =
+    // Not on a drawn table, nor beside it: the cursor in it would show
+    // its Markdown.
+    const pos =
       target.closest(".cm-table-scroll") !== null
         ? null
         : editor.posAtCoords({ x: event.clientX, y: event.clientY });
+    const at = pos !== null && inDrawnTable(editor.state, pos) ? null : pos;
     const { ranges } = editor.state.selection;
     const inside = ranges.some(
       (r) => !r.empty && r.from <= (at ?? -1) && (at ?? -1) <= r.to,

@@ -40,6 +40,39 @@ const selectedCell = {
   borderColor: "color-mix(in srgb, var(--cb-accent) 30%, var(--cb-line))",
 };
 
+/** The drawn tables, and the lines of the ones shown as Markdown. */
+const tables = StateField.define<DecorationSet>({
+  create: decorate,
+  update(decorations, transaction) {
+    const changed =
+      transaction.docChanged ||
+      transaction.selection !== undefined ||
+      // Reading mode turned on or off.
+      transaction.reconfigured ||
+      // Parsing a long note finishes in the background.
+      syntaxTree(transaction.startState) !== syntaxTree(transaction.state);
+    return changed ? decorate(transaction.state) : decorations;
+  },
+  provide: (field) => EditorView.decorations.from(field),
+});
+
+/**
+ * Whether `pos` is in a table drawn in live preview, or at its edge: a
+ * cursor put there would show its Markdown. A click beside a table, in
+ * the room of the note around it, lands there too.
+ */
+export function inDrawnTable(state: EditorState, pos: number): boolean {
+  let found = false;
+  state.field(tables, false)?.between(pos, pos, (from, to) => {
+    // A raw table has only its lines marked, each at one point.
+    if (from < to) {
+      found = true;
+      return false;
+    }
+  });
+  return found;
+}
+
 /**
  * Live preview of tables: a table is drawn as a table, and its cells are
  * edited where they are (`DrawnTable`): a click on a cell edits its
@@ -58,20 +91,7 @@ const selectedCell = {
  * In reading mode a table is always drawn and a click leaves it drawn.
  */
 export const tablePreview = [
-  StateField.define<DecorationSet>({
-    create: decorate,
-    update(decorations, transaction) {
-      const changed =
-        transaction.docChanged ||
-        transaction.selection !== undefined ||
-        // Reading mode turned on or off.
-        transaction.reconfigured ||
-        // Parsing a long note finishes in the background.
-        syntaxTree(transaction.startState) !== syntaxTree(transaction.state);
-      return changed ? decorate(transaction.state) : decorations;
-    },
-    provide: (field) => EditorView.decorations.from(field),
-  }),
+  tables,
   // The up and down keys would step over a drawn table as over one tall
   // line. These go into its first or last row instead, so a table can be
   // reached, and so edited, without the mouse.
