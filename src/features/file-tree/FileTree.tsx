@@ -274,17 +274,19 @@ export function FileTree({
         aria-selected={selected || picked}
         aria-expanded={isFolder ? tree.isExpanded(node.path) : undefined}
         draggable={!renaming}
+        // All in the accent: a light tint under the pointer, a stronger
+        // one on the selected and picked rows and the folder a drop goes
+        // to, and a thin frame around the open note, as around the cell
+        // being edited in a table.
         className={`flex shrink-0 cursor-default items-center gap-1 rounded-md pr-2 select-none ${
-          inDrop
-            ? "bg-selected"
-            : picked || selected
-              ? "bg-accent/15"
-              : tree.activePath === node.path
-                ? "bg-selected"
-                : "hover:bg-raise"
+          inDrop || picked || selected ? "bg-accent/15" : "hover:bg-accent/8"
+        } ${
+          tree.activePath === node.path
+            ? "shadow-[inset_0_0_0_1px_var(--cb-accent)]"
+            : ""
         } ${
           selected && byKeys
-            ? "outline-1 -outline-offset-1 outline-line-strong"
+            ? "outline-1 -outline-offset-1 outline-accent/60"
             : ""
         } ${
           tree.isCut(node.path) || dragging?.includes(node.path)
