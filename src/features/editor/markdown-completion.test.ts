@@ -9,6 +9,7 @@ import { EditorState } from "@codemirror/state";
 import {
   suggestCalloutTypes,
   suggestCodeLanguages,
+  suggestFromLanguage,
 } from "./markdown-completion";
 import { markdownInput } from "./markdown-input";
 
@@ -97,5 +98,53 @@ describe("markdownInput", () => {
 
   test("leaves marks alone while nothing is selected", () => {
     for (const mark of ["`", "*", "_"]) expect(typed("|", mark)).toBeNull();
+  });
+});
+
+/** The note after picking the suggestion `label` at the cursor. */
+async function pick(doc: string, label: string): Promise<string> {
+  const { state: s, pos } = state(doc);
+  const result = await suggestFromLanguage(
+    new CompletionContext(s, pos, false),
+  );
+  const option = result?.options.find((o) => o.label === label);
+  if (!result || !option || typeof option.apply !== "function") return "none";
+  let next = s;
+  const view = {
+    get state() {
+      return next;
+    },
+    dispatch: (spec: Parameters<EditorState["update"]>[0]) => {
+      next = next.update(spec).state;
+    },
+  };
+  option.apply(view as never, option, result.from, pos);
+  const at = next.selection.main.head;
+  const text = next.doc.toString();
+  return text.slice(0, at) + "|" + text.slice(at);
+}
+
+describe("suggestFromLanguage", () => {
+  test("a tag picked is put in whole, the cursor inside", async () => {
+    expect(await pick("H<su|O", "<sub")).toBe("H<sub>|</sub>O");
+    expect(await pick("a<b|", "<br")).toBe("a<br>|");
+  });
+
+  test("HTML tags after <, in the text of a note", async () => {
+    const found = labels(await suggestFromLanguage(context("H<su|")));
+    expect(found).toContain("<sub");
+    expect(found).toContain("<sup");
+  });
+
+  test("the attributes of a tag inside it", async () => {
+    const found = labels(
+      await suggestFromLanguage(context("<span cl|>text</span>")),
+    );
+    expect(found).toContain("class");
+  });
+
+  test("nothing in code", async () => {
+    expect(await suggestFromLanguage(context("`<su|`"))).toBeNull();
+    expect(await suggestFromLanguage(context("```html\n<su|\n```"))).toBeNull();
   });
 });

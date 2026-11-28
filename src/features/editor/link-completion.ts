@@ -24,6 +24,7 @@ import { suggestTags } from "./tag-completion";
 import {
   suggestCalloutTypes,
   suggestCodeLanguages,
+  suggestFromLanguage,
 } from "./markdown-completion";
 
 /** What the editor needs to suggest notes to link to, and to follow links. */
@@ -90,8 +91,8 @@ export const linkHost = Facet.define<LinkHost, LinkHost | null>({
  * on as usual; Escape closes the list.
  */
 export const linkCompletion = [
-  // Tags, the languages of code blocks and the types of callouts too: the
-  // editor has one list of suggestions for all of them.
+  // Tags, the languages of code blocks, the types of callouts and HTML
+  // too: the editor has one list of suggestions for all of them.
   autocompletion({
     override: [
       suggestNotes,
@@ -99,6 +100,7 @@ export const linkCompletion = [
       suggestTags,
       suggestCodeLanguages,
       suggestCalloutTypes,
+      suggestFromLanguage,
     ],
     icons: false,
   }),

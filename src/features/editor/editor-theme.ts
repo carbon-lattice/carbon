@@ -114,6 +114,10 @@ export const markdownHighlight = HighlightStyle.define([
   // numbers and literals as strings.
   { tag: tags.comment, color: "var(--cb-faint)" },
   { tag: [tags.keyword, tags.attributeName], color: "var(--cb-muted)" },
+  // HTML, in a note as in a block: the name of a tag in the link color,
+  // its brackets quiet, the values of its attributes as strings.
+  { tag: tags.tagName, color: "var(--cb-link)" },
+  { tag: tags.angleBracket, color: "var(--cb-faint)" },
   {
     tag: tags.standard(tags.variableName),
     color: "var(--cb-muted)",
@@ -123,6 +127,7 @@ export const markdownHighlight = HighlightStyle.define([
     tag: [
       tags.string,
       tags.special(tags.string),
+      tags.attributeValue,
       tags.number,
       tags.bool,
       tags.null,
