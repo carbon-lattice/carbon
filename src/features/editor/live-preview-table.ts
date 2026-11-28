@@ -884,13 +884,18 @@ class DrawnTable {
       "cm-table-frame-whole",
       bounds === null && this.whole,
     );
-    // In the place of the table, which scrolls with it: from the lines
-    // around the cells, over them.
+    // Placed from where the table and the cells are drawn, in the box the
+    // table scrolls in, so it scrolls with them: `offsetTop` of a cell
+    // counts the border of the table in WebKit, unlike other browsers.
+    // Never past the table: the box would cut the frame off at the bottom
+    // and could scroll for it on the right.
+    const origin = this.dom.getBoundingClientRect();
+    const table = this.table.getBoundingClientRect();
     let box = {
-      left: 0,
-      top: 0,
-      width: this.table.offsetWidth,
-      height: this.table.offsetHeight,
+      left: table.left,
+      top: table.top,
+      right: table.right,
+      bottom: table.bottom,
     };
     if (bounds !== null) {
       const first = this.cellElement({
@@ -902,28 +907,28 @@ class DrawnTable {
         column: bounds.right,
       })?.parentElement;
       if (!first || !last) return;
-      // Cells are placed from inside the border of the table. Each has
-      // the line on its right and below it, but not by the edge, where
-      // the border of the table is that line.
-      const { clientLeft, clientTop } = this.table;
-      const left = clientLeft + first.offsetLeft - 1;
-      const top = clientTop + first.offsetTop - 1;
-      const right =
-        clientLeft +
-        last.offsetLeft +
-        last.offsetWidth +
-        (bounds.right === this.columns - 1 ? 1 : 0);
-      const bottom =
-        clientTop +
-        last.offsetTop +
-        last.offsetHeight +
-        (bounds.bottom === this.model.rows.length - 1 ? 1 : 0);
-      box = { left, top, width: right - left, height: bottom - top };
+      // From the lines around the cells, over them: a cell has the line on
+      // its right and below it; the one before it has the others. By the
+      // edge of the table its border is that line.
+      const from = first.getBoundingClientRect();
+      const to = last.getBoundingClientRect();
+      box = {
+        left: Math.max(from.left - 1, table.left),
+        top: Math.max(from.top - 1, table.top),
+        right: Math.min(
+          to.right + (bounds.right === this.columns - 1 ? 1 : 0),
+          table.right,
+        ),
+        bottom: Math.min(
+          to.bottom + (bounds.bottom === this.model.rows.length - 1 ? 1 : 0),
+          table.bottom,
+        ),
+      };
     }
-    frame.style.left = `${this.table.offsetLeft + box.left}px`;
-    frame.style.top = `${this.table.offsetTop + box.top}px`;
-    frame.style.width = `${box.width}px`;
-    frame.style.height = `${box.height}px`;
+    frame.style.left = `${box.left - origin.left + this.dom.scrollLeft}px`;
+    frame.style.top = `${box.top - origin.top + this.dom.scrollTop}px`;
+    frame.style.width = `${box.right - box.left}px`;
+    frame.style.height = `${box.bottom - box.top}px`;
   }
 
   /** The keys while cells are selected. */
