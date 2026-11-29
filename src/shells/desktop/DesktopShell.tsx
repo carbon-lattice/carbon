@@ -39,6 +39,8 @@ import { SearchDialog } from "../../features/search/SearchDialog";
 import { TagsPanel } from "../../features/tags/TagsPanel";
 import { TrashPanel } from "../../features/trash/TrashPanel";
 import { TabsPanel } from "../../features/workspace/TabsPanel";
+import { TabSwitcher } from "../../features/workspace/TabSwitcher";
+import { useTabSwitcher } from "../../features/workspace/use-tab-switcher";
 import { tabsPlacementPreference } from "../../features/settings/tabs-placement";
 import { BookmarksPanel } from "../../features/bookmarks/BookmarksPanel";
 import {
@@ -445,6 +447,7 @@ export function DesktopShell({
               />
             </main>
             <QuickSwitcherHost vault={vault} />
+            <TabSwitcherHost vault={vault} />
             <SearchHost vault={vault} />
             <StartupHost vault={vault} />
           </WorkspaceProvider>
@@ -746,6 +749,12 @@ function SearchHost({ vault }: { vault: Vault }) {
 function QuickSwitcherHost({ vault }: { vault: Vault }) {
   const switcher = useQuickSwitcher(vault);
   return switcher.isOpen ? <QuickSwitcher switcher={switcher} /> : null;
+}
+
+/** The tab switcher, shown while it is open (Ctrl+I). */
+function TabSwitcherHost({ vault }: { vault: Vault }) {
+  const switcher = useTabSwitcher(vault);
+  return switcher.isOpen ? <TabSwitcher switcher={switcher} /> : null;
 }
 
 interface NoteAreaProps {

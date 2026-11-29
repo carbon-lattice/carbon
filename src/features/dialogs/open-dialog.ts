@@ -4,6 +4,7 @@ import { useCallback, useSyncExternalStore } from "react";
 export type DialogId =
   | "palette"
   | "switcher"
+  | "tabs"
   | "settings"
   | "search"
   | "trashConfirm"
