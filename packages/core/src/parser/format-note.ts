@@ -16,6 +16,9 @@ const OPENING = /[\s([{«“„"']/;
 /** What a comment in a line may touch after it: no space is put there. */
 const CLOSING = /[\s.,;:!?)\]}»”"'…]/;
 
+/** A block id alone on its line, as under a table: `^id`. */
+const BLOCK_ID_LINE = /^[ \t]*\^[A-Za-z0-9-]+[ \t]*$/;
+
 /** A line of only spaces and tabs, or of nothing. */
 const BLANK = /^[ \t]*$/;
 
@@ -87,7 +90,13 @@ export function formatNote(text: string): TextChange[] {
       }
       continue;
     }
-    if (node.name === "Table") tables.push({ first, last });
+    if (node.name === "Table") {
+      // A block id alone on the line under a table names the table
+      // (`blockIds`); GFM reads it as one more row, but it is no row to
+      // lay out.
+      const id = BLOCK_ID_LINE.test(plainLines[last].text) && last > first;
+      tables.push({ first, last: id ? last - 1 : last });
+    }
     if (!SPACED_BLOCK.test(node.name)) continue;
     blockStarts.add(first);
     blockEnds.add(last);

@@ -106,6 +106,12 @@ describe("formatNote", () => {
     expect(format(tidy)).toBe(tidy);
   });
 
+  test("lays out a table, not the block id under it", () => {
+    expect(
+      format("| Name | Kind |\n| - | - |\n| API | rules |\n^table\n"),
+    ).toBe("| Name | Kind  |\n| ---- | ----- |\n| API  | rules |\n^table\n");
+  });
+
   test("puts one blank line around a block comment", () => {
     expect(format("Text\n%%\nhidden\n%%\nMore\n")).toBe(
       "Text\n\n%%\nhidden\n%%\n\nMore\n",
