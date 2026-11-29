@@ -91,12 +91,12 @@ describe("formatNote", () => {
     );
   });
 
-  test("leaves the lines beside an image the text goes round", () => {
+  test("puts one blank line around an image the text goes round", () => {
     expect(format("Text\n![Cat|right|300](cat.png)\nBeside it\n")).toBe(
-      "Text\n\n![Cat|right|300](cat.png)\nBeside it\n",
+      "Text\n\n![Cat|right|300](cat.png)\n\nBeside it\n",
     );
-    expect(format("Text\n\n![Cat|left](cat.png)\nBeside it\n")).toEqual(
-      "Text\n\n![Cat|left](cat.png)\nBeside it\n",
+    expect(format("Text\n\n![Cat|left](cat.png)\n\nBeside it\n")).toEqual(
+      "Text\n\n![Cat|left](cat.png)\n\nBeside it\n",
     );
   });
 

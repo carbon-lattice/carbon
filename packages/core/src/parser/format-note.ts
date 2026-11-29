@@ -4,12 +4,6 @@ import { formatTable } from "./format-table";
 import { markdownParser } from "./parse-note";
 
 /**
- * An image the text goes round: `left` or `right` after its alt text, as
- * the editor reads it (`ImageLayout` in the app).
- */
-const FLOATED_IMAGE = /^!\[[^\]]*\|\s*(left|right)\s*(\|[^\]]*)?\]/i;
-
-/**
  * The blocks with one blank line above and below: headings, tables,
  * quotes, callouts among them, and code blocks, fenced or indented.
  */
@@ -25,10 +19,10 @@ const BLANK = /^[ \t]*$/;
  *
  * - No blank lines at its start, nor right below the frontmatter.
  * - One blank line above and below every heading, table, quote (a
- *   callout too) and code block, none above one at the start; more blank lines there become one. The same
- *   around an image alone on its line, but for one the text goes round
- *   (`![Cat|right](cat.png)`): the lines right below it are the ones
- *   beside it, so only the line above it is blank.
+ *   callout too) and code block, none above one at the start; more blank
+ *   lines there become one. The same around an image alone on its line,
+ *   one the text goes round (`![Cat|right](cat.png)`) too: the editor
+ *   puts the paragraphs below it beside it all the same.
  * - It ends in one line break: blank lines at the end go, and a note
  *   without a line break at its end gets one. An empty note stays empty.
  * - Every table is laid out as Prettier lays it out (`formatTable`): its
@@ -78,7 +72,7 @@ export function formatNote(text: string): TextChange[] {
         const written = plain.slice(image.from, image.to);
         if (plainLines[line].text.trim() !== written) continue;
         blockStarts.add(line);
-        if (!FLOATED_IMAGE.test(written)) blockEnds.add(line);
+        blockEnds.add(line);
       }
       continue;
     }

@@ -5,6 +5,7 @@ Write `left` or `right` after the alt text of an image, and the lines below it g
 ## An image on the right
 
 ![Mountains at sunset|right|200](attachments/mountains.svg)
+
 This paragraph starts beside the picture and keeps to the left of it. Type here as anywhere else: the lines wrap at the edge of the image, not of the note.
 
 The next paragraph goes on beside it too, for as long as the image lasts. Once the text is past its bottom edge, the lines take the whole width of the note again, as this one does when it runs long enough to get there. A few more words make sure it does: a lake, a leaf and some mountains are all this note has to show.
@@ -12,6 +13,7 @@ The next paragraph goes on beside it too, for as long as the image lasts. Once t
 ## An image on the left
 
 ![A lake|left|240](attachments/lake.svg)
+
 Lists go round an image as well:
 
 - a list item beside the lake
@@ -23,11 +25,13 @@ Write straight on the empty side of the picture: put the cursor at the end of th
 ## A small one
 
 ![A leaf|right|120](attachments/leaf.svg)
+
 A small image takes little room: one paragraph goes round it, and the note goes on below.
 
 ## What starts below an image
 
 ![A leaf|left|120](attachments/leaf.svg)
+
 Only this line is beside the leaf.
 
 > A quote, a callout, a table, a block of code, a line or a heading always starts below the image, not beside it.
