@@ -320,10 +320,14 @@ export function EditorContextMenu({
     const { altFrom, altTo, alt } = image;
     // The note changed under the menu: nothing is written.
     if (editor.state.sliceDoc(altFrom, altTo) !== alt) return;
+    const next = withImageFloat(alt, float);
     editor.dispatch({
-      changes: { from: altFrom, to: altTo, insert: withImageFloat(alt, float) },
+      changes: { from: altFrom, to: altTo, insert: next },
       userEvent: "input",
     });
+    // The menu stays open, as for the width: another side can be picked
+    // at once, over the alt text as it is now.
+    setImage({ altFrom, altTo: altFrom + next.length, alt: next });
   }
 
   function selectAll() {
