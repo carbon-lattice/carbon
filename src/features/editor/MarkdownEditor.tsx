@@ -132,6 +132,8 @@ interface MarkdownEditorProps {
   active?: boolean;
   /** Told of the CodeMirror view once it is made, and `null` as it goes. */
   onView?: (view: EditorView | null) => void;
+  /** Closes the tab of the note: "Close tab" in the menu, when given. */
+  onCloseTab?: () => void;
 }
 
 /** How long typing must stop before the whole note is counted again. */
@@ -173,6 +175,7 @@ export function MarkdownEditor({
   active = false,
   onStats,
   onView,
+  onCloseTab,
 }: MarkdownEditorProps) {
   const t = useT();
   const host = useRef<HTMLDivElement>(null);
@@ -571,6 +574,7 @@ export function MarkdownEditor({
       view={() => editor.current}
       readOnly={readOnly}
       notePath={notePath}
+      onCloseTab={onCloseTab}
     >
       <div ref={host} className="flex flex-1 flex-col" />
     </EditorContextMenu>

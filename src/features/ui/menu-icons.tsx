@@ -69,6 +69,13 @@ export const menuIcons = {
       <path d="M4.5 1.5h9a1 1 0 0 1 1 1v9M6.5 6.5v4M4.5 8.5h4" />
     </>
   ),
+  // A tab with a cross in it.
+  closeTab: (
+    <>
+      <rect x="1.5" y="2.5" width="13" height="11" rx="1.5" />
+      <path d="M6 6l4 4M10 6l-4 4" />
+    </>
+  ),
   newNote: (
     <>
       <path d="M8.5 14.5H4a.5.5 0 0 1-.5-.5V2a.5.5 0 0 1 .5-.5h5l3.5 3.5v3" />

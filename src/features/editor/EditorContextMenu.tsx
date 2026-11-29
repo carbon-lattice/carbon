@@ -56,6 +56,8 @@ interface EditorContextMenuProps {
   readOnly: boolean;
   /** The path of the note, to remember which of its tables are wide. */
   notePath?: string;
+  /** Closes the tab of the note; without it, the menu has no "Close tab". */
+  onCloseTab?: () => void;
   /** The editor, which the right button opens the menu over. */
   children: ReactNode;
 }
@@ -158,6 +160,7 @@ export function EditorContextMenu({
   view,
   readOnly,
   notePath,
+  onCloseTab,
   children,
 }: EditorContextMenuProps) {
   const t = useT();
@@ -194,6 +197,7 @@ export function EditorContextMenu({
   /** Set by "Insert emoji": the picker opens once the menu is shut. */
   const pendingEmoji = useRef(false);
   const emojiShortcut = useShortcutLabel("emoji.open");
+  const closeTabShortcut = useShortcutLabel("workspace.closeTab");
 
   function onContextMenuCapture(event: MouseEvent<HTMLDivElement>) {
     const editor = view();
@@ -759,6 +763,16 @@ export function EditorContextMenu({
                 </ContextMenu.CheckboxItemIndicator>
               </span>
             </ContextMenu.CheckboxItem>
+            {onCloseTab !== undefined && (
+              <>
+                <ContextMenu.Separator className={separator} />
+                <ContextMenu.Item className={item} onClick={onCloseTab}>
+                  <MenuItemBody icon="closeTab" keys={closeTabShortcut}>
+                    {t("workspace.closeTab")}
+                  </MenuItemBody>
+                </ContextMenu.Item>
+              </>
+            )}
           </ContextMenu.Popup>
         </ContextMenu.Positioner>
       </ContextMenu.Portal>

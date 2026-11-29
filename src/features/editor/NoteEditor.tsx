@@ -59,6 +59,8 @@ interface NoteEditorProps {
   outline?: OutlineLink;
   /** The editor the user works in: see `MarkdownEditor`. */
   active?: boolean;
+  /** Closes the tab the note is open in, from the menu of the editor. */
+  onCloseTab?: () => void;
 }
 
 /**
@@ -74,6 +76,7 @@ export function NoteEditor({
   onModeChange,
   outline,
   active = false,
+  onCloseTab,
 }: NoteEditorProps) {
   const t = useT();
   const readingMode = mode === "reading";
@@ -290,6 +293,7 @@ export function NoteEditor({
             tags={tags}
             reveal={reveal?.path === path ? reveal : null}
             onStats={setStats}
+            onCloseTab={onCloseTab}
             onView={(view) => {
               editorView.current = view;
             }}

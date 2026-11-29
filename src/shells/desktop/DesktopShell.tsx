@@ -935,6 +935,9 @@ function NoteArea({
             )
         : panes.map((pane, index) => {
             const active = index === workspace.activePane;
+            // "Close tab" in the menu of the note: the tab it is open in.
+            const closeTabOf = (id: number | null) =>
+              id === null ? undefined : () => workspace.closeTab(id);
             const history = (
               <HistoryButtons
                 canGoBack={pane.canGoBack}
@@ -981,6 +984,7 @@ function NoteArea({
                       // One outline: of the note in the active pane.
                       outline={active ? outline.link : undefined}
                       active={active}
+                      onCloseTab={closeTabOf(pane.activeTabId)}
                     />
                   </div>
                 )}
