@@ -27,6 +27,7 @@ import { codeLanguage } from "./code-languages";
 import { livePreview } from "./live-preview";
 import { webLinkStyle } from "./web-link";
 import { fadeBase, fadeStyles } from "./table-fade";
+import type { TableCellRef } from "./table-edit";
 
 /**
  * A selected cell, of a whole table or of cells selected together. Over a
@@ -437,6 +438,25 @@ function drawnTableAt(view: EditorView, pos: number): DrawnTable | null {
     if (table !== undefined && view.posAtDOM(dom) === pos) return table;
   }
   return null;
+}
+
+/**
+ * The cell of a drawn table that `target` is in, as one the right button
+ * was pressed on, for the menu of the table (`tableChange`).
+ */
+export function drawnCellAt(
+  view: EditorView,
+  target: Element,
+): TableCellRef | null {
+  const element = target.closest<HTMLTableCellElement>("th, td");
+  const scroll = element?.closest<HTMLElement>(".cm-table-scroll");
+  if (!element || !scroll || !drawnTables.has(scroll)) return null;
+  const tr = element.parentElement as HTMLTableRowElement;
+  return {
+    from: view.posAtDOM(scroll),
+    row: tr.parentElement?.tagName === "THEAD" ? -1 : tr.sectionRowIndex,
+    column: element.cellIndex,
+  };
 }
 
 /** A cell: its row, -1 for the header, and its column. */

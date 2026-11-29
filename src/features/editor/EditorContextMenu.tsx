@@ -4,7 +4,7 @@ import { EditorSelection } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 import { useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { keys } from "../commands/commands";
-import { useT } from "../i18n/i18n";
+import { useT, type MessageKey } from "../i18n/i18n";
 import { log } from "../log/log";
 import {
   inlineTitlePreference,
@@ -21,9 +21,18 @@ import { scrollParentOf } from "./glide";
 import { holdSelection } from "./held-selection";
 import { openEmojiPicker } from "../emoji/open-emoji-picker";
 import { useShortcutLabel } from "../shortcuts/shortcuts";
-import { inDrawnTable } from "./live-preview-table";
+import { drawnCellAt, inDrawnTable } from "./live-preview-table";
+import {
+  tableActions,
+  tableCellAtPos,
+  tableChange,
+  tableSize,
+  type TableAction,
+  type TableCellRef,
+} from "./table-edit";
 import { pasteIntoListItem } from "./list-paste";
 import { useOpenWebLink, webLinkAt, type WebLink } from "./web-link";
+import type { MenuIcon } from "../ui/menu-icons";
 
 interface EditorContextMenuProps {
   /** The editor the menu acts on, once it is made. */
@@ -39,6 +48,59 @@ const item =
 const separator = "mx-1 my-1 h-px bg-line";
 const popup =
   "min-w-56 rounded-md border border-line bg-bg p-1 text-ui text-fg shadow-dialog outline-none";
+
+/** An arrow to the right, at the end of an item that opens a submenu. */
+function SubmenuArrow() {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      aria-hidden="true"
+      className="size-4 shrink-0 opacity-60"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.25"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M6 4l4 4-4 4" />
+    </svg>
+  );
+}
+
+/** The items of the submenus of a table, in groups split by a line. */
+const TABLE_ITEMS: {
+  row: [TableAction, MenuIcon][][];
+  column: [TableAction, MenuIcon][][];
+} = {
+  row: [
+    [
+      ["rowAbove", "rowAbove"],
+      ["rowBelow", "rowBelow"],
+    ],
+    [
+      ["rowUp", "moveUp"],
+      ["rowDown", "moveDown"],
+    ],
+    [
+      ["rowDuplicate", "copy"],
+      ["rowDelete", "delete"],
+    ],
+  ],
+  column: [
+    [
+      ["columnLeft", "columnLeft"],
+      ["columnRight", "columnRight"],
+    ],
+    [
+      ["columnMoveLeft", "moveLeft"],
+      ["columnMoveRight", "moveRight"],
+    ],
+    [
+      ["columnDuplicate", "copy"],
+      ["columnDelete", "delete"],
+    ],
+  ],
+};
 
 /** A check mark, at the right of a chosen item. */
 function Check() {
@@ -65,7 +127,9 @@ function Check() {
  * that code alone, without its backticks or fences, and in a block the
  * line clicked (`codeAt`).
  * On a web link or an email address it opens it in the browser or the
- * mail app, or copies it (`webLinkAt`). At the end, the look of notes:
+ * mail app, or copies it (`webLinkAt`). On a cell of a table, drawn or
+ * shown as Markdown, the submenus of its row and its column add, move,
+ * duplicate and delete them (`tableChange`). At the end, the look of notes:
  * the width of their content, the inline title, line numbers and the
  * borders of the note. It
  * takes the place of the menu of the WebView, which the app shuts
@@ -84,6 +148,11 @@ export function EditorContextMenu({
   const [code, setCode] = useState<CodeAt | null>(null);
   /** The web link or email address it was opened on, if it was. */
   const [webLink, setWebLink] = useState<WebLink | null>(null);
+  /** The cell of a table it was opened on, and what can be done there. */
+  const [table, setTable] = useState<{
+    cell: TableCellRef;
+    actions: Record<TableAction, boolean>;
+  } | null>(null);
   const openWebLink = useOpenWebLink();
   const width = noteWidthPreference.use();
   const inlineTitle = inlineTitlePreference.use();
@@ -128,6 +197,16 @@ export function EditorContextMenu({
     const { main } = editor.state.selection;
     setCode(at === null ? null : codeAt(editor.state, at, main));
     setWebLink(at === null ? null : webLinkAt(editor.state, at));
+    const cell = readOnly
+      ? null
+      : (drawnCellAt(editor, target) ??
+        (pos === null ? null : tableCellAtPos(editor.state, pos)));
+    const size = cell === null ? null : tableSize(editor.state, cell.from);
+    setTable(
+      cell === null || size === null
+        ? null
+        : { cell, actions: tableActions(cell, size) },
+    );
     setSteps({
       undo: undoDepth(editor.state) > 0,
       redo: redoDepth(editor.state) > 0,
@@ -186,6 +265,13 @@ export function EditorContextMenu({
   function run(command: (target: EditorView) => boolean) {
     const editor = view();
     if (editor !== null) command(editor);
+  }
+
+  function editTable(action: TableAction) {
+    const editor = view();
+    if (editor === null || table === null) return;
+    const changes = tableChange(editor.state, table.cell, action);
+    if (changes !== null) editor.dispatch({ changes, userEvent: "input" });
   }
 
   function selectAll() {
@@ -276,6 +362,58 @@ export function EditorContextMenu({
                     {t(webLink.email ? "editor.copyEmail" : "editor.copyLink")}
                   </MenuItemBody>
                 </ContextMenu.Item>
+                <ContextMenu.Separator className={separator} />
+              </>
+            )}
+            {table !== null && (
+              <>
+                {(["row", "column"] as const).map((part) => (
+                  <ContextMenu.SubmenuRoot key={part}>
+                    <ContextMenu.SubmenuTrigger
+                      className={`${item} data-popup-open:bg-raise`}
+                    >
+                      <MenuItemBody
+                        icon={part === "row" ? "tableRow" : "tableColumn"}
+                      >
+                        {t(`table.${part}`)}
+                      </MenuItemBody>
+                      <SubmenuArrow />
+                    </ContextMenu.SubmenuTrigger>
+                    <ContextMenu.Portal>
+                      <ContextMenu.Positioner
+                        sideOffset={-4}
+                        collisionPadding={8}
+                        className="z-50 outline-none"
+                      >
+                        <ContextMenu.Popup className={popup}>
+                          {TABLE_ITEMS[part].map((group, index) => (
+                            <ContextMenu.Group key={index}>
+                              {index > 0 && (
+                                <ContextMenu.Separator className={separator} />
+                              )}
+                              {group.map(([action, icon]) => (
+                                <ContextMenu.Item
+                                  key={action}
+                                  className={
+                                    icon === "delete"
+                                      ? `${item} text-danger`
+                                      : item
+                                  }
+                                  disabled={!table.actions[action]}
+                                  onClick={() => editTable(action)}
+                                >
+                                  <MenuItemBody icon={icon}>
+                                    {t(`table.${action}` as MessageKey)}
+                                  </MenuItemBody>
+                                </ContextMenu.Item>
+                              ))}
+                            </ContextMenu.Group>
+                          ))}
+                        </ContextMenu.Popup>
+                      </ContextMenu.Positioner>
+                    </ContextMenu.Portal>
+                  </ContextMenu.SubmenuRoot>
+                ))}
                 <ContextMenu.Separator className={separator} />
               </>
             )}
@@ -386,18 +524,7 @@ export function EditorContextMenu({
                 <MenuItemBody icon="noteWidth">
                   {t("settings.width")}
                 </MenuItemBody>
-                <svg
-                  viewBox="0 0 16 16"
-                  aria-hidden="true"
-                  className="size-4 shrink-0 opacity-60"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.25"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M6 4l4 4-4 4" />
-                </svg>
+                <SubmenuArrow />
               </ContextMenu.SubmenuTrigger>
               <ContextMenu.Portal>
                 <ContextMenu.Positioner

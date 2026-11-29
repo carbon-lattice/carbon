@@ -107,6 +107,50 @@ export const menuIcons = {
     <path d="M2.5 3.5h1v4M2.5 7.5h2M2.5 10h2l-2 3h2M7 4.5h6.5M7 8h6.5M7 11.5h6.5" />
   ),
   inlineTitle: <path d="M3.5 3.5h9M8 3.5v9M5.5 12.5h5" />,
+  // A table, its rows marked.
+  tableRow: (
+    <>
+      <rect x="2" y="2.5" width="12" height="11" rx="1.5" />
+      <path d="M2 6.25h12M2 9.75h12" />
+    </>
+  ),
+  // A table, its columns marked.
+  tableColumn: (
+    <>
+      <rect x="2" y="2.5" width="12" height="11" rx="1.5" />
+      <path d="M6 2.5v11M10 2.5v11" />
+    </>
+  ),
+  // A row, and a plus above or below it.
+  rowAbove: (
+    <>
+      <rect x="2" y="8.5" width="12" height="5" rx="1" />
+      <path d="M8 2v4.5M5.75 4.25h4.5" />
+    </>
+  ),
+  rowBelow: (
+    <>
+      <rect x="2" y="2.5" width="12" height="5" rx="1" />
+      <path d="M8 9.5V14M5.75 11.75h4.5" />
+    </>
+  ),
+  // A column, and a plus to the left or the right of it.
+  columnLeft: (
+    <>
+      <rect x="8.5" y="2" width="5" height="12" rx="1" />
+      <path d="M2 8h4.5M4.25 5.75v4.5" />
+    </>
+  ),
+  columnRight: (
+    <>
+      <rect x="2.5" y="2" width="5" height="12" rx="1" />
+      <path d="M9.5 8H14M11.75 5.75v4.5" />
+    </>
+  ),
+  moveUp: <path d="M8 13.5v-11M4 6.5l4-4 4 4" />,
+  moveDown: <path d="M8 2.5v11M4 9.5l4 4 4-4" />,
+  moveLeft: <path d="M13.5 8h-11M6.5 4l-4 4 4 4" />,
+  moveRight: <path d="M2.5 8h11M9.5 4l4 4-4 4" />,
   // A tick in a circle: saved.
   saveStatus: (
     <>
