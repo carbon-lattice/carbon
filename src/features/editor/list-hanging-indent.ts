@@ -86,7 +86,13 @@ export const listHangingIndent: Extension = [
     },
   ),
   EditorView.baseTheme({
+    // A block of its own (`flow-root`): beside an image the text goes
+    // round, the line stands beside it whole, its padding from the edge
+    // of the image. Otherwise the image would take the padding and the
+    // first line, drawn back, would go under its margin, the mark and
+    // the cursor with it.
     ".cm-line.cm-list-hang": {
+      display: "flow-root",
       paddingLeft: "var(--cb-hang)",
       textIndent: "calc(-1 * var(--cb-hang))",
     },
