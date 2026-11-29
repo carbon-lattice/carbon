@@ -3,6 +3,14 @@ import { BOOKMARK } from "../../features/bookmarks/bookmark-icon";
 
 /** The icons of the toolbar buttons, drawn on 16 by 16. */
 export const toolbarIcons = {
+  // Cards stacked one under another, the open notes: Lucide's
+  // "gallery-vertical-end", drawn on 24 by 24, brought to 16 by 16.
+  tabs: (
+    <g transform="scale(0.6667)" strokeWidth="1.875">
+      <path d="M7 2h10M5 6h14" />
+      <rect x="3" y="10" width="18" height="12" rx="2" />
+    </g>
+  ),
   files: (
     <path d="M1.5 4.5A1.5 1.5 0 0 1 3 3h3l1.5 1.5H13a1.5 1.5 0 0 1 1.5 1.5v5.5A1.5 1.5 0 0 1 13 13H3a1.5 1.5 0 0 1-1.5-1.5z" />
   ),

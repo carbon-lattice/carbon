@@ -1,10 +1,11 @@
 import { useCallback, useState } from "react";
 
 /**
- * What the sidebar shows, each by its button of the toolbar. Search is a
- * dialog of its own.
+ * What the sidebar shows, each by its button of the toolbar: the tabs of
+ * the open notes among them. Search is a dialog of its own.
  */
-export type SidebarView = "files" | "bookmarks" | "tags" | "drafts" | "trash";
+export type SidebarView =
+  "tabs" | "files" | "bookmarks" | "tags" | "drafts" | "trash";
 
 export interface SidebarViewState {
   view: SidebarView;

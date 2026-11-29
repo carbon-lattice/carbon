@@ -38,6 +38,8 @@ import { OutlinePanel } from "../../features/outline/OutlinePanel";
 import { SearchDialog } from "../../features/search/SearchDialog";
 import { TagsPanel } from "../../features/tags/TagsPanel";
 import { TrashPanel } from "../../features/trash/TrashPanel";
+import { TabsPanel } from "../../features/workspace/TabsPanel";
+import { tabsPlacementPreference } from "../../features/settings/tabs-placement";
 import { BookmarksPanel } from "../../features/bookmarks/BookmarksPanel";
 import {
   useBookmarkCommand,
@@ -283,6 +285,14 @@ export function DesktopShell({
           run: () => toggleRightView("graph"),
         },
         {
+          id: "shell.tabs",
+          title: t("shell.showTabs"),
+          run: () => {
+            revealSidebar();
+            showSidebarView("tabs");
+          },
+        },
+        {
           id: "shell.files",
           title: t("shell.showFiles"),
           run: () => {
@@ -453,8 +463,8 @@ export function DesktopShell({
 }
 
 /**
- * The views of the sidebar, one at a time: the files, the bookmarks, the
- * tags, the drafts and the trash. Each is shown by its button of the
+ * The views of the sidebar, one at a time: the tabs, the files, the
+ * bookmarks, the tags, the drafts and the trash. Each is shown by its button of the
  * toolbar or from the palette. They stay
  * mounted: switching keeps the open folders and the open tags. Search is
  * a dialog of its own (`SearchHost`).
@@ -502,6 +512,13 @@ function SidebarContent({
       {view === "trash" && (
         <SidebarToolRow groups={[<TrashSortMenu key="sort" />]} />
       )}
+      <div
+        role="region"
+        aria-label={t("shell.tabs")}
+        className={view === "tabs" ? "min-h-0 flex-1" : "hidden"}
+      >
+        <TabsPanel />
+      </div>
       <div
         role="region"
         aria-label={t("shell.files")}
@@ -612,8 +629,8 @@ const SHOW_TIMING =
   !import.meta.env.DEV && import.meta.env.VITE_CARBON_TIMING === "1";
 
 /**
- * The toolbar at the left edge: the views of the sidebar (the files, the
- * bookmarks, the tags, the drafts and the trash), which show in the
+ * The toolbar at the left edge: the views of the sidebar (the tabs, the
+ * files, the bookmarks, the tags, the drafts and the trash), which show in the
  * sidebar and hide it when it shows them already, and a few commands,
  * each of which can be hidden (`hiddenToolsPreference`). The search of
  * the text has no button: Ctrl+Shift+F and the palette open it. At the
@@ -680,6 +697,7 @@ function ToolbarHost({
   const hidden = hiddenToolsPreference.use();
   const order = useToolOrder();
   const tools = [
+    sidebarItem("tabs", t("shell.tabs"), toolbarIcons.tabs),
     filesItem,
     sidebarItem("bookmarks", t("shell.bookmarks"), toolbarIcons.bookmarks),
     sidebarItem("tags", t("shell.tags"), toolbarIcons.tags),
@@ -764,6 +782,7 @@ function NoteArea({
   useWorkspaceShortcuts();
   useRandomNote(vault);
   const noteMode = useNoteMode();
+  const tabsPlacement = tabsPlacementPreference.use();
   const outline = useOutline();
   const graph = useGraphView();
   const { path, open } = workspace;
@@ -998,21 +1017,27 @@ function NoteArea({
                 className={split && !active ? "opacity-60" : undefined}
                 {...focus}
               >
-                <TabBar
-                  tabs={pane.tabs.map((tab) => ({
-                    id: tab.id,
-                    label: nameOf(tab.path).replace(/\.md$/i, ""),
-                    title: tab.path,
-                  }))}
-                  activeId={pane.activeTabId}
-                  onActivate={workspace.activateTab}
-                  onClose={workspace.closeTab}
-                  // The first bar starts at the left edge, under the mark.
-                  leaveRoomStart={index === 0}
-                  // The right end of the top row holds the window buttons:
-                  // what the right panel does not cover of them.
-                  leaveRoom={index === last}
-                />
+                {tabsPlacement === "top" ? (
+                  <TabBar
+                    tabs={pane.tabs.map((tab) => ({
+                      id: tab.id,
+                      label: nameOf(tab.path).replace(/\.md$/i, ""),
+                      title: tab.path,
+                    }))}
+                    activeId={pane.activeTabId}
+                    onActivate={workspace.activateTab}
+                    onClose={workspace.closeTab}
+                    // The first bar starts at the left edge, under the mark.
+                    leaveRoomStart={index === 0}
+                    // The right end of the top row holds the window buttons:
+                    // what the right panel does not cover of them.
+                    leaveRoom={index === last}
+                  />
+                ) : (
+                  // The tabs are in the sidebar (`TabsPanel`): the row
+                  // stays, to drag the window by and for its buttons.
+                  <DragStrip room={index === last} roomStart={index === 0} />
+                )}
               </div>,
               body,
             );

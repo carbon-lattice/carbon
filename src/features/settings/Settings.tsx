@@ -96,6 +96,7 @@ import { newIssueUrl } from "../help/report-bug";
 import { StartupOverSettings } from "../startup/StartupHost";
 import { slowStartNoticePreference } from "../startup/slow-start";
 import { resetPreferences } from "./preference";
+import { TABS_PLACEMENTS, tabsPlacementPreference } from "./tabs-placement";
 import {
   hiddenToolsPreference,
   setToolShown,
@@ -739,6 +740,7 @@ function AppearanceSettings() {
   const theme = themePreference.use();
   const zoom = zoomPreference.use();
   const toolbar = toolbarPreference.use();
+  const tabsPlacement = tabsPlacementPreference.use();
   const hiddenTools = hiddenToolsPreference.use();
   // In the order they stand on the toolbar.
   const order = useToolOrder();
@@ -771,6 +773,17 @@ function AppearanceSettings() {
               label: `${Math.round(level * 100)}%`,
             }))}
             onChange={zoomPreference.set}
+          />
+        </Row>
+        <Row label={t("settings.tabsPlacement")}>
+          <SettingSelect
+            label={t("settings.tabsPlacement")}
+            value={tabsPlacement}
+            items={TABS_PLACEMENTS.map(({ value, label }) => ({
+              value,
+              label: t(label),
+            }))}
+            onChange={tabsPlacementPreference.set}
           />
         </Row>
         <Row label={t("shell.toolbar")}>
