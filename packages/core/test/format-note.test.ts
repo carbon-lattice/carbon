@@ -35,8 +35,9 @@ describe("formatNote", () => {
     );
   });
 
-  test("keeps other blank lines as they are", () => {
-    const tidy = "One\n\n\nTwo\nThree\n";
+  test("leaves a tidy note as it is", () => {
+    const tidy =
+      "# Title\n\nOne line\nand the next of the paragraph\n\n- a\n- b\n\n> quote\n";
     expect(formatNote(tidy)).toEqual([]);
   });
 
@@ -102,7 +103,7 @@ describe("formatNote", () => {
 
   test("leaves an image in the middle of text, a list or a quote", () => {
     const tidy =
-      "Text with ![an icon](icon.png) in it\n- ![Cat](cat.png)\n\n> ![Cat](cat.png)\n";
+      "Text with ![an icon](icon.png) in it\n\n- ![Cat](cat.png)\n- ![Dog](dog.png)\n\n> ![Cat](cat.png)\n";
     expect(format(tidy)).toBe(tidy);
   });
 
@@ -110,6 +111,72 @@ describe("formatNote", () => {
     expect(
       format("| Name | Kind |\n| - | - |\n| API | rules |\n^table\n"),
     ).toBe("| Name | Kind  |\n| ---- | ----- |\n| API  | rules |\n^table\n");
+  });
+
+  describe("one blank line between blocks", () => {
+    test("more become one", () => {
+      expect(format("One\n\n\n\nTwo\n")).toBe("One\n\nTwo\n");
+      expect(format("- a\n- b\n\n\n\n1. c\n2. d\n")).toBe(
+        "- a\n- b\n\n1. c\n2. d\n",
+      );
+      expect(format("Text\n\n\n- a\n\n\n\nMore\n")).toBe(
+        "Text\n\n- a\n\nMore\n",
+      );
+    });
+
+    test("one is put in where there is none", () => {
+      expect(format("Text\n- a\n- b\n")).toBe("Text\n\n- a\n- b\n");
+      expect(format("- a\n* b\n")).toBe("- a\n\n* b\n");
+      expect(format("1. a\n- b\n")).toBe("1. a\n\n- b\n");
+      expect(format("Text\n---\n")).toBe("Text\n---\n");
+      expect(format("Text\n\n***\nMore\n")).toBe("Text\n\n***\n\nMore\n");
+    });
+
+    test("between all kinds of blocks", () => {
+      expect(
+        format(
+          "# H\nText\n- item\n> quote\n\n```\ncode\n```\n| a |\n| - |\n%%\nnote\n%%\nEnd",
+        ),
+      ).toBe(
+        "# H\n\nText\n\n- item\n\n> quote\n\n```\ncode\n```\n\n| a   |\n| --- |\n\n%%\nnote\n%%\n\nEnd\n",
+      );
+    });
+
+    test("link reference definitions may stand together", () => {
+      const tidy =
+        "Text [a] and [b].\n\n[a]: https://a.example\n[b]: https://b.example\n";
+      expect(format(tidy)).toBe(tidy);
+    });
+  });
+
+  describe("inside a block", () => {
+    test("more blank lines between the items of a list become one", () => {
+      expect(format("- a\n\n\n- b\n\n\n\n- c\n")).toBe("- a\n\n- b\n\n- c\n");
+      expect(format("- a\n  - b\n\n\n  - c\n")).toBe("- a\n  - b\n\n  - c\n");
+    });
+
+    test("a tight list stays tight, a loose one loose", () => {
+      const tight = "- a\n- b\n- c\n";
+      const loose = "- a\n\n- b\n\n- c\n";
+      expect(format(tight)).toBe(tight);
+      expect(format(loose)).toBe(loose);
+    });
+
+    test("the lines of a paragraph stay together", () => {
+      const tidy = "One\ntwo\nthree\n";
+      expect(format(tidy)).toBe(tidy);
+    });
+
+    test("code and block comments keep their blank lines", () => {
+      const tidy =
+        "```\na\n\n\n\nb\n```\n\n%%\nx\n\n\ny\n%%\n\n    indented\n\n\n    code\n";
+      expect(format(tidy)).toBe(tidy);
+    });
+
+    test("code in a list item keeps its blank lines", () => {
+      const tidy = "- item\n\n  ```\n  a\n\n\n  b\n  ```\n";
+      expect(format(tidy)).toBe(tidy);
+    });
   });
 
   test("puts one blank line around a block comment", () => {

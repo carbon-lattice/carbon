@@ -4,12 +4,11 @@ import { formatTable } from "./format-table";
 import { markdownParser } from "./parse-note";
 
 /**
- * The blocks with one blank line above and below: headings, tables,
- * quotes, callouts among them, code blocks, fenced or indented, and
- * block comments (`%%` on lines of their own).
+ * Blocks whose blank lines are their content, left as they are: code,
+ * fenced or indented, block comments and HTML.
  */
-const SPACED_BLOCK =
-  /^((ATX|Setext)Heading\d|Table|Blockquote|FencedCode|CodeBlock|NoteCommentBlock)$/;
+const KEPT_BLOCK =
+  /^(FencedCode|CodeBlock|NoteCommentBlock|HTMLBlock|CommentBlock)$/;
 
 /** What a comment in a line may touch before it: no space is put there. */
 const OPENING = /[\s([{«“„"']/;
@@ -27,11 +26,16 @@ const BLANK = /^[ \t]*$/;
  * none if it is tidy already:
  *
  * - No blank lines at its start, nor right below the frontmatter.
- * - One blank line above and below every heading, table, quote (a
- *   callout too), code block and block comment, none above one at the
- *   start; more blank lines there become one. The same around an image alone on its line,
- *   one the text goes round (`![Cat|right](cat.png)`) too: the editor
- *   puts the paragraphs below it beside it all the same.
+ * - One blank line between any two blocks of the note: paragraphs,
+ *   headings, lists, tables, quotes (callouts too), code blocks, block
+ *   comments. Where there are more they become one; where there is none,
+ *   one is put in. Link reference definitions may stand one under another.
+ *   The same around an image alone on its line, one the text goes round
+ *   (`![Cat|right](cat.png)`) too: the editor puts the paragraphs below
+ *   it beside it all the same.
+ * - Inside a block, as between the items of a list, more blank lines
+ *   become one, and none is put in: a list stays tight or loose. In code,
+ *   block comments and HTML, blank lines are left as they are.
  * - It ends in one line break: blank lines at the end go, and a note
  *   without a line break at its end gets one. An empty note stays empty.
  * - Every table is laid out as Prettier lays it out (`formatTable`): its
@@ -41,10 +45,11 @@ const BLANK = /^[ \t]*$/;
  *   bracket or quote, or before a closing one or a sign such as "." or
  *   ",". In a table, it is left as it is.
  *
- * Only the blocks and images of the note itself count, not those in a
- * list or a quote: a blank line there would change the list or need the
- * quote mark, and the rows of a table there start with its marks. Code blocks are never touched, as the grammar of the editor
- * finds them (ADR-012). Changes go by whole lines, but for the spaces
+ * Only the blocks and images of the note itself get a blank line put in,
+ * not those in a list or a quote: a blank line there would change the
+ * list or need the quote mark, and the rows of a table there start with
+ * its marks. Blocks are found as the grammar of the editor finds them
+ * (ADR-012). Changes go by whole lines, but for the spaces
  * around a comment, so a cursor or a selection away from them keeps its
  * place. Line breaks are kept as the
  * note writes them, `\r\n` too.
@@ -61,10 +66,15 @@ export function formatNote(text: string): TextChange[] {
     return body === "" ? [] : [{ from: start, to: text.length, insert: "" }];
   }
 
-  // The lines that start and end a block with a blank line around it, of
-  // the note itself (`SPACED_BLOCK`), and of an image alone on its line.
-  const blockStarts = new Set<number>();
-  const blockEnds = new Set<number>();
+  // The lines of an image alone on its line, with a blank line around it.
+  const imageLines = new Set<number>();
+  // For each line, the block of the note it is in, by its place among
+  // them, and what kind of block that is; blank lines between blocks have
+  // none.
+  const blockOf: (number | undefined)[] = [];
+  const kinds: string[] = [];
+  // For each line in code, a block comment or HTML, that block's start.
+  const keptOf: (number | undefined)[] = [];
   const tables: { first: number; last: number }[] = [];
   // Parsed with "\n" for "\r\n": a "\r" at its end keeps a line from
   // being the delimiter row of a table. Found by line, which the two
@@ -79,16 +89,15 @@ export function formatNote(text: string): TextChange[] {
   ) {
     const first = lineAt(plainLines, node.from);
     const last = lineAt(plainLines, Math.max(node.from, node.to - 1));
+    for (let line = first; line <= last; line++) blockOf[line] = kinds.length;
+    kinds.push(node.name);
     if (node.name === "Paragraph") {
       // An image alone on a line of a paragraph.
       for (const image of node.getChildren("Image")) {
         const line = lineAt(plainLines, image.from);
         const written = plain.slice(image.from, image.to);
-        if (plainLines[line].text.trim() !== written) continue;
-        blockStarts.add(line);
-        blockEnds.add(line);
+        if (plainLines[line].text.trim() === written) imageLines.add(line);
       }
-      continue;
     }
     if (node.name === "Table") {
       // A block id alone on the line under a table names the table
@@ -97,10 +106,16 @@ export function formatNote(text: string): TextChange[] {
       const id = BLOCK_ID_LINE.test(plainLines[last].text) && last > first;
       tables.push({ first, last: id ? last - 1 : last });
     }
-    if (!SPACED_BLOCK.test(node.name)) continue;
-    blockStarts.add(first);
-    blockEnds.add(last);
   }
+  tree.iterate({
+    enter(node) {
+      if (!KEPT_BLOCK.test(node.name)) return;
+      const first = lineAt(plainLines, node.from);
+      const last = lineAt(plainLines, Math.max(node.from, node.to - 1));
+      for (let line = first; line <= last; line++) keptOf[line] = node.from;
+      return false;
+    },
+  });
 
   const changes: TextChange[] = [];
   // A space each side of a comment in a line, where it is against text.
@@ -148,13 +163,12 @@ export function formatNote(text: string): TextChange[] {
     changes.push({ from: start, to: start + lines[first].from, insert: "" });
   }
   // Between the first and the last line with text: each run of blank
-  // lines, or the place where one is missing, next to a block of
-  // `SPACED_BLOCK` or an image.
+  // lines, or the place where one is missing.
   for (let i = first; i < last; i++) {
     let next = i + 1;
     while (BLANK.test(lines[next].text)) next++;
     const blanks = next - i - 1;
-    const wanted = blockEnds.has(i) || blockStarts.has(next) ? 1 : blanks;
+    const wanted = blankLinesBetween(i, next, blanks);
     if (wanted === blanks) {
       i = next - 1;
       continue;
@@ -164,6 +178,33 @@ export function formatNote(text: string): TextChange[] {
     changes.push({ from, to, insert: lineBreak.repeat(wanted) });
     i = next - 1;
   }
+  /**
+   * How many blank lines go between the lines `above` and `below`, with
+   * `blanks` there now.
+   */
+  function blankLinesBetween(
+    above: number,
+    below: number,
+    blanks: number,
+  ): number {
+    // Inside code, a block comment or HTML: as they are.
+    const kept = keptOf[above];
+    if (kept !== undefined && kept === keptOf[below]) return blanks;
+    if (imageLines.has(above) || imageLines.has(below)) return 1;
+    const block = blockOf[above];
+    const next = blockOf[below];
+    // Inside a block, as between the items of a list: at most one.
+    if (block === undefined || block === next) return Math.min(blanks, 1);
+    // Link reference definitions may stand one under another.
+    if (
+      kinds[block] === "LinkReference" &&
+      kinds[next ?? -1] === "LinkReference"
+    ) {
+      return Math.min(blanks, 1);
+    }
+    return 1;
+  }
+
   // The end: the last line with text, then one line break.
   const end = start + lines[last].end;
   const tail = text.slice(end);
