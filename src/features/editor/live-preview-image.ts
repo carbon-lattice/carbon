@@ -250,7 +250,13 @@ export const imagePreview = [
     },
     // A missing image keeps its place, beside the text as well.
     ".cm-image.cm-image-missing[data-float]": { width: "50%" },
-    ".cm-image-clear": { display: "block", clear: "both", height: "0" },
+    // Not on the lines that have an `::after` of their own: a line of a
+    // diff, an image being edited.
+    ".cm-line.cm-image-clear:not(.cm-code-diff, .cm-image-edited)::after": {
+      content: '""',
+      display: "block",
+      clear: "both",
+    },
     ".cm-image-tools": {
       position: "absolute",
       top: "8px",
@@ -862,33 +868,18 @@ const CLEARING_BLOCK =
   /^(ATXHeading[1-6]|SetextHeading[12]|Table|FencedCode|CodeBlock|Blockquote|HorizontalRule)$/;
 
 /**
- * An empty block at the end of the line before a block that starts below
- * the images the text goes round (`CLEARING_BLOCK`). The editor counts the
- * height of each line alone: the room the block makes is in its line, not
- * between lines, as with `clear` on the block itself, where the editor
- * would not see it. A drawn table could not take it either: its box
- * keeps clear of an image beside it, not under it.
+ * The line before a block that starts below the images the text goes
+ * round (`CLEARING_BLOCK`): an empty block at its end clears them. The
+ * editor counts the height of each line alone: the room it makes is in
+ * this line, not between lines, as with `clear` on the block itself,
+ * where the editor would not see it. A drawn table could not take it
+ * either: its box keeps clear of an image beside it, not under it. A
+ * pseudo-element, not a widget: the editor puts its own elements around
+ * a widget, for the cursor, and an empty line would grow a second line.
  */
-class ClearWidget extends WidgetType {
-  eq(): boolean {
-    return true;
-  }
+const clearFloat = Decoration.line({ class: "cm-image-clear" });
 
-  toDOM(): HTMLElement {
-    const clear = document.createElement("span");
-    clear.className = "cm-image-clear";
-    clear.setAttribute("aria-hidden", "true");
-    return clear;
-  }
-
-  ignoreEvent(): boolean {
-    return false;
-  }
-}
-
-const clearFloat = Decoration.widget({ widget: new ClearWidget(), side: 1 });
-
-/** Puts `ClearWidget` before every clearing block after `from`. */
+/** Marks the line before every clearing block after `from` (`clearFloat`). */
 function clearFloats(
   state: EditorState,
   from: number,
@@ -899,7 +890,7 @@ function clearFloats(
     if (node.to <= from || !CLEARING_BLOCK.test(node.name)) continue;
     const line = state.doc.lineAt(node.from);
     if (line.number === 1) continue;
-    ranges.push(clearFloat.range(state.doc.line(line.number - 1).to));
+    ranges.push(clearFloat.range(state.doc.line(line.number - 1).from));
   }
 }
 
