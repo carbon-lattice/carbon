@@ -38,6 +38,8 @@ import {
   type TableSpan,
 } from "./table-edit";
 import { pasteIntoListItem } from "./list-paste";
+import { drawnImageAt } from "./live-preview-image";
+import { parseImageAlt, withImageFloat, type ImageFloat } from "./image-layout";
 import { useOpenWebLink, webLinkAt, type WebLink } from "./web-link";
 import {
   setWideTable,
@@ -145,7 +147,8 @@ function Check() {
  * mail app, or copies it (`webLinkAt`). On a cell of a table, drawn or
  * shown as Markdown, the submenus of its row and its column add, move,
  * duplicate and delete them (`tableChange`), and it or all tables are
- * stretched to the width of the note (`wideTables`). At the end, the look of notes:
+ * stretched to the width of the note (`wideTables`). On a drawn image,
+ * the side of it the text goes round (`ImageLayout`). At the end, the look of notes:
  * the width of their content, the inline title, line numbers and the
  * borders of the note. It
  * takes the place of the menu of the WebView, which the app shuts
@@ -173,6 +176,12 @@ export function EditorContextMenu({
     key: string;
   } | null>(null);
   const wide = useWideTables(notePath);
+  /** The drawn image it was opened on, where its alt text is. */
+  const [image, setImage] = useState<{
+    altFrom: number;
+    altTo: number;
+    alt: string;
+  } | null>(null);
   const openWebLink = useOpenWebLink();
   const width = noteWidthPreference.use();
   const inlineTitle = inlineTitlePreference.use();
@@ -217,6 +226,7 @@ export function EditorContextMenu({
     const { main } = editor.state.selection;
     setCode(at === null ? null : codeAt(editor.state, at, main));
     setWebLink(at === null ? null : webLinkAt(editor.state, at));
+    setImage(readOnly ? null : drawnImageAt(editor, target));
     // The selected cells of a drawn table, if it was opened in them.
     const span =
       drawnSpanAt(editor, target) ??
@@ -301,6 +311,19 @@ export function EditorContextMenu({
     // The selected cells go where they were moved.
     const after = spanAfter(span, action);
     selectDrawnSpan(editor, after && { ...after, from: span.from }, span.from);
+  }
+
+  /** Sets the side of the image the text goes round, or none. */
+  function floatImage(float: ImageFloat | null) {
+    const editor = view();
+    if (editor === null || image === null) return;
+    const { altFrom, altTo, alt } = image;
+    // The note changed under the menu: nothing is written.
+    if (editor.state.sliceDoc(altFrom, altTo) !== alt) return;
+    editor.dispatch({
+      changes: { from: altFrom, to: altTo, insert: withImageFloat(alt, float) },
+      userEvent: "input",
+    });
   }
 
   function selectAll() {
@@ -400,6 +423,60 @@ export function EditorContextMenu({
                     {t(webLink.email ? "editor.copyEmail" : "editor.copyLink")}
                   </MenuItemBody>
                 </ContextMenu.Item>
+                <ContextMenu.Separator className={separator} />
+              </>
+            )}
+            {image !== null && (
+              <>
+                <ContextMenu.SubmenuRoot>
+                  <ContextMenu.SubmenuTrigger
+                    className={`${item} data-popup-open:bg-raise`}
+                  >
+                    <MenuItemBody icon="imageWrap">
+                      {t("images.float")}
+                    </MenuItemBody>
+                    <SubmenuArrow />
+                  </ContextMenu.SubmenuTrigger>
+                  <ContextMenu.Portal>
+                    <ContextMenu.Positioner
+                      sideOffset={-4}
+                      collisionPadding={8}
+                      className="z-50 outline-none"
+                    >
+                      <ContextMenu.Popup className={`${popup} min-w-40`}>
+                        <ContextMenu.RadioGroup
+                          value={parseImageAlt(image.alt).float ?? "none"}
+                          onValueChange={(value: ImageFloat | "none") =>
+                            floatImage(value === "none" ? null : value)
+                          }
+                        >
+                          {(
+                            [
+                              ["none", "images.floatNone"],
+                              ["left", "images.floatLeft"],
+                              ["right", "images.floatRight"],
+                            ] as const
+                          ).map(([value, label]) => (
+                            <ContextMenu.RadioItem
+                              key={value}
+                              value={value}
+                              className={item}
+                            >
+                              <span className="min-w-0 flex-1 truncate">
+                                {t(label)}
+                              </span>
+                              <span className="flex size-4 shrink-0 items-center justify-center">
+                                <ContextMenu.RadioItemIndicator>
+                                  <Check />
+                                </ContextMenu.RadioItemIndicator>
+                              </span>
+                            </ContextMenu.RadioItem>
+                          ))}
+                        </ContextMenu.RadioGroup>
+                      </ContextMenu.Popup>
+                    </ContextMenu.Positioner>
+                  </ContextMenu.Portal>
+                </ContextMenu.SubmenuRoot>
                 <ContextMenu.Separator className={separator} />
               </>
             )}

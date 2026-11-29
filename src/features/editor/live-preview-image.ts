@@ -22,6 +22,7 @@ import {
 import { t } from "../i18n/i18n";
 import { imageTypeOf } from "../image/image-file";
 import { holdingChanged, keepsFocus } from "./held-selection";
+import { parseImageAlt, type ImageLayout } from "./image-layout";
 import {
   allowWebImage,
   isWebImage,
@@ -159,6 +160,8 @@ export const imagePreview = [
       const { doc } = view.state;
       const line = doc.lineAt(pos);
       if (!drawnImageLine(view.state, line.from, line.to)) return false;
+      // Beside one the text goes round, the click goes to its line.
+      if (floatedImageLine(line.text)) return false;
       const block = view.lineBlockAt(line.from);
       const middle = view.documentTop + block.top + block.height / 2;
       const above = event.clientY < middle;
@@ -226,6 +229,28 @@ export const imagePreview = [
       cursor: "default",
     },
     ".cm-image:has(img)": { cursor: "pointer", position: "relative" },
+    // A width written after the alt text (`ImageLayout`): the most it
+    // takes, never wider than the note.
+    ".cm-image[style*='--cm-image-most']": {
+      maxWidth: "min(100%, var(--cm-image-most))",
+    },
+    // On one side, the text of the note going round it: half the note
+    // at most, unless a width is written.
+    ".cm-image[data-float]": { maxWidth: "50%" },
+    ".cm-image[data-float][style*='--cm-image-most']": {
+      maxWidth: "min(100%, var(--cm-image-most))",
+    },
+    ".cm-image[data-float='left']": {
+      float: "left",
+      margin: "4px 20px 8px 0",
+    },
+    ".cm-image[data-float='right']": {
+      float: "right",
+      margin: "4px 0 8px 20px",
+    },
+    // A missing image keeps its place, beside the text as well.
+    ".cm-image.cm-image-missing[data-float]": { width: "50%" },
+    ".cm-image-clear": { display: "block", clear: "both", height: "0" },
     ".cm-image-tools": {
       position: "absolute",
       top: "8px",
@@ -555,6 +580,34 @@ function drawnImageLine(state: EditorState, from: number, to: number): boolean {
 }
 
 /**
+ * The image drawn in `target`, as one the right button was pressed on:
+ * where its alt text is, to write its layout in (`withImageFloat`).
+ */
+export function drawnImageAt(
+  view: EditorView,
+  target: Element,
+): { altFrom: number; altTo: number; alt: string } | null {
+  const box = target.closest<HTMLElement>(".cm-image");
+  if (box === null || !view.contentDOM.contains(box)) return null;
+  const pos = view.posAtDOM(box);
+  const { state } = view;
+  const node = imageNodes(state).find(
+    (image) => image.from <= pos && pos <= image.to,
+  );
+  if (node === undefined) return null;
+  const alt = /^!\[(.*?)\]/s.exec(state.sliceDoc(node.from, node.to));
+  if (alt === null) return null;
+  const altFrom = node.from + 2;
+  return { altFrom, altTo: altFrom + alt[1]!.length, alt: alt[1]! };
+}
+
+/** Whether a line holds an image the text goes round (`ImageLayout`). */
+function floatedImageLine(text: string): boolean {
+  const alt = /^\s*!\[(.*?)\]/s.exec(text);
+  return alt !== null && parseImageAlt(alt[1]!).float !== null;
+}
+
+/**
  * Moves the cursor as the arrow key would; if it comes to the line of a
  * drawn image, that image shows its Markdown (`revealedImage`), with the
  * cursor at its start coming from the left, at its end coming from above,
@@ -713,14 +766,19 @@ function decorate(view: EditorView, edit: ImageEdit): DecorationSet {
   // How wide an image can be drawn: the editor guesses the height of the
   // lines of images out of sight from it.
   const room = view.contentDOM.clientWidth;
-  const estimate = (target: string) => {
+  const estimate = (target: string, layout: ImageLayout) => {
+    // Beside the text, its line is a line of text high.
+    if (layout.float !== null) return -1;
     const size = sizes?.get(target);
     if (size === undefined || room === 0) return -1;
     const { width, height } = size ?? MISSING_IMAGE;
     // A missing image is as wide as the note.
-    const drawn = size === null ? room : Math.min(width, room);
+    const most = Math.min(room, layout.width ?? room);
+    const drawn = size === null ? most : Math.min(width, most);
     return Math.round((drawn * height) / width);
   };
+  /** Where the first image the text goes round is, if one is. */
+  let firstFloat: number | null = null;
 
   // Every image of the note, not only those in sight: the editor knows
   // the heights of those it has not drawn, so the scroll bar does not
@@ -730,19 +788,24 @@ function decorate(view: EditorView, edit: ImageEdit): DecorationSet {
     const target = url === null ? "" : state.sliceDoc(url.from, url.to);
     const web = isWebImage(target);
     if (!web && !isLocal(target)) continue;
-    // What stands between "![" and "]".
+    // What stands between "![" and "]", with the layout after "|".
     const alt = /^!\[(.*?)\]/s.exec(state.sliceDoc(node.from, node.to));
+    const layout = parseImageAlt(alt?.[1] ?? "");
+    if (layout.float !== null) firstFloat ??= node.from;
     const widget = web
       ? new WebImageWidget(
           target,
-          alt?.[1] ?? "",
+          layout,
           webImageAllowed(target),
-          estimate(target),
+          estimate(target, layout),
         )
-      : new ImageWidget(target, alt?.[1] ?? "", estimate(target));
+      : new ImageWidget(target, layout, estimate(target, layout));
     if (editing(node.from, node.to) && revealed(state, node.from)) {
       const line = state.doc.lineAt(node.from);
+      // One the text goes round keeps beside it, its Markdown on its
+      // line: in place of the image, the line would push the text down.
       const alone =
+        layout.float === null &&
         node.to <= line.to &&
         state.sliceDoc(line.from, line.to).trim() ===
           state.sliceDoc(node.from, node.to);
@@ -787,7 +850,69 @@ function decorate(view: EditorView, edit: ImageEdit): DecorationSet {
   }
   // No image line is edited any more: the next one starts afresh.
   if (!editedLine) edit.line = null;
+  if (firstFloat !== null) clearFloats(state, firstFloat, ranges);
   return Decoration.set(ranges, true);
+}
+
+/**
+ * Blocks that start below an image the text goes round, not beside it:
+ * headings, tables, code, quotes and callouts, and lines.
+ */
+const CLEARING_BLOCK =
+  /^(ATXHeading[1-6]|SetextHeading[12]|Table|FencedCode|CodeBlock|Blockquote|HorizontalRule)$/;
+
+/**
+ * An empty block at the end of the line before a block that starts below
+ * the images the text goes round (`CLEARING_BLOCK`). The editor counts the
+ * height of each line alone: the room the block makes is in its line, not
+ * between lines, as with `clear` on the block itself, where the editor
+ * would not see it. A drawn table could not take it either: its box
+ * keeps clear of an image beside it, not under it.
+ */
+class ClearWidget extends WidgetType {
+  eq(): boolean {
+    return true;
+  }
+
+  toDOM(): HTMLElement {
+    const clear = document.createElement("span");
+    clear.className = "cm-image-clear";
+    clear.setAttribute("aria-hidden", "true");
+    return clear;
+  }
+
+  ignoreEvent(): boolean {
+    return false;
+  }
+}
+
+const clearFloat = Decoration.widget({ widget: new ClearWidget(), side: 1 });
+
+/** Puts `ClearWidget` before every clearing block after `from`. */
+function clearFloats(
+  state: EditorState,
+  from: number,
+  ranges: Range<Decoration>[],
+): void {
+  const top = syntaxTree(state).topNode;
+  for (let node = top.firstChild; node !== null; node = node.nextSibling) {
+    if (node.to <= from || !CLEARING_BLOCK.test(node.name)) continue;
+    const line = state.doc.lineAt(node.from);
+    if (line.number === 1) continue;
+    ranges.push(clearFloat.range(state.doc.line(line.number - 1).to));
+  }
+}
+
+/** Puts the layout of an image on its box: its side and its width. */
+function layOut(box: HTMLElement, layout: ImageLayout): void {
+  if (layout.float !== null) box.dataset.float = layout.float;
+  if (layout.width !== null) {
+    box.style.setProperty("--cm-image-most", `${layout.width}px`);
+  }
+}
+
+function sameLayout(a: ImageLayout, b: ImageLayout): boolean {
+  return a.alt === b.alt && a.float === b.float && a.width === b.width;
 }
 
 /** An image that was shown: where it loads from, and its real size. */
@@ -1076,7 +1201,7 @@ function isLocal(target: string): boolean {
 class ImageWidget extends WidgetType {
   constructor(
     private readonly target: string,
-    private readonly alt: string,
+    private readonly layout: ImageLayout,
     /** Its height drawn, as last seen, for the editor; `-1` unknown. */
     private readonly height: number,
   ) {
@@ -1087,10 +1212,14 @@ class ImageWidget extends WidgetType {
     return this.height;
   }
 
+  private get alt(): string {
+    return this.layout.alt;
+  }
+
   eq(other: ImageWidget): boolean {
     return (
       other.target === this.target &&
-      other.alt === this.alt &&
+      sameLayout(other.layout, this.layout) &&
       other.height === this.height
     );
   }
@@ -1100,7 +1229,7 @@ class ImageWidget extends WidgetType {
     return (
       from instanceof ImageWidget &&
       from.target === this.target &&
-      from.alt === this.alt
+      sameLayout(from.layout, this.layout)
     );
   }
 
@@ -1114,6 +1243,7 @@ class ImageWidget extends WidgetType {
   toDOM(view: EditorView): HTMLElement {
     const box = document.createElement("span");
     box.className = "cm-image";
+    layOut(box, this.layout);
     // A click on the image shows it on its own; on a missing one it does
     // nothing, its button shows the Markdown.
     box.addEventListener("mousedown", (event) => {
@@ -1213,7 +1343,7 @@ class ImageWidget extends WidgetType {
 class WebImageWidget extends WidgetType {
   constructor(
     private readonly target: string,
-    private readonly alt: string,
+    private readonly layout: ImageLayout,
     private readonly allowed: boolean,
     /** Its height drawn, as last seen, for the editor; `-1` unknown. */
     private readonly height: number,
@@ -1225,10 +1355,14 @@ class WebImageWidget extends WidgetType {
     return this.allowed ? this.height : -1;
   }
 
+  private get alt(): string {
+    return this.layout.alt;
+  }
+
   eq(other: WebImageWidget): boolean {
     return (
       other.target === this.target &&
-      other.alt === this.alt &&
+      sameLayout(other.layout, this.layout) &&
       other.allowed === this.allowed &&
       other.height === this.height
     );
@@ -1239,7 +1373,7 @@ class WebImageWidget extends WidgetType {
     return (
       from instanceof WebImageWidget &&
       from.target === this.target &&
-      from.alt === this.alt &&
+      sameLayout(from.layout, this.layout) &&
       from.allowed === this.allowed
     );
   }
@@ -1272,6 +1406,7 @@ class WebImageWidget extends WidgetType {
 
     box.className = "cm-image";
     box.style.cursor = "pointer";
+    layOut(box, this.layout);
     const image = document.createElement("img");
     image.alt = this.alt;
     image.draggable = false;

@@ -163,6 +163,13 @@ export const menuIcons = {
       <rect x="4" y="9" width="8" height="4" rx="1" />
     </>
   ),
+  // A picture at the left, lines of text going round it.
+  imageWrap: (
+    <>
+      <rect x="2" y="2.5" width="6" height="6" rx="1" />
+      <path d="M10.5 3.5H14M10.5 7H14M2 11h12M2 14h8" />
+    </>
+  ),
   moveUp: <path d="M8 13.5v-11M4 6.5l4-4 4 4" />,
   moveDown: <path d="M8 2.5v11M4 9.5l4 4 4-4" />,
   moveLeft: <path d="M13.5 8h-11M6.5 4l-4 4 4 4" />,
