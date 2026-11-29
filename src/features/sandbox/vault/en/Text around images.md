@@ -34,6 +34,8 @@ Only this line is beside the leaf.
 
 ## How it is written
 
+The mountains at the top of this note are written so, as text in the note. In a block of code Markdown is not drawn, so here it shows as it is typed:
+
 ```markdown
 ![Mountains at sunset|right|200](attachments/mountains.svg)
 ```
