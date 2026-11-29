@@ -11,6 +11,7 @@ export const SHORTCUTS = [
   { id: "palette.open", label: "palette.open", fallback: "Mod+P" },
   { id: "switcher.open", label: "switcher.open", fallback: "Mod+O" },
   { id: "tabs.open", label: "tabSwitcher.open", fallback: "Mod+I" },
+  { id: "shell.home", label: "shell.home", fallback: "Mod+Shift+H" },
   { id: "search.open", label: "shell.searchAll", fallback: "Mod+Shift+F" },
   { id: "workspace.closeTab", label: "workspace.closeTab", fallback: "Mod+W" },
   {

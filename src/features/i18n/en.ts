@@ -376,6 +376,7 @@ export const en = {
     other: "Indexing {done} of {count} notes",
   },
   "shell.leftPanel": "Sidebar",
+  "shell.home": "Start page",
   "shell.noNoteOpen": "No note is open.",
   "shell.notWatching": "Changes made by other programs are not noticed",
   "shell.openAnotherVault": "Open another vault…",

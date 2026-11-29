@@ -39,6 +39,11 @@ import { SearchDialog } from "../../features/search/SearchDialog";
 import { TagsPanel } from "../../features/tags/TagsPanel";
 import { TrashPanel } from "../../features/trash/TrashPanel";
 import { TabsPanel } from "../../features/workspace/TabsPanel";
+import {
+  TOGGLE_HOME,
+  useHome,
+  useHomeCommand,
+} from "../../features/workspace/home";
 import { TabSwitcher } from "../../features/workspace/TabSwitcher";
 import { useTabSwitcher } from "../../features/workspace/use-tab-switcher";
 import { tabsPlacementPreference } from "../../features/settings/tabs-placement";
@@ -699,7 +704,12 @@ function ToolbarHost({
   };
   const hidden = hiddenToolsPreference.use();
   const order = useToolOrder();
+  const home = useHome();
   const tools = [
+    ...command(TOGGLE_HOME, toolbarIcons.home).map((item) => ({
+      ...item,
+      pressed: home,
+    })),
     sidebarItem("tabs", t("shell.tabs"), toolbarIcons.tabs),
     filesItem,
     sidebarItem("bookmarks", t("shell.bookmarks"), toolbarIcons.bookmarks),
@@ -794,8 +804,16 @@ function NoteArea({
   const tabsPlacement = tabsPlacementPreference.use();
   const outline = useOutline();
   const graph = useGraphView();
+  useHomeCommand();
+  const home = useHome();
   const { path, open } = workspace;
   const { close: closeGraph } = graph;
+  // The start page takes the place of the graph too.
+  const [homeBefore, setHomeBefore] = useState(home);
+  if (homeBefore !== home) {
+    setHomeBefore(home);
+    if (home && graph.open) closeGraph();
+  }
   // A note opened from anywhere, the graph or the sidebar, takes the
   // place of the graph.
   const [graphFor, setGraphFor] = useState(path);
@@ -866,9 +884,9 @@ function NoteArea({
     </div>
   );
 
-  // No note open, or the graph shown: one column, the watermark or the
-  // graph in place of the notes.
-  const panes = path === null || graph.open ? [] : workspace.panes;
+  // No note open, the start page or the graph shown: one column, the
+  // watermark or the graph in place of the notes. Their tabs stay.
+  const panes = path === null || graph.open || home ? [] : workspace.panes;
   const split = panes.length > 1;
   const last = panes.length - 1;
 

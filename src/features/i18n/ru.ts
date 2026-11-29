@@ -380,6 +380,7 @@ export const ru: Record<keyof typeof en, Message> = {
     other: "Индексация: {done} из {count} заметки",
   },
   "shell.leftPanel": "Левая панель",
+  "shell.home": "Стартовая страница",
   "shell.noNoteOpen": "Ни одна заметка не открыта.",
   "shell.notWatching": "Изменения из других программ не отслеживаются",
   "shell.openAnotherVault": "Открыть другое хранилище…",

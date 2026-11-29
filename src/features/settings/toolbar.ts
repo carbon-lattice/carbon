@@ -24,6 +24,7 @@ export function toggleToolbar(): void {
  * the ones that run a command (as `OPEN_SEARCH`).
  */
 export const TOOLBAR_TOOLS: readonly { id: string; label: MessageKey }[] = [
+  { id: "shell.home", label: "shell.home" },
   { id: "sidebar.tabs", label: "shell.tabs" },
   { id: "sidebar.explorer", label: "shell.files" },
   { id: "sidebar.bookmarks", label: "shell.bookmarks" },

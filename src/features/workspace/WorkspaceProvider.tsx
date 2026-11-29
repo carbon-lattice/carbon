@@ -1,4 +1,5 @@
 import type { NotePath, Vault } from "@carbon/core";
+import { leaveHome } from "./home";
 import {
   useEffect,
   useMemo,
@@ -100,6 +101,7 @@ export function WorkspaceProvider({
   >(
     () => ({
       open: (note, options) => {
+        leaveHome();
         const at = options?.at;
         setReveal(
           at === undefined
@@ -113,6 +115,7 @@ export function WorkspaceProvider({
         });
       },
       activateTab: (id) => {
+        leaveHome();
         setReveal(null);
         dispatch({ type: "activate", id });
       },
@@ -121,10 +124,12 @@ export function WorkspaceProvider({
         dispatch({ type: "close", id });
       },
       back: () => {
+        leaveHome();
         setReveal(null);
         dispatch({ type: "back" });
       },
       forward: () => {
+        leaveHome();
         setReveal(null);
         dispatch({ type: "forward" });
       },
