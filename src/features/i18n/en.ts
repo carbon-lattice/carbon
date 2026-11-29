@@ -60,6 +60,7 @@ export const en = {
   "editor.addProperty": "Add property",
   "editor.addExternalLink": "Add external link",
   "editor.addLink": "Add link",
+  "editor.comment": "Comment",
   "editor.copy": "Copy",
   "editor.copyAllCode": "Copy all code",
   "editor.copyCode": "Copy code",

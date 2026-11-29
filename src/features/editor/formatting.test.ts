@@ -1,3 +1,4 @@
+import { noteComment } from "@carbon/core";
 import { describe, expect, test } from "bun:test";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { EditorSelection, EditorState } from "@codemirror/state";
@@ -7,6 +8,7 @@ import {
   insertLink,
   insertWikiLink,
   setHeading,
+  toggleComment,
   toggleBold,
   toggleBulletList,
   toggleCodeBlock,
@@ -42,7 +44,9 @@ function run(command: FormatCommand, doc: string): string {
   let state = EditorState.create({
     doc: text,
     selection,
-    extensions: [markdown({ base: markdownLanguage })],
+    extensions: [
+      markdown({ base: markdownLanguage, extensions: [noteComment] }),
+    ],
   });
   const spec = command(state);
   if (spec === null) return "null";
@@ -59,7 +63,9 @@ function all(command: FormatCommand, doc: string): string {
   const state = EditorState.create({
     doc,
     selection: EditorSelection.single(0, doc.length),
-    extensions: [markdown({ base: markdownLanguage })],
+    extensions: [
+      markdown({ base: markdownLanguage, extensions: [noteComment] }),
+    ],
   });
   const spec = command(state);
   return spec === null ? "null" : state.update(spec).state.doc.toString();
@@ -109,6 +115,22 @@ describe("insertWikiLink", () => {
   test("puts the selection in brackets, or the cursor between them", () => {
     expect(run(insertWikiLink, "see [docs] now")).toBe("see [[docs]]| now");
     expect(run(insertWikiLink, "a |")).toBe("a [[|]]");
+  });
+});
+
+describe("toggleComment", () => {
+  test("comments out text on a line, or puts marks in at a cursor", () => {
+    expect(run(toggleComment, "a [word] b")).toBe("a %%[word]%% b");
+    expect(run(toggleComment, "a |")).toBe("a %%|%%");
+  });
+
+  test("whole lines go in a block", () => {
+    expect(run(toggleComment, "[one\ntwo]")).toBe("%%\n[one\ntwo]\n%%");
+  });
+
+  test("in a comment, takes it off", () => {
+    expect(run(toggleComment, "a %%wo|rd%% b")).toBe("a wo|rd b");
+    expect(run(toggleComment, "%%\non|e\ntwo\n%%\n")).toBe("on|e\ntwo\n");
   });
 });
 

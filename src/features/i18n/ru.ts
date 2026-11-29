@@ -51,6 +51,7 @@ export const ru: Record<keyof typeof en, Message> = {
   "editor.addProperty": "Добавить свойство",
   "editor.addExternalLink": "Добавить внешнюю ссылку",
   "editor.addLink": "Добавить ссылку",
+  "editor.comment": "Комментарий",
   "editor.copy": "Копировать",
   "editor.copyAllCode": "Копировать весь код",
   "editor.copyCode": "Копировать код",

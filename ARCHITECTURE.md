@@ -148,6 +148,7 @@ my-vault/
 - Block ids, as in Obsidian: `^id` at the end of a paragraph or list item, or alone on the line under a quote, table or code block, names that block for `[[Note#^id]]`. Blocks are found on demand from the text (`noteBlocks`, `fragmentRange` in `parser/blocks.ts`), not stored in the index
 - Regular Markdown links to local `.md` files count as links too
 - Tags: `#tag`, nested `#area/topic`, and `tags:` in frontmatter
+- Comments, as in Obsidian: `%%…%%` inside a line, or a block from a line starting with `%%` to the line ending with `%%` (`parser/note-comment.ts`). An unclosed `%%` is text. Nothing inside is indexed: no links, tags, headings or search text. Live preview folds a comment into a small mark until the cursor is in it, then shows it quiet; reading mode hides it; Ctrl+/ comments out the selection or takes the comment off
 - YAML frontmatter: `tags`, `aliases`, plus arbitrary properties
 
 ### 4.3 Index schema (sketch)

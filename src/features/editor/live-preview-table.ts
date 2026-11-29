@@ -20,7 +20,7 @@ import {
   type DecorationSet,
 } from "@codemirror/view";
 import type { SyntaxNode } from "@lezer/common";
-import { blockId, hashtag, wikiLink } from "@carbon/core";
+import { blockId, hashtag, noteComment, wikiLink } from "@carbon/core";
 import { wikiLinkLabel } from "./wiki-link";
 import { markdownHighlight, noteSize } from "./editor-theme";
 import { codeLanguage } from "./code-languages";
@@ -806,7 +806,7 @@ class DrawnTable {
       markdown({
         base: markdownLanguage,
         codeLanguages: codeLanguage,
-        extensions: [wikiLink, hashtag, blockId],
+        extensions: [wikiLink, hashtag, blockId, noteComment],
         addKeymap: false,
       }),
       syntaxHighlighting(markdownHighlight),

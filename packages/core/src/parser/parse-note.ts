@@ -4,12 +4,13 @@ import type { Heading, Link, NotePath, ParsedNote, TextRange } from "../types";
 import { findFrontmatter, parseFrontmatter, unique } from "./frontmatter";
 import { blockId } from "./block-id";
 import { hashtag } from "./hashtag";
+import { noteComment } from "./note-comment";
 import { wikiLink } from "./wiki-link";
 
 /**
  * The Markdown grammar of Carbon: the one the editor uses (GFM with
  * subscript, superscript and emoji, as in `@codemirror/lang-markdown`)
- * plus wiki links, tags and block ids (ADR-012).
+ * plus wiki links, tags, block ids and comments (ADR-012).
  */
 export const markdownParser = parser.configure([
   GFM,
@@ -19,6 +20,7 @@ export const markdownParser = parser.configure([
   wikiLink,
   hashtag,
   blockId,
+  noteComment,
 ]);
 
 /**
@@ -318,6 +320,8 @@ const SYNTAX = new Set([
   "HTMLTag",
   "Comment",
   "CommentBlock",
+  "NoteComment",
+  "NoteCommentBlock",
   "ProcessingInstruction",
   "ProcessingInstructionBlock",
   "LinkReference",

@@ -232,6 +232,94 @@ export const insertWikiLink: FormatCommand = (state) => {
   };
 };
 
+/** A comment, `%%…%%`, that holds all of `from`–`to`, if one does. */
+function commentAround(
+  state: EditorState,
+  from: number,
+  to: number,
+): SyntaxNode | null {
+  let found: SyntaxNode | null = null;
+  syntaxTree(state).iterate({
+    from,
+    to,
+    enter(node) {
+      if (found !== null) return false;
+      if (node.name !== "NoteComment" && node.name !== "NoteCommentBlock") {
+        return;
+      }
+      if (node.from <= from && node.to >= to) found = node.node;
+      return false;
+    },
+  });
+  return found;
+}
+
+/**
+ * Comments out the selection, as Ctrl+/ does, or takes the comment off
+ * the text it is in. Text on one line goes in "%%text%%"; whole lines go
+ * in a block, "%%" on the lines above and below them; at a cursor
+ * "%%|%%" is put in to write in. In a comment, its marks go, with the
+ * lines of a block's marks when they hold nothing else.
+ */
+export const toggleComment: FormatCommand = (state) => {
+  if (state.readOnly) return null;
+  return {
+    ...state.changeByRange((range) => {
+      const comment = commentAround(state, range.from, range.to);
+      if (comment !== null) {
+        const changes: ChangeSpec[] = [];
+        for (const mark of comment.getChildren("NoteCommentMark")) {
+          let { from, to } = mark;
+          const line = state.doc.lineAt(from);
+          if (
+            comment.name === "NoteCommentBlock" &&
+            line.text.trim() === "%%"
+          ) {
+            // A line of its own: it goes with the line break beside it.
+            if (from === comment.from && line.to < state.doc.length) {
+              from = line.from;
+              to = line.to + 1;
+            } else if (line.from > 0) {
+              from = line.from - 1;
+              to = line.to;
+            }
+          }
+          changes.push({ from, to });
+        }
+        const set = state.changes(changes);
+        return { changes: set, range: range.map(set) };
+      }
+      if (range.empty) {
+        return {
+          changes: { from: range.from, insert: "%%%%" },
+          range: EditorSelection.cursor(range.from + 2),
+        };
+      }
+      const first = state.doc.lineAt(range.from);
+      const last = state.doc.lineAt(range.to);
+      if (first.number !== last.number) {
+        const set = state.changes([
+          { from: first.from, insert: "%%\n" },
+          { from: last.to, insert: "\n%%" },
+        ]);
+        return {
+          changes: set,
+          range: EditorSelection.range(range.from + 3, range.to + 3),
+        };
+      }
+      return {
+        changes: [
+          { from: range.from, insert: "%%" },
+          { from: range.to, insert: "%%" },
+        ],
+        range: EditorSelection.range(range.from + 2, range.to + 2),
+      };
+    }),
+    scrollIntoView: true,
+    userEvent: "input.format",
+  };
+};
+
 /** The lines the selection is on, each once. */
 function selectedLines(state: EditorState): Line[] {
   const lines: Line[] = [];

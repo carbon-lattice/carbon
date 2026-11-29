@@ -2,11 +2,12 @@ import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { syntaxHighlighting } from "@codemirror/language";
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import { blockId, hashtag, wikiLink } from "@carbon/core";
+import { blockId, hashtag, noteComment, wikiLink } from "@carbon/core";
 import { codeLanguage } from "./code-languages";
 import { editorTheme, markdownHighlight } from "./editor-theme";
 import { listHangingIndent } from "./list-hanging-indent";
 import { livePreview } from "./live-preview";
+import { commentPreview } from "./live-preview-comment";
 import { imageHost, imagePreview, type ImageHost } from "./live-preview-image";
 import { tablePreview } from "./live-preview-table";
 import { webLinkStyle } from "./web-link";
@@ -32,10 +33,11 @@ export function readingView(
         markdown({
           base: markdownLanguage,
           codeLanguages: codeLanguage,
-          extensions: [wikiLink, hashtag, blockId],
+          extensions: [wikiLink, hashtag, blockId, noteComment],
         }),
         syntaxHighlighting(markdownHighlight),
         livePreview,
+        commentPreview,
         webLinkStyle,
         tablePreview,
         imagePreview,
