@@ -119,13 +119,26 @@ describe("insertWikiLink", () => {
 });
 
 describe("toggleComment", () => {
-  test("comments out text on a line, or puts marks in at a cursor", () => {
-    expect(run(toggleComment, "a [word] b")).toBe("a %%[word]%% b");
-    expect(run(toggleComment, "a |")).toBe("a %%|%%");
+  test("at a cursor, the whole line, the marks against its text", () => {
+    expect(run(toggleComment, "some te|xt")).toBe("%%some te|xt%%");
+    expect(run(toggleComment, "  indented  |")).toBe("  %%indented|%%  ");
+    expect(run(toggleComment, "a\n|\nb")).toBe("a\n%%|%%\nb");
   });
 
-  test("whole lines go in a block", () => {
+  test("text on a line, without the spaces at its edges", () => {
+    expect(run(toggleComment, "a [word] b")).toBe("a %%[word]%% b");
+    expect(run(toggleComment, "a[ word ]b")).toBe("a %%[word]%% b");
+  });
+
+  test("lines go in a block, the marks alone on their lines, against them", () => {
     expect(run(toggleComment, "[one\ntwo]")).toBe("%%\n[one\ntwo]\n%%");
+    expect(run(toggleComment, "[\none\ntwo\n\n]")).toBe(
+      "\n%%\n[one\ntwo]\n%%\n\n",
+    );
+    // Up to the start of the next line: that line stays out.
+    expect(run(toggleComment, "[one\ntwo\n]three")).toBe(
+      "%%\n[one\ntwo]\n%%\nthree",
+    );
   });
 
   test("in a comment, takes it off", () => {

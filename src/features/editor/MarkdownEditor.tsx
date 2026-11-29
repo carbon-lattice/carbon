@@ -550,6 +550,25 @@ export function MarkdownEditor({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [active]);
 
+  // Ctrl+/ comments out, by the place of the key, as the shortcuts of the
+  // app: on a Russian layout it types ".", and WebKitGTK hands such a
+  // press over to the emoji chooser of GTK and CodeMirror never gets it.
+  // Taken on the way down, before anything else sees it.
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      const view = editor.current;
+      if (view === null || !view.hasFocus || event.code !== "Slash") return;
+      const mod = isMac ? event.metaKey : event.ctrlKey;
+      if (!mod || event.altKey || event.shiftKey) return;
+      const spec = toggleComment(view.state);
+      if (spec !== null) view.dispatch(spec);
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, []);
+
   // After the editor is made, so a note opened at a place goes there.
   useEffect(() => {
     const view = editor.current;

@@ -256,10 +256,17 @@ function commentAround(
 
 /**
  * Comments out the selection, as Ctrl+/ does, or takes the comment off
- * the text it is in. Text on one line goes in "%%text%%"; whole lines go
- * in a block, "%%" on the lines above and below them; at a cursor
- * "%%|%%" is put in to write in. In a comment, its marks go, with the
- * lines of a block's marks when they hold nothing else.
+ * the text it is in. The marks always hug the text, no spaces between:
+ *
+ * - At a cursor, the whole line goes in "%%line%%", its indent and the
+ *   spaces at its end left out; on a blank line "%%|%%" is put in.
+ * - Text on one line goes in "%%text%%", the spaces at its edges left out.
+ * - Text over several lines goes in a block: "%%" alone on the line above
+ *   the first line and below the last, right against them; blank lines at
+ *   the edges of the selection stay outside.
+ *
+ * In a comment, its marks go, with the lines of a block's marks when they
+ * hold nothing else.
  */
 export const toggleComment: FormatCommand = (state) => {
   if (state.readOnly) return null;
@@ -289,31 +296,57 @@ export const toggleComment: FormatCommand = (state) => {
         const set = state.changes(changes);
         return { changes: set, range: range.map(set) };
       }
-      if (range.empty) {
-        return {
-          changes: { from: range.from, insert: "%%%%" },
-          range: EditorSelection.cursor(range.from + 2),
-        };
+      const blank = (line: Line) => line.text.trim() === "";
+      let first = state.doc.lineAt(range.from);
+      let last = state.doc.lineAt(range.to);
+      // A selection that ends at the start of a line leaves that line out.
+      if (
+        !range.empty &&
+        range.to === last.from &&
+        last.number > first.number
+      ) {
+        last = state.doc.line(last.number - 1);
       }
-      const first = state.doc.lineAt(range.from);
-      const last = state.doc.lineAt(range.to);
       if (first.number !== last.number) {
-        const set = state.changes([
-          { from: first.from, insert: "%%\n" },
-          { from: last.to, insert: "\n%%" },
-        ]);
+        while (first.number < last.number && blank(first)) {
+          first = state.doc.line(first.number + 1);
+        }
+        while (last.number > first.number && blank(last)) {
+          last = state.doc.line(last.number - 1);
+        }
+      }
+      if (first.number !== last.number) {
         return {
-          changes: set,
-          range: EditorSelection.range(range.from + 3, range.to + 3),
+          changes: [
+            { from: first.from, insert: "%%\n" },
+            { from: last.to, insert: "\n%%" },
+          ],
+          range: EditorSelection.range(first.from + 3, last.to + 3),
         };
       }
-      return {
-        changes: [
-          { from: range.from, insert: "%%" },
-          { from: range.to, insert: "%%" },
-        ],
-        range: EditorSelection.range(range.from + 2, range.to + 2),
-      };
+      // On one line: the selection, or at a cursor the whole line, without
+      // the spaces at its edges.
+      const [spanFrom, spanTo] = range.empty
+        ? [first.from, first.to]
+        : [range.from, range.to];
+      const text = state.sliceDoc(spanFrom, spanTo);
+      const from = spanFrom + (text.length - text.trimStart().length);
+      const to = spanTo - (text.length - text.trimEnd().length);
+      if (from >= to) {
+        return {
+          changes: { from: range.head, insert: "%%%%" },
+          range: EditorSelection.cursor(range.head + 2),
+        };
+      }
+      const changes = [
+        { from, insert: "%%" },
+        { from: to, insert: "%%" },
+      ];
+      if (range.empty) {
+        const at = Math.min(Math.max(range.head, from), to) + 2;
+        return { changes, range: EditorSelection.cursor(at) };
+      }
+      return { changes, range: EditorSelection.range(from + 2, to + 2) };
     }),
     scrollIntoView: true,
     userEvent: "input.format",
