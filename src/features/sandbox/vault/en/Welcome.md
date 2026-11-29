@@ -10,6 +10,7 @@ A vault is just a folder of Markdown files. Carbon reads and writes them as they
 - [[Linking notes]]: links between notes, to headings and to blocks
 - [[Tags]]: sorting notes without folders
 - [[Embeds and images]]: one note inside another, and pictures
+- [[Text around images]]: an image on one side, the text beside it
 - [[Shortcuts]]: the keys worth knowing
 - [[Reading list]] and [[Weekly review]], in the `Ideas` folder: notes as you might keep them
 
