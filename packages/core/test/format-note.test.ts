@@ -106,6 +106,33 @@ describe("formatNote", () => {
     expect(format(tidy)).toBe(tidy);
   });
 
+  test("puts one blank line around a block comment", () => {
+    expect(format("Text\n%%\nhidden\n%%\nMore\n")).toBe(
+      "Text\n\n%%\nhidden\n%%\n\nMore\n",
+    );
+    expect(format("Text\n\n\n%% one %%\n\n\nMore\n")).toBe(
+      "Text\n\n%% one %%\n\nMore\n",
+    );
+  });
+
+  test("puts a space each side of a comment in a line", () => {
+    expect(format("a%%note%%b\n")).toBe("a %%note%% b\n");
+    expect(format("a %%note%% b\n")).toBe("a %%note%% b\n");
+    // Not at the edge of a line, nor against brackets and signs.
+    expect(format("%%note%%b\n")).toBe("%%note%% b\n");
+    expect(format("end%%note%%.\n")).toBe("end %%note%%.\n");
+    expect(format("(%%note%%)\n")).toBe("(%%note%%)\n");
+    // In a list and a quote too; in code, never.
+    expect(format("- a%%b%%c\n")).toBe("- a %%b%% c\n");
+    expect(format("`a%%b%%c`\n")).toBe("`a%%b%%c`\n");
+  });
+
+  test("puts the spaces in at their place with \\r\\n", () => {
+    expect(format("one\r\ntwo%%c%%three\r\n")).toBe(
+      "one\r\ntwo %%c%% three\r\n",
+    );
+  });
+
   test("keeps the line breaks of the note", () => {
     expect(format("\r\nText\r\n# Heading\r\nMore")).toBe(
       "Text\r\n\r\n# Heading\r\n\r\nMore\r\n",

@@ -5,10 +5,16 @@ import { markdownParser } from "./parse-note";
 
 /**
  * The blocks with one blank line above and below: headings, tables,
- * quotes, callouts among them, and code blocks, fenced or indented.
+ * quotes, callouts among them, code blocks, fenced or indented, and
+ * block comments (`%%` on lines of their own).
  */
 const SPACED_BLOCK =
-  /^((ATX|Setext)Heading\d|Table|Blockquote|FencedCode|CodeBlock)$/;
+  /^((ATX|Setext)Heading\d|Table|Blockquote|FencedCode|CodeBlock|NoteCommentBlock)$/;
+
+/** What a comment in a line may touch before it: no space is put there. */
+const OPENING = /[\s([{«“„"']/;
+/** What a comment in a line may touch after it: no space is put there. */
+const CLOSING = /[\s.,;:!?)\]}»”"'…]/;
 
 /** A line of only spaces and tabs, or of nothing. */
 const BLANK = /^[ \t]*$/;
@@ -19,20 +25,25 @@ const BLANK = /^[ \t]*$/;
  *
  * - No blank lines at its start, nor right below the frontmatter.
  * - One blank line above and below every heading, table, quote (a
- *   callout too) and code block, none above one at the start; more blank
- *   lines there become one. The same around an image alone on its line,
+ *   callout too), code block and block comment, none above one at the
+ *   start; more blank lines there become one. The same around an image alone on its line,
  *   one the text goes round (`![Cat|right](cat.png)`) too: the editor
  *   puts the paragraphs below it beside it all the same.
  * - It ends in one line break: blank lines at the end go, and a note
  *   without a line break at its end gets one. An empty note stays empty.
  * - Every table is laid out as Prettier lays it out (`formatTable`): its
  *   pipes in line, each column as wide as its widest cell.
+ * - A comment in a line, `%%…%%`, has a space before and after it, not
+ *   against the text: none at the edge of a line, after an opening
+ *   bracket or quote, or before a closing one or a sign such as "." or
+ *   ",". In a table, it is left as it is.
  *
  * Only the blocks and images of the note itself count, not those in a
  * list or a quote: a blank line there would change the list or need the
  * quote mark, and the rows of a table there start with its marks. Code blocks are never touched, as the grammar of the editor
- * finds them (ADR-012). Changes go by whole lines, so a cursor or a
- * selection away from them keeps its place. Line breaks are kept as the
+ * finds them (ADR-012). Changes go by whole lines, but for the spaces
+ * around a comment, so a cursor or a selection away from them keeps its
+ * place. Line breaks are kept as the
  * note writes them, `\r\n` too.
  */
 export function formatNote(text: string): TextChange[] {
@@ -83,6 +94,27 @@ export function formatNote(text: string): TextChange[] {
   }
 
   const changes: TextChange[] = [];
+  // A space each side of a comment in a line, where it is against text.
+  // Found in the text parsed, put in the note at the same line and column.
+  const at = (offset: number) => {
+    const line = lineAt(plainLines, offset);
+    return start + lines[line].from + (offset - plainLines[line].from);
+  };
+  tree.iterate({
+    enter(node) {
+      if (node.name === "Table" || /Code/.test(node.name)) return false;
+      if (node.name !== "NoteComment") return;
+      const before = plain.charAt(node.from - 1);
+      const after = plain.charAt(node.to);
+      if (before !== "" && !OPENING.test(before)) {
+        changes.push({ from: at(node.from), to: at(node.from), insert: " " });
+      }
+      if (after !== "" && !CLOSING.test(after)) {
+        changes.push({ from: at(node.to), to: at(node.to), insert: " " });
+      }
+      return false;
+    },
+  });
   // Each table, as a whole, if its layout changes. Only the text of its
   // lines: the breaks between them stay.
   for (const { first, last } of tables) {

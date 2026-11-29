@@ -47,6 +47,14 @@ describe("noteComment", () => {
     ]);
   });
 
+  test("a block right below a paragraph ends it", () => {
+    expect(comments("Text\n%%\nhidden\n%%\nMore")).toEqual([
+      ["NoteCommentBlock", "%%\nhidden\n%%"],
+    ]);
+    // A comment in a line, at its start, stays in the paragraph.
+    expect(comments("Text\n%%a%% more")).toEqual([["NoteComment", "%%a%%"]]);
+  });
+
   test("a block on one line, or closed at the end of a line", () => {
     expect(comments("%% alone %%\n")).toEqual([
       ["NoteCommentBlock", "%% alone %%"],
