@@ -40,9 +40,12 @@ import { TagsPanel } from "../../features/tags/TagsPanel";
 import { TrashPanel } from "../../features/trash/TrashPanel";
 import { TabsPanel } from "../../features/workspace/TabsPanel";
 import {
+  leaveHome,
+  setStartShown,
   TOGGLE_HOME,
   useHome,
   useHomeCommand,
+  useStartShown,
 } from "../../features/workspace/home";
 import { TabSwitcher } from "../../features/workspace/TabSwitcher";
 import { useTabSwitcher } from "../../features/workspace/use-tab-switcher";
@@ -704,7 +707,7 @@ function ToolbarHost({
   };
   const hidden = hiddenToolsPreference.use();
   const order = useToolOrder();
-  const home = useHome();
+  const home = useStartShown();
   const tools = [
     ...command(TOGGLE_HOME, toolbarIcons.home).map((item) => ({
       ...item,
@@ -887,6 +890,14 @@ function NoteArea({
   // No note open, the start page or the graph shown: one column, the
   // watermark or the graph in place of the notes. Their tabs stay.
   const panes = path === null || graph.open || home ? [] : workspace.panes;
+  // The start page is on the screen: the button of the toolbar shows it
+  // pressed, also with the last tab closed.
+  const startShown = panes.length === 0 && !graph.open;
+  useEffect(() => setStartShown(startShown), [startShown]);
+  // The graph opened takes the place of the start page.
+  useEffect(() => {
+    if (graph.open) leaveHome();
+  }, [graph.open]);
   const split = panes.length > 1;
   const last = panes.length - 1;
 

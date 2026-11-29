@@ -10,11 +10,17 @@ export const TOGGLE_HOME = "shell.home";
 // and the workspace all change it.
 const listeners = new Set<() => void>();
 let home = false;
+// Whether the start page is on the screen: asked for, or no note open.
+let shown = false;
+
+function notify() {
+  for (const listener of listeners) listener();
+}
 
 function set(next: boolean) {
   if (next === home) return;
   home = next;
-  for (const listener of listeners) listener();
+  notify();
 }
 
 const subscribe = (listener: () => void) => {
@@ -24,9 +30,27 @@ const subscribe = (listener: () => void) => {
   };
 };
 
-/** Shows the start page in place of the notes, or the notes again. */
+/**
+ * Shows the start page in place of the notes, or the notes again. On the
+ * start page shown for want of a note, nothing changes.
+ */
 export function toggleHome(): void {
-  set(!home);
+  set(!shown);
+}
+
+/**
+ * Tells whether the start page is on the screen, as the note area draws
+ * it: asked for, or with no note open, and the graph not shown.
+ */
+export function setStartShown(next: boolean): void {
+  if (next === shown) return;
+  shown = next;
+  notify();
+}
+
+/** Whether the start page is on the screen: the button of the toolbar. */
+export function useStartShown(): boolean {
+  return useSyncExternalStore(subscribe, () => shown);
 }
 
 /**
