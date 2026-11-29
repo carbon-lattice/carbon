@@ -52,25 +52,59 @@ export const commentPreview = [
     ".cm-comment, .cm-comment *, .cm-comment-line, .cm-comment-line *": {
       color: "var(--cb-faint)",
     },
-    ".cm-comment-fold": {
+    // A comment in a line: a soft chip with its first words.
+    ".cm-comment-chip": {
       display: "inline-flex",
       alignItems: "center",
-      justifyContent: "center",
-      verticalAlign: "middle",
-      height: "1.15em",
-      padding: "0 0.3em",
+      gap: "0.3em",
+      maxWidth: "16em",
+      verticalAlign: "baseline",
+      padding: "0 0.45em",
       margin: "0 0.1em",
-      border: "1px solid var(--cb-line-strong)",
-      borderRadius: "4px",
+      border: "1px solid var(--cb-line)",
+      borderRadius: "6px",
+      backgroundColor: "var(--cb-raise)",
       color: "var(--cb-faint)",
+      fontSize: "0.85em",
+      lineHeight: "1.5",
       cursor: "pointer",
     },
-    ".cm-comment-fold:hover": {
+    ".cm-comment-chip:hover, .cm-comment-fold:hover .cm-comment-label": {
       color: "var(--cb-fg)",
-      backgroundColor: "var(--cb-raise)",
+      borderColor: "var(--cb-line-strong)",
     },
-    ".cm-comment-fold svg": { width: "0.9em", height: "0.9em" },
-    ".cm-comment-block": { padding: "2px 0" },
+    ".cm-comment-chip-text": {
+      overflow: "hidden",
+      textOverflow: "ellipsis",
+      whiteSpace: "nowrap",
+      fontStyle: "italic",
+    },
+    ".cm-comment-chip svg, .cm-comment-label svg": {
+      flexShrink: "0",
+      width: "1em",
+      height: "1em",
+    },
+    // A block comment: a dashed line across the note, what it holds in
+    // the middle, as a fold in a code editor.
+    ".cm-comment-fold": {
+      display: "flex",
+      alignItems: "center",
+      gap: "0.6em",
+      padding: "0.35em 0",
+      color: "var(--cb-faint)",
+      fontSize: "0.85em",
+      cursor: "pointer",
+    },
+    ".cm-comment-rule": {
+      flex: "1",
+      borderTop: "1px dashed var(--cb-line-strong)",
+    },
+    ".cm-comment-label": {
+      display: "inline-flex",
+      alignItems: "center",
+      gap: "0.35em",
+      whiteSpace: "nowrap",
+    },
   }),
 ];
 
@@ -80,26 +114,55 @@ interface Comments {
   any: boolean;
 }
 
-/** The mark a folded comment shows: a speech bubble. A click unfolds it. */
+/** A speech bubble, the mark of a comment. */
+const BUBBLE =
+  '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round">' +
+  '<path d="M2.5 3.5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1H7L4 13.5V11h-.5a1 1 0 0 1-1-1z"/>' +
+  "</svg>";
+
+/** How long the first words of a comment in a line may run. */
+const PREVIEW_LENGTH = 28;
+
+/** The text of a comment without its marks, its white space as single spaces. */
+function commentText(written: string): string {
+  return written
+    .replace(/^%%|%%$/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** The first words of `text`, cut at a word with "…" when there are more. */
+function firstWords(text: string): string {
+  if (text.length <= PREVIEW_LENGTH) return text;
+  const cut = text.slice(0, PREVIEW_LENGTH);
+  const space = cut.lastIndexOf(" ");
+  return `${(space > PREVIEW_LENGTH / 2 ? cut.slice(0, space) : cut).trimEnd()}…`;
+}
+
+/**
+ * A folded comment: in a line, a chip with its first words; a block, a
+ * dashed line across the note with how many lines it holds. A press
+ * unfolds it: the cursor goes in, after the
+ * opening mark.
+ */
 class FoldWidget extends WidgetType {
-  constructor(private readonly block: boolean) {
+  constructor(
+    /** The text of the comment, without its marks. */
+    private readonly text: string,
+    /** For a block, how many lines it holds; `null` in a line. */
+    private readonly lines: number | null,
+  ) {
     super();
   }
 
   eq(other: FoldWidget): boolean {
-    return other.block === this.block;
+    return other.text === this.text && other.lines === this.lines;
   }
 
   toDOM(view: EditorView): HTMLElement {
-    const fold = document.createElement("span");
-    fold.className = "cm-comment-fold";
+    const fold = this.lines === null ? this.chip() : this.rule(this.lines);
     fold.setAttribute("role", "button");
     fold.setAttribute("aria-label", t("editor.comment"));
-    fold.title = t("editor.comment");
-    fold.innerHTML =
-      '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round">' +
-      '<path d="M2.5 3.5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1H7L4 13.5V11h-.5a1 1 0 0 1-1-1z"/>' +
-      "</svg>";
     // On press, not on click: the cursor goes into the comment, after its
     // opening mark, which unfolds it.
     fold.addEventListener("mousedown", (event) => {
@@ -111,19 +174,44 @@ class FoldWidget extends WidgetType {
       view.dispatch({ selection: { anchor: at + open + 2 } });
       view.focus();
     });
-    if (!this.block) return fold;
-    const box = document.createElement("div");
-    box.className = "cm-comment-block";
-    box.append(fold);
-    return box;
+    return fold;
+  }
+
+  private chip(): HTMLElement {
+    const chip = document.createElement("span");
+    chip.className = "cm-comment-chip";
+    chip.innerHTML = BUBBLE;
+    if (this.text !== "") {
+      const words = document.createElement("span");
+      words.className = "cm-comment-chip-text";
+      words.textContent = firstWords(this.text);
+      chip.append(words);
+    }
+    return chip;
+  }
+
+  private rule(lines: number): HTMLElement {
+    const fold = document.createElement("div");
+    fold.className = "cm-comment-fold";
+    const label = document.createElement("span");
+    label.className = "cm-comment-label";
+    label.innerHTML = BUBBLE;
+    label.append(t("editor.commentLines", { count: lines }));
+    const left = document.createElement("span");
+    left.className = "cm-comment-rule";
+    const right = document.createElement("span");
+    right.className = "cm-comment-rule";
+    fold.append(left, label, right);
+    return fold;
   }
 }
 
-const foldInline = Decoration.replace({ widget: new FoldWidget(false) });
-const foldBlock = Decoration.replace({
-  widget: new FoldWidget(true),
-  block: true,
-});
+/** The lines a block comment holds, its marks' own lines left out. */
+function blockLines(written: string): number {
+  const inner = written.replace(/^%%[ \t]*\n?/, "").replace(/\n?[ \t]*%%$/, "");
+  return inner === "" ? 0 : inner.split("\n").length;
+}
+
 const hideInline = Decoration.replace({});
 const hideBlock = Decoration.replace({ block: true });
 const quiet = Decoration.mark({ class: "cm-comment" });
@@ -171,8 +259,11 @@ function decorate(state: EditorState): Comments {
       if (name === "NoteComment") {
         any = true;
         if (editing(from, to)) ranges.push(quiet.range(from, to));
-        else if (!reading) ranges.push(foldInline.range(from, to));
-        else {
+        else if (!reading) {
+          const text = commentText(state.sliceDoc(from, to));
+          const fold = new FoldWidget(text, null);
+          ranges.push(Decoration.replace({ widget: fold }).range(from, to));
+        } else {
           // Hidden with a space beside it: "a %%x%% b" reads "a b".
           const spaced =
             state.sliceDoc(from - 1, from) === " " &&
@@ -191,7 +282,17 @@ function decorate(state: EditorState): Comments {
             pos = line.to + 1;
           }
         } else {
-          ranges.push((reading ? hideBlock : foldBlock).range(start, to));
+          const written = state.sliceDoc(from, to);
+          const fold = new FoldWidget(
+            commentText(written),
+            blockLines(written),
+          );
+          ranges.push(
+            (reading
+              ? hideBlock
+              : Decoration.replace({ widget: fold, block: true })
+            ).range(start, to),
+          );
         }
         return false;
       }

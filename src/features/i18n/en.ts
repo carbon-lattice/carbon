@@ -61,6 +61,10 @@ export const en = {
   "editor.addExternalLink": "Add external link",
   "editor.addLink": "Add link",
   "editor.comment": "Comment",
+  "editor.commentLines": {
+    one: "Comment · {count} line",
+    other: "Comment · {count} lines",
+  },
   "editor.copy": "Copy",
   "editor.copyAllCode": "Copy all code",
   "editor.copyCode": "Copy code",
