@@ -4,11 +4,20 @@ import { ensureSyntaxTree } from "@codemirror/language";
 import { EditorState } from "@codemirror/state";
 import {
   editTable,
+  spanAfter,
   splitRow,
   tableCellAtPos,
   tableChange,
   tableSize,
 } from "./table-edit";
+
+/** One cell, as the menu opened on it. */
+const at = (row: number, column: number) => ({
+  top: row,
+  bottom: row,
+  left: column,
+  right: column,
+});
 
 const table = ["| A | B |", "| --- | :-: |", "| 1 | 2 |", "| 3 | 4 |"];
 
@@ -31,12 +40,12 @@ describe("splitRow", () => {
 
 describe("editTable: rows", () => {
   test("adds an empty row above and below", () => {
-    expect(editTable(table, 1, 0, "rowAbove")).toEqual([
+    expect(editTable(table, at(1, 0), "rowAbove")).toEqual([
       ...table.slice(0, 3),
       "|   |   |",
       table[3]!,
     ]);
-    expect(editTable(table, -1, 0, "rowBelow")).toEqual([
+    expect(editTable(table, at(-1, 0), "rowBelow")).toEqual([
       ...table.slice(0, 2),
       "|   |   |",
       ...table.slice(2),
@@ -44,33 +53,33 @@ describe("editTable: rows", () => {
   });
 
   test("moves, duplicates and deletes a row", () => {
-    expect(editTable(table, 1, 0, "rowUp")).toEqual([
+    expect(editTable(table, at(1, 0), "rowUp")).toEqual([
       ...table.slice(0, 2),
       table[3]!,
       table[2]!,
     ]);
-    expect(editTable(table, 0, 0, "rowDuplicate")).toEqual([
+    expect(editTable(table, at(0, 0), "rowDuplicate")).toEqual([
       ...table.slice(0, 3),
       table[2]!,
       table[3]!,
     ]);
-    expect(editTable(table, 0, 0, "rowDelete")).toEqual([
+    expect(editTable(table, at(0, 0), "rowDelete")).toEqual([
       ...table.slice(0, 2),
       table[3]!,
     ]);
   });
 
   test("leaves the header where it is", () => {
-    expect(editTable(table, -1, 0, "rowAbove")).toBeNull();
-    expect(editTable(table, -1, 0, "rowDelete")).toBeNull();
-    expect(editTable(table, 0, 0, "rowUp")).toBeNull();
-    expect(editTable(table, 1, 0, "rowDown")).toBeNull();
+    expect(editTable(table, at(-1, 0), "rowAbove")).toBeNull();
+    expect(editTable(table, at(-1, 0), "rowDelete")).toBeNull();
+    expect(editTable(table, at(0, 0), "rowUp")).toBeNull();
+    expect(editTable(table, at(1, 0), "rowDown")).toBeNull();
   });
 });
 
 describe("editTable: columns", () => {
   test("adds an empty column, with dashes in the delimiter row", () => {
-    expect(editTable(table, 0, 0, "columnRight")).toEqual([
+    expect(editTable(table, at(0, 0), "columnRight")).toEqual([
       "| A |   | B |",
       "| --- | --- | :-: |",
       "| 1 |   | 2 |",
@@ -79,7 +88,7 @@ describe("editTable: columns", () => {
   });
 
   test("moves a column with its alignment", () => {
-    expect(editTable(table, 0, 1, "columnMoveLeft")).toEqual([
+    expect(editTable(table, at(0, 1), "columnMoveLeft")).toEqual([
       "| B | A |",
       "| :-: | --- |",
       "| 2 | 1 |",
@@ -88,19 +97,19 @@ describe("editTable: columns", () => {
   });
 
   test("deletes a column, never the last", () => {
-    expect(editTable(table, 0, 0, "columnDelete")).toEqual([
+    expect(editTable(table, at(0, 0), "columnDelete")).toEqual([
       "| B |",
       "| :-: |",
       "| 2 |",
       "| 4 |",
     ]);
-    expect(editTable(["| A |", "| - |"], -1, 0, "columnDelete")).toBeNull();
+    expect(editTable(["| A |", "| - |"], at(-1, 0), "columnDelete")).toBeNull();
   });
 
   test("fills a short row and puts pipes around rows without them", () => {
-    expect(editTable(["A | B", "--|--", "1"], 0, 0, "columnMoveRight")).toEqual(
-      ["| B|A |", "|--|--|", "|   |1|"],
-    );
+    expect(
+      editTable(["A | B", "--|--", "1"], at(0, 0), "columnMoveRight"),
+    ).toEqual(["| B|A |", "|--|--|", "|   |1|"]);
   });
 });
 
@@ -112,17 +121,16 @@ describe("tableChange", () => {
     const from = doc.indexOf("| A");
     expect(tableCellAtPos(state, doc.indexOf("4"))).toEqual({
       from,
-      row: 1,
-      column: 1,
+      ...at(1, 1),
     });
-    expect(tableCellAtPos(state, doc.indexOf(":-:"))?.row).toBe(-1);
+    expect(tableCellAtPos(state, doc.indexOf(":-:"))?.top).toBe(-1);
     expect(tableCellAtPos(state, 0)).toBeNull();
     expect(tableSize(state, from)).toEqual({ rows: 2, columns: 2 });
   });
 
   test("changes only the lines it must, the block id kept", () => {
     const state = stateOf(doc);
-    const cell = { from: doc.indexOf("| A"), row: 1, column: 0 };
+    const cell = { from: doc.indexOf("| A"), ...at(1, 0) };
     const apply = (action: Parameters<typeof tableChange>[2]) =>
       state
         .update({ changes: tableChange(state, cell, action)! })
@@ -136,5 +144,63 @@ describe("tableChange", () => {
     expect(apply("rowUp")).toBe(
       `Text\n\n${[...table.slice(0, 2), table[3], table[2]].join("\n")}\n^table\n\nMore`,
     );
+  });
+});
+
+describe("editTable: selected cells", () => {
+  const wide = [
+    "| A | B | C |",
+    "| - | - | - |",
+    "| 1 | 2 | 3 |",
+    "| 4 | 5 | 6 |",
+    "| 7 | 8 | 9 |",
+  ];
+  const columns = { top: -1, bottom: 2, left: 0, right: 1 };
+  const rows = { top: 1, bottom: 2, left: 0, right: 2 };
+
+  test("moves the selected columns together", () => {
+    expect(editTable(wide, columns, "columnMoveRight")).toEqual([
+      "| C | A | B |",
+      "| - | - | - |",
+      "| 3 | 1 | 2 |",
+      "| 6 | 4 | 5 |",
+      "| 9 | 7 | 8 |",
+    ]);
+    expect(editTable(wide, columns, "columnMoveLeft")).toBeNull();
+    expect(spanAfter(columns, "columnMoveRight")).toEqual({
+      ...columns,
+      left: 1,
+      right: 2,
+    });
+  });
+
+  test("moves, duplicates and deletes the selected rows", () => {
+    expect(editTable(wide, rows, "rowUp")).toEqual([
+      ...wide.slice(0, 2),
+      wide[3]!,
+      wide[4]!,
+      wide[2]!,
+    ]);
+    expect(editTable(wide, rows, "rowDown")).toBeNull();
+    expect(editTable(wide, rows, "rowDuplicate")).toEqual([
+      ...wide,
+      wide[3]!,
+      wide[4]!,
+    ]);
+    expect(editTable(wide, rows, "rowDelete")).toEqual(wide.slice(0, 3));
+    expect(spanAfter(rows, "rowUp")).toEqual({ ...rows, top: 0, bottom: 1 });
+  });
+
+  test("never deletes every column", () => {
+    expect(
+      editTable(wide, { ...columns, right: 2 }, "columnDelete"),
+    ).toBeNull();
+    expect(editTable(wide, columns, "columnDelete")).toEqual([
+      "| C |",
+      "| - |",
+      "| 3 |",
+      "| 6 |",
+      "| 9 |",
+    ]);
   });
 });

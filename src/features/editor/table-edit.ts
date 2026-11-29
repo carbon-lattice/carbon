@@ -2,8 +2,8 @@ import { syntaxTree } from "@codemirror/language";
 import type { ChangeSpec, EditorState } from "@codemirror/state";
 
 /**
- * What the menu of a table does to the row or the column of the cell it
- * was opened on (`EditorContextMenu`).
+ * What the menu of a table does to the rows or the columns of the cells
+ * it was opened on (`EditorContextMenu`).
  */
 export type TableAction =
   | "rowAbove"
@@ -19,13 +19,22 @@ export type TableAction =
   | "columnDuplicate"
   | "columnDelete";
 
-/** A cell of a table in the note: its row, -1 for the header, and column. */
-export interface TableCellRef {
+/**
+ * Cells of a table in the note: the one clicked, or the rectangle of the
+ * cells selected it was in. Rows count from the first below the header,
+ * which is -1.
+ */
+export interface TableSpan {
   /** Where the first line of the table starts. */
   from: number;
-  row: number;
-  column: number;
+  top: number;
+  bottom: number;
+  left: number;
+  right: number;
 }
+
+/** The rows and columns of a span, without where its table is. */
+export type SpanBounds = Omit<TableSpan, "from">;
 
 /** "^id" under a table names it (`blockIds`): it is no row. */
 const BLOCK_ID_LINE = /^\s*\^[A-Za-z0-9-]+\s*$/;
@@ -56,7 +65,7 @@ function tableLines(
 export function tableCellAtPos(
   state: EditorState,
   pos: number,
-): TableCellRef | null {
+): TableSpan | null {
   const top = syntaxTree(state).topNode;
   for (let node = top.firstChild; node !== null; node = node.nextSibling) {
     if (node.from > pos) break;
@@ -66,38 +75,82 @@ export function tableCellAtPos(
     const line = state.doc.lineAt(pos);
     const index = line.number - state.doc.lineAt(node.from).number;
     const columns = splitRow(table.lines[0]!).cells.length;
+    const row = index < 2 ? -1 : index - 2;
+    const column = Math.min(
+      columnAt(line.text.slice(0, pos - line.from)),
+      columns - 1,
+    );
     return {
       from: node.from,
-      row: index < 2 ? -1 : index - 2,
-      column: Math.min(
-        columnAt(line.text.slice(0, pos - line.from)),
-        columns - 1,
-      ),
+      top: row,
+      bottom: row,
+      left: column,
+      right: column,
     };
   }
   return null;
 }
 
-/** Which actions can be done on a cell of a table of `rows` and `columns`. */
+/**
+ * Which actions can be done on cells of a table of `rows` and `columns`.
+ * The header stays where it is, and at least one column is left.
+ */
 export function tableActions(
-  cell: { row: number; column: number },
+  span: SpanBounds,
   size: { rows: number; columns: number },
 ): Record<TableAction, boolean> {
-  const body = cell.row >= 0;
+  const body = span.top >= 0;
   return {
     rowAbove: body,
     rowBelow: true,
-    rowUp: cell.row > 0,
-    rowDown: body && cell.row < size.rows - 1,
+    rowUp: span.top > 0,
+    rowDown: body && span.bottom < size.rows - 1,
     rowDuplicate: body,
     rowDelete: body,
     columnLeft: true,
     columnRight: true,
-    columnMoveLeft: cell.column > 0,
-    columnMoveRight: cell.column < size.columns - 1,
+    columnMoveLeft: span.left > 0,
+    columnMoveRight: span.right < size.columns - 1,
     columnDuplicate: true,
-    columnDelete: size.columns > 1,
+    columnDelete: span.right - span.left + 1 < size.columns,
   };
+}
+
+/**
+ * Where the cells of a span are once `action` is done on them, so their
+ * selection goes with them; null when they are deleted.
+ */
+export function spanAfter(
+  span: SpanBounds,
+  action: TableAction,
+): SpanBounds | null {
+  const rows = (by: number) => ({
+    ...span,
+    top: span.top + by,
+    bottom: span.bottom + by,
+  });
+  const columns = (by: number) => ({
+    ...span,
+    left: span.left + by,
+    right: span.right + by,
+  });
+  switch (action) {
+    case "rowAbove":
+    case "rowDown":
+      return rows(1);
+    case "rowUp":
+      return rows(-1);
+    case "columnLeft":
+    case "columnMoveRight":
+      return columns(1);
+    case "columnMoveLeft":
+      return columns(-1);
+    case "rowDelete":
+    case "columnDelete":
+      return null;
+    default:
+      return span;
+  }
 }
 
 /** How many rows, without the header, and columns the table has. */
@@ -120,12 +173,12 @@ export function tableSize(
  */
 export function tableChange(
   state: EditorState,
-  cell: TableCellRef,
+  span: TableSpan,
   action: TableAction,
 ): ChangeSpec | null {
-  const table = tableLines(state, cell.from);
+  const table = tableLines(state, span.from);
   if (table === null) return null;
-  const lines = editTable(table.lines, cell.row, cell.column, action);
+  const lines = editTable(table.lines, span, action);
   if (lines === null) return null;
   // The lines the same at the start and at the end are left as they are.
   const old = table.lines;
@@ -146,7 +199,7 @@ export function tableChange(
     end++;
   }
   const lineFrom = (index: number) =>
-    cell.from +
+    span.from +
     old.slice(0, index).reduce((sum, line) => sum + line.length + 1, 0);
   const removed = old.slice(start, old.length - end);
   const added = lines.slice(start, lines.length - end);
@@ -166,43 +219,46 @@ export function tableChange(
 
 /**
  * The lines of a table, header and delimiter row first, with `action`
- * done on the cell at `row` (-1 for the header) and `column`.
+ * done on the rows or the columns of `span`.
  */
 export function editTable(
   lines: readonly string[],
-  row: number,
-  column: number,
+  span: SpanBounds,
   action: TableAction,
 ): string[] | null {
   const columns = splitRow(lines[0] ?? "").cells.length;
   const rows = lines.length - 2;
   if (columns === 0 || rows < 0) return null;
-  if (!tableActions({ row, column }, { rows, columns })[action]) return null;
+  if (!tableActions(span, { rows, columns })[action]) return null;
   const result = [...lines];
-  // The line of the row: the header is the first, the body after the
+  // The lines of the rows: the header is the first, the body after the
   // delimiter row.
-  const line = row === -1 ? 0 : row + 2;
+  const top = span.top === -1 ? 0 : span.top + 2;
+  const bottom = span.bottom === -1 ? 0 : span.bottom + 2;
+  const count = bottom - top + 1;
   const empty = "|" + "   |".repeat(columns);
   switch (action) {
     case "rowAbove":
-      result.splice(line, 0, empty);
+      result.splice(top, 0, empty);
       return result;
     case "rowBelow":
-      result.splice(row === -1 ? 2 : line + 1, 0, empty);
+      result.splice(bottom === 0 ? 2 : bottom + 1, 0, empty);
       return result;
     case "rowUp":
-    case "rowDown": {
-      const other = line + (action === "rowUp" ? -1 : 1);
-      [result[line], result[other]] = [result[other]!, result[line]!];
+      // The row above goes below the rows moved.
+      result.splice(bottom, 0, ...result.splice(top - 1, 1));
       return result;
-    }
+    case "rowDown":
+      result.splice(top, 0, ...result.splice(bottom + 1, 1));
+      return result;
     case "rowDuplicate":
-      result.splice(line + 1, 0, result[line]!);
+      result.splice(bottom + 1, 0, ...result.slice(top, bottom + 1));
       return result;
     case "rowDelete":
-      result.splice(line, 1);
+      result.splice(top, count);
       return result;
   }
+  const { left, right } = span;
   return result.map((text, index) => {
     const parsed = splitRow(text);
     const cells = parsed.cells;
@@ -215,25 +271,28 @@ export function editTable(
     };
     switch (action) {
       case "columnLeft":
-      case "columnRight": {
-        const at = column + (action === "columnRight" ? 1 : 0);
-        fill(at);
-        cells.splice(at, 0, blank);
+        fill(left);
+        cells.splice(left, 0, blank);
         break;
-      }
+      case "columnRight":
+        fill(right + 1);
+        cells.splice(right + 1, 0, blank);
+        break;
       case "columnMoveLeft":
-      case "columnMoveRight": {
-        const other = column + (action === "columnMoveRight" ? 1 : -1);
-        fill(Math.max(column, other) + 1);
-        [cells[column], cells[other]] = [cells[other]!, cells[column]!];
+        // The column on the left goes to the right of the ones moved.
+        fill(right + 1);
+        cells.splice(right, 0, ...cells.splice(left - 1, 1));
         break;
-      }
+      case "columnMoveRight":
+        fill(right + 2);
+        cells.splice(left, 0, ...cells.splice(right + 1, 1));
+        break;
       case "columnDuplicate":
-        fill(column + 1);
-        cells.splice(column + 1, 0, cells[column]!);
+        fill(right + 1);
+        cells.splice(right + 1, 0, ...cells.slice(left, right + 1));
         break;
       case "columnDelete":
-        if (column < cells.length) cells.splice(column, 1);
+        cells.splice(left, right - left + 1);
         break;
     }
     return joinRow(parsed.indent, cells);

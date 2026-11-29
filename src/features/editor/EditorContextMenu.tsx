@@ -21,14 +21,21 @@ import { scrollParentOf } from "./glide";
 import { holdSelection } from "./held-selection";
 import { openEmojiPicker } from "../emoji/open-emoji-picker";
 import { useShortcutLabel } from "../shortcuts/shortcuts";
-import { drawnCellAt, inDrawnTable } from "./live-preview-table";
 import {
+  drawnSpanAt,
+  heldTableFocus,
+  inDrawnTable,
+  releaseDrawnTable,
+  selectDrawnSpan,
+} from "./live-preview-table";
+import {
+  spanAfter,
   tableActions,
   tableCellAtPos,
   tableChange,
   tableSize,
   type TableAction,
-  type TableCellRef,
+  type TableSpan,
 } from "./table-edit";
 import { pasteIntoListItem } from "./list-paste";
 import { useOpenWebLink, webLinkAt, type WebLink } from "./web-link";
@@ -160,7 +167,7 @@ export function EditorContextMenu({
   const [webLink, setWebLink] = useState<WebLink | null>(null);
   /** The cell of a table it was opened on, and what can be done there. */
   const [table, setTable] = useState<{
-    cell: TableCellRef;
+    span: TableSpan;
     actions: Record<TableAction, boolean>;
     /** What tells the table from the others of the note (`tableKey`). */
     key: string;
@@ -210,17 +217,18 @@ export function EditorContextMenu({
     const { main } = editor.state.selection;
     setCode(at === null ? null : codeAt(editor.state, at, main));
     setWebLink(at === null ? null : webLinkAt(editor.state, at));
-    const cell =
-      drawnCellAt(editor, target) ??
+    // The selected cells of a drawn table, if it was opened in them.
+    const span =
+      drawnSpanAt(editor, target) ??
       (pos === null ? null : tableCellAtPos(editor.state, pos));
-    const size = cell === null ? null : tableSize(editor.state, cell.from);
+    const size = span === null ? null : tableSize(editor.state, span.from);
     setTable(
-      cell === null || size === null
+      span === null || size === null
         ? null
         : {
-            cell,
-            actions: tableActions(cell, size),
-            key: tableKey(editor.state.doc.lineAt(cell.from).text),
+            span,
+            actions: tableActions(span, size),
+            key: tableKey(editor.state.doc.lineAt(span.from).text),
           },
     );
     setSteps({
@@ -286,8 +294,13 @@ export function EditorContextMenu({
   function editTable(action: TableAction) {
     const editor = view();
     if (editor === null || table === null) return;
-    const changes = tableChange(editor.state, table.cell, action);
-    if (changes !== null) editor.dispatch({ changes, userEvent: "input" });
+    const { span } = table;
+    const changes = tableChange(editor.state, span, action);
+    if (changes === null) return;
+    editor.dispatch({ changes, userEvent: "input" });
+    // The selected cells go where they were moved.
+    const after = spanAfter(span, action);
+    selectDrawnSpan(editor, after && { ...after, from: span.from }, span.from);
   }
 
   function selectAll() {
@@ -314,10 +327,16 @@ export function EditorContextMenu({
         // In a later task: base-ui gives the focus back after this, in a
         // microtask, and the text would be let go before it has it.
         const editor = view();
-        if (editor === null || open) return;
+        if (open) return;
+        if (editor === null) {
+          releaseDrawnTable();
+          return;
+        }
         const emoji = pendingEmoji.current;
         pendingEmoji.current = false;
         setTimeout(() => {
+          // After base-ui gave the focus back, to a table maybe.
+          releaseDrawnTable();
           if (!editor.hasFocus) holdSelection(editor, false);
           // With the focus back in the text: the picker takes it from
           // there, and gives it back there.
@@ -339,6 +358,9 @@ export function EditorContextMenu({
             finalFocus={() => {
               const editor = view();
               if (editor === null) return false;
+              // To the selected cells of a table, so the keys act on them.
+              const table = heldTableFocus();
+              if (table !== null) return table;
               if (!readOnly) return editor.contentDOM;
               return scrollParentOf(editor.dom) ?? false;
             }}

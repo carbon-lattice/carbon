@@ -27,7 +27,7 @@ import { codeLanguage } from "./code-languages";
 import { livePreview } from "./live-preview";
 import { webLinkStyle } from "./web-link";
 import { fadeBase, fadeStyles } from "./table-fade";
-import type { TableCellRef } from "./table-edit";
+import type { SpanBounds, TableSpan } from "./table-edit";
 import { tableKey, wideTables } from "./wide-tables";
 
 /**
@@ -453,22 +453,55 @@ function drawnTableAt(view: EditorView, pos: number): DrawnTable | null {
 }
 
 /**
- * The cell of a drawn table that `target` is in, as one the right button
- * was pressed on, for the menu of the table (`tableChange`).
+ * The drawn table the menu of the right button is open on: its selected
+ * cells stay selected while the menu has the focus.
  */
-export function drawnCellAt(
+let held: DrawnTable | null = null;
+
+/**
+ * The cells of a drawn table the menu of the right button acts on, as it
+ * opens over `target`: the selected ones if it is in them, else the cell
+ * it is in, the selection let go then, as text lets go of its selection
+ * on a click outside it (`tableChange`).
+ */
+export function drawnSpanAt(
   view: EditorView,
   target: Element,
-): TableCellRef | null {
+): TableSpan | null {
   const element = target.closest<HTMLTableCellElement>("th, td");
   const scroll = element?.closest<HTMLElement>(".cm-table-scroll");
-  if (!element || !scroll || !drawnTables.has(scroll)) return null;
-  const tr = element.parentElement as HTMLTableRowElement;
-  return {
-    from: view.posAtDOM(scroll),
-    row: tr.parentElement?.tagName === "THEAD" ? -1 : tr.sectionRowIndex,
-    column: element.cellIndex,
-  };
+  const table = scroll ? drawnTables.get(scroll) : undefined;
+  if (!element || !scroll || table === undefined) return null;
+  held = table;
+  return { from: view.posAtDOM(scroll), ...table.spanAt(element) };
+}
+
+/**
+ * Selects cells of the drawn table at `span.from` after the menu changed
+ * it, if cells of it were selected, so the selection goes with them.
+ */
+export function selectDrawnSpan(
+  view: EditorView,
+  span: TableSpan | null,
+  from: number,
+): void {
+  const table = drawnTableAt(view, from);
+  if (table === null || !table.hasRange()) return;
+  table.selectSpan(span);
+}
+
+/**
+ * What should get the focus back as the menu of the right button shuts:
+ * the drawn table it was open on if its cells are still selected, so the
+ * keys act on them.
+ */
+export function heldTableFocus(): HTMLElement | null {
+  return held?.hasRange() ? held.focusTarget : null;
+}
+
+/** The menu of the right button shut, and gave the focus back. */
+export function releaseDrawnTable(): void {
+  held = null;
 }
 
 /** A cell: its row, -1 for the header, and its column. */
@@ -534,7 +567,7 @@ class DrawnTable {
     this.table.addEventListener("mousedown", (event) => this.click(event));
     this.table.addEventListener("keydown", (event) => this.rangeKey(event));
     this.table.addEventListener("focusout", (event) => {
-      if (this.range === null) return;
+      if (this.range === null || held === this) return;
       if (this.table.contains(event.relatedTarget as Node | null)) return;
       this.select(null);
     });
@@ -557,6 +590,51 @@ class DrawnTable {
   setSelected(selected: boolean): void {
     this.whole = selected;
     this.dom.classList.toggle("cm-table-selected", selected);
+    this.drawSelection();
+  }
+
+  /** What takes the keys while cells are selected. */
+  get focusTarget(): HTMLElement {
+    return this.table;
+  }
+
+  hasRange(): boolean {
+    return this.range !== null;
+  }
+
+  /**
+   * The cells the menu of the right button acts on, opened on `element`:
+   * the selected ones if it is one of them, else it alone, and the
+   * selection is let go.
+   */
+  spanAt(element: HTMLTableCellElement): SpanBounds {
+    const { row, column } = this.placeOf(element);
+    const bounds = this.bounds();
+    if (
+      bounds !== null &&
+      bounds.top <= row &&
+      row <= bounds.bottom &&
+      bounds.left <= column &&
+      column <= bounds.right
+    ) {
+      return bounds;
+    }
+    this.select(null);
+    return { top: row, bottom: row, left: column, right: column };
+  }
+
+  /**
+   * Selects the cells of `span`, or none, where the focus is: the menu
+   * that changed the table still has it, and gives it back.
+   */
+  selectSpan(span: SpanBounds | null): void {
+    this.range =
+      span === null
+        ? null
+        : {
+            anchor: { row: span.top, column: span.left },
+            head: { row: span.bottom, column: span.right },
+          };
     this.drawSelection();
   }
 
