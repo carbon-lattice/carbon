@@ -498,6 +498,8 @@ export const ru: Record<keyof typeof en, Message> = {
   "table.rowDown": "Переместить строку вниз",
   "table.rowDuplicate": "Продублировать строку",
   "table.rowUp": "Переместить строку вверх",
+  "table.wide": "Растянуть таблицу на всю ширину",
+  "table.wideAll": "Растягивать все таблицы",
   "tabs.back": "Назад",
   "tabs.close": "Закрыть «{name}»",
   "tabs.forward": "Вперёд",

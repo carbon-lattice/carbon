@@ -32,6 +32,12 @@ import {
 } from "./table-edit";
 import { pasteIntoListItem } from "./list-paste";
 import { useOpenWebLink, webLinkAt, type WebLink } from "./web-link";
+import {
+  setWideTable,
+  tableKey,
+  useWideTables,
+  wideTablesPreference,
+} from "./wide-tables";
 import type { MenuIcon } from "../ui/menu-icons";
 
 interface EditorContextMenuProps {
@@ -39,6 +45,8 @@ interface EditorContextMenuProps {
   view: () => EditorView | null;
   /** Read only: nothing can be cut or pasted. */
   readOnly: boolean;
+  /** The path of the note, to remember which of its tables are wide. */
+  notePath?: string;
   /** The editor, which the right button opens the menu over. */
   children: ReactNode;
 }
@@ -129,7 +137,8 @@ function Check() {
  * On a web link or an email address it opens it in the browser or the
  * mail app, or copies it (`webLinkAt`). On a cell of a table, drawn or
  * shown as Markdown, the submenus of its row and its column add, move,
- * duplicate and delete them (`tableChange`). At the end, the look of notes:
+ * duplicate and delete them (`tableChange`), and it or all tables are
+ * stretched to the width of the note (`wideTables`). At the end, the look of notes:
  * the width of their content, the inline title, line numbers and the
  * borders of the note. It
  * takes the place of the menu of the WebView, which the app shuts
@@ -138,6 +147,7 @@ function Check() {
 export function EditorContextMenu({
   view,
   readOnly,
+  notePath,
   children,
 }: EditorContextMenuProps) {
   const t = useT();
@@ -152,7 +162,10 @@ export function EditorContextMenu({
   const [table, setTable] = useState<{
     cell: TableCellRef;
     actions: Record<TableAction, boolean>;
+    /** What tells the table from the others of the note (`tableKey`). */
+    key: string;
   } | null>(null);
+  const wide = useWideTables(notePath);
   const openWebLink = useOpenWebLink();
   const width = noteWidthPreference.use();
   const inlineTitle = inlineTitlePreference.use();
@@ -197,15 +210,18 @@ export function EditorContextMenu({
     const { main } = editor.state.selection;
     setCode(at === null ? null : codeAt(editor.state, at, main));
     setWebLink(at === null ? null : webLinkAt(editor.state, at));
-    const cell = readOnly
-      ? null
-      : (drawnCellAt(editor, target) ??
-        (pos === null ? null : tableCellAtPos(editor.state, pos)));
+    const cell =
+      drawnCellAt(editor, target) ??
+      (pos === null ? null : tableCellAtPos(editor.state, pos));
     const size = cell === null ? null : tableSize(editor.state, cell.from);
     setTable(
       cell === null || size === null
         ? null
-        : { cell, actions: tableActions(cell, size) },
+        : {
+            cell,
+            actions: tableActions(cell, size),
+            key: tableKey(editor.state.doc.lineAt(cell.from).text),
+          },
     );
     setSteps({
       undo: undoDepth(editor.state) > 0,
@@ -367,53 +383,90 @@ export function EditorContextMenu({
             )}
             {table !== null && (
               <>
-                {(["row", "column"] as const).map((part) => (
-                  <ContextMenu.SubmenuRoot key={part}>
-                    <ContextMenu.SubmenuTrigger
-                      className={`${item} data-popup-open:bg-raise`}
-                    >
-                      <MenuItemBody
-                        icon={part === "row" ? "tableRow" : "tableColumn"}
+                {!readOnly &&
+                  (["row", "column"] as const).map((part) => (
+                    <ContextMenu.SubmenuRoot key={part}>
+                      <ContextMenu.SubmenuTrigger
+                        className={`${item} data-popup-open:bg-raise`}
                       >
-                        {t(`table.${part}`)}
-                      </MenuItemBody>
-                      <SubmenuArrow />
-                    </ContextMenu.SubmenuTrigger>
-                    <ContextMenu.Portal>
-                      <ContextMenu.Positioner
-                        sideOffset={-4}
-                        collisionPadding={8}
-                        className="z-50 outline-none"
-                      >
-                        <ContextMenu.Popup className={popup}>
-                          {TABLE_ITEMS[part].map((group, index) => (
-                            <ContextMenu.Group key={index}>
-                              {index > 0 && (
-                                <ContextMenu.Separator className={separator} />
-                              )}
-                              {group.map(([action, icon]) => (
-                                <ContextMenu.Item
-                                  key={action}
-                                  className={
-                                    icon === "delete"
-                                      ? `${item} text-danger`
-                                      : item
-                                  }
-                                  disabled={!table.actions[action]}
-                                  onClick={() => editTable(action)}
-                                >
-                                  <MenuItemBody icon={icon}>
-                                    {t(`table.${action}` as MessageKey)}
-                                  </MenuItemBody>
-                                </ContextMenu.Item>
-                              ))}
-                            </ContextMenu.Group>
-                          ))}
-                        </ContextMenu.Popup>
-                      </ContextMenu.Positioner>
-                    </ContextMenu.Portal>
-                  </ContextMenu.SubmenuRoot>
-                ))}
+                        <MenuItemBody
+                          icon={part === "row" ? "tableRow" : "tableColumn"}
+                        >
+                          {t(`table.${part}`)}
+                        </MenuItemBody>
+                        <SubmenuArrow />
+                      </ContextMenu.SubmenuTrigger>
+                      <ContextMenu.Portal>
+                        <ContextMenu.Positioner
+                          sideOffset={-4}
+                          collisionPadding={8}
+                          className="z-50 outline-none"
+                        >
+                          <ContextMenu.Popup className={popup}>
+                            {TABLE_ITEMS[part].map((group, index) => (
+                              <ContextMenu.Group key={index}>
+                                {index > 0 && (
+                                  <ContextMenu.Separator
+                                    className={separator}
+                                  />
+                                )}
+                                {group.map(([action, icon]) => (
+                                  <ContextMenu.Item
+                                    key={action}
+                                    className={
+                                      icon === "delete"
+                                        ? `${item} text-danger`
+                                        : item
+                                    }
+                                    disabled={!table.actions[action]}
+                                    onClick={() => editTable(action)}
+                                  >
+                                    <MenuItemBody icon={icon}>
+                                      {t(`table.${action}` as MessageKey)}
+                                    </MenuItemBody>
+                                  </ContextMenu.Item>
+                                ))}
+                              </ContextMenu.Group>
+                            ))}
+                          </ContextMenu.Popup>
+                        </ContextMenu.Positioner>
+                      </ContextMenu.Portal>
+                    </ContextMenu.SubmenuRoot>
+                  ))}
+                {notePath !== undefined && (
+                  <ContextMenu.CheckboxItem
+                    className={item}
+                    // All of them stretched: this one is too.
+                    disabled={wide.all}
+                    checked={wide.all || wide.keys.includes(table.key)}
+                    onCheckedChange={(checked) =>
+                      setWideTable(notePath, table.key, checked)
+                    }
+                  >
+                    <MenuItemBody icon="tableWide">
+                      {t("table.wide")}
+                    </MenuItemBody>
+                    <span className="flex size-4 shrink-0 items-center justify-center">
+                      <ContextMenu.CheckboxItemIndicator>
+                        <Check />
+                      </ContextMenu.CheckboxItemIndicator>
+                    </span>
+                  </ContextMenu.CheckboxItem>
+                )}
+                <ContextMenu.CheckboxItem
+                  className={item}
+                  checked={wide.all}
+                  onCheckedChange={wideTablesPreference.set}
+                >
+                  <MenuItemBody icon="tablesWide">
+                    {t("table.wideAll")}
+                  </MenuItemBody>
+                  <span className="flex size-4 shrink-0 items-center justify-center">
+                    <ContextMenu.CheckboxItemIndicator>
+                      <Check />
+                    </ContextMenu.CheckboxItemIndicator>
+                  </span>
+                </ContextMenu.CheckboxItem>
                 <ContextMenu.Separator className={separator} />
               </>
             )}

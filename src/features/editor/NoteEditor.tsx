@@ -278,6 +278,7 @@ export function NoteEditor({
             text={note.text}
             revision={note.revision}
             label={path}
+            notePath={path}
             onChange={actions.edited}
             onSave={actions.saveNow}
             images={images.host}

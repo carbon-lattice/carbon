@@ -147,6 +147,22 @@ export const menuIcons = {
       <path d="M9.5 8H14M11.75 5.75v4.5" />
     </>
   ),
+  // A table between two bars: stretched to them.
+  tableWide: (
+    <>
+      <path d="M1.5 3v10M14.5 3v10" />
+      <rect x="4" y="4" width="8" height="8" rx="1" />
+      <path d="M4 8h8M8 4v8" />
+    </>
+  ),
+  // Two tables between two bars: all of them stretched.
+  tablesWide: (
+    <>
+      <path d="M1.5 2.5v11M14.5 2.5v11" />
+      <rect x="4" y="3" width="8" height="4" rx="1" />
+      <rect x="4" y="9" width="8" height="4" rx="1" />
+    </>
+  ),
   moveUp: <path d="M8 13.5v-11M4 6.5l4-4 4 4" />,
   moveDown: <path d="M8 2.5v11M4 9.5l4 4 4-4" />,
   moveLeft: <path d="M13.5 8h-11M6.5 4l-4 4 4 4" />,

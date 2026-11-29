@@ -28,6 +28,7 @@ import { livePreview } from "./live-preview";
 import { webLinkStyle } from "./web-link";
 import { fadeBase, fadeStyles } from "./table-fade";
 import type { TableCellRef } from "./table-edit";
+import { tableKey, wideTables } from "./wide-tables";
 
 /**
  * A selected cell, of a whole table or of cells selected together. Over a
@@ -142,6 +143,9 @@ export const tablePreview = [
       overflowWrap: "normal",
       wordBreak: "normal",
     },
+    // Stretched to the width of the note, never narrower than its cells
+    // want: a wider one still scrolls.
+    ".cm-table-wide .cm-table": { minWidth: "100%" },
     ".cm-table th, .cm-table td": {
       padding: "6px 12px",
       borderRight: "1px solid var(--cb-line)",
@@ -312,6 +316,7 @@ function decorate(state: EditorState): DecorationSet {
         : (from < range.anchor && range.anchor < to) ||
           (from < range.head && range.head < to),
     );
+  const wide = state.facet(wideTables);
   // A selection over the whole of a table, which it shows as selected.
   const selected = (from: number, to: number) =>
     state.selection.ranges.some(
@@ -334,6 +339,8 @@ function decorate(state: EditorState): DecorationSet {
         readTable(state, node),
         state.readOnly,
         selected(node.from, node.to),
+        wide.all ||
+          wide.keys.includes(tableKey(state.doc.lineAt(node.from).text)),
       );
       ranges.push(
         Decoration.replace({ widget, block: true }).range(node.from, node.to),
@@ -386,6 +393,8 @@ class TableWidget extends WidgetType {
     private readonly readOnly: boolean,
     /** Whether a selection goes over the whole table. */
     private readonly selected: boolean,
+    /** Whether it takes the whole width of the note (`wideTables`). */
+    private readonly wide: boolean,
   ) {
     super();
   }
@@ -394,13 +403,15 @@ class TableWidget extends WidgetType {
     return (
       other.source === this.source &&
       other.readOnly === this.readOnly &&
-      other.selected === this.selected
+      other.selected === this.selected &&
+      other.wide === this.wide
     );
   }
 
   toDOM(view: EditorView): HTMLElement {
     const table = new DrawnTable(view, this.model);
     drawnTables.set(table.dom, table);
+    table.setWide(this.wide);
     table.setSelected(this.selected);
     return table.dom;
   }
@@ -413,6 +424,7 @@ class TableWidget extends WidgetType {
     const table = drawnTables.get(dom);
     if (table === undefined) return false;
     table.update(this.model);
+    table.setWide(this.wide);
     table.setSelected(this.selected);
     return true;
   }
@@ -546,6 +558,11 @@ class DrawnTable {
     this.whole = selected;
     this.dom.classList.toggle("cm-table-selected", selected);
     this.drawSelection();
+  }
+
+  /** Whether it takes the whole width of the note. */
+  setWide(wide: boolean): void {
+    this.dom.classList.toggle("cm-table-wide", wide);
   }
 
   destroy(): void {

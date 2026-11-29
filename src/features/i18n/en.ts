@@ -473,6 +473,8 @@ export const en = {
   "table.rowDown": "Move row down",
   "table.rowDuplicate": "Duplicate row",
   "table.rowUp": "Move row up",
+  "table.wide": "Stretch table to full width",
+  "table.wideAll": "Stretch all tables",
   "tabs.back": "Back",
   "tabs.close": "Close {name}",
   "tabs.forward": "Forward",

@@ -34,6 +34,7 @@ import { openSearchPanel } from "@codemirror/search";
 import { livePreview } from "./live-preview";
 import { listGuides } from "./list-guides";
 import { lineNumbers } from "./line-numbers";
+import { useWideTables, wideTables, wideTablesOf } from "./wide-tables";
 import { listHangingIndent } from "./list-hanging-indent";
 import { listContinueKeymap } from "./list-continue";
 import { listPaste } from "./list-paste";
@@ -92,6 +93,8 @@ interface MarkdownEditorProps {
   revision: number;
   /** What is being edited, for screen readers. */
   label: string;
+  /** The path of the note, to remember which of its tables are wide. */
+  notePath?: string;
   /** Called with the whole text after every edit the user makes. */
   onChange?: (text: string) => void;
   /** Called when the user asks to save: Ctrl+S, or Cmd+S on a Mac. */
@@ -157,6 +160,7 @@ export function MarkdownEditor({
   text,
   revision,
   label,
+  notePath,
   onChange,
   onSave,
   images,
@@ -186,11 +190,15 @@ export function MarkdownEditor({
   /** Holds the line numbers, while the settings show them. */
   const numbers = useRef(new Compartment());
   const showNumbers = lineNumbersPreference.use();
+  /** Holds which tables take the whole width of the note. */
+  const wide = useRef(new Compartment());
+  const wideOnes = useWideTables(notePath);
   /** How web links and email addresses open, from the app. */
   const openWebLink = useOpenWebLink();
   // The latest values, so new ones do not rebuild the editor.
   const latest = useRef({
     text,
+    notePath,
     onChange,
     onSave,
     images,
@@ -205,6 +213,7 @@ export function MarkdownEditor({
   useEffect(() => {
     latest.current = {
       text,
+      notePath,
       onChange,
       onSave,
       images,
@@ -218,6 +227,7 @@ export function MarkdownEditor({
     };
   }, [
     text,
+    notePath,
     onChange,
     onSave,
     images,
@@ -286,6 +296,7 @@ export function MarkdownEditor({
           options.current.of(editorOptions(indentPreference.get())),
           guides.current.of(listGuidesPreference.get() ? listGuides : []),
           numbers.current.of(lineNumbersPreference.get() ? lineNumbers : []),
+          wide.current.of(wideTables.of(wideTablesOf(latest.current.notePath))),
           listHangingIndent,
           imageInput,
           imageHost.of({
@@ -484,6 +495,12 @@ export function MarkdownEditor({
   }, [showNumbers]);
 
   useEffect(() => {
+    editor.current?.dispatch({
+      effects: wide.current.reconfigure(wideTables.of(wideOnes)),
+    });
+  }, [wideOnes]);
+
+  useEffect(() => {
     const view = editor.current;
     if (view === null) return;
     view.dispatch({
@@ -550,7 +567,11 @@ export function MarkdownEditor({
 
   // Fills the space below the note name, and grows with a longer text.
   return (
-    <EditorContextMenu view={() => editor.current} readOnly={readOnly}>
+    <EditorContextMenu
+      view={() => editor.current}
+      readOnly={readOnly}
+      notePath={notePath}
+    >
       <div ref={host} className="flex flex-1 flex-col" />
     </EditorContextMenu>
   );
