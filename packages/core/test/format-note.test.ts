@@ -42,7 +42,7 @@ describe("formatNote", () => {
 
   test("leaves headings in code blocks, lists and quotes", () => {
     const tidy =
-      "```\ntext\n# not a heading\n```\n- item\n  # in a list\n> # in a quote\n";
+      "```\ntext\n# not a heading\n```\n\n- item\n  # in a list\n\n> # in a quote\n";
     expect(format(tidy)).toBe(tidy);
   });
 
@@ -51,6 +51,59 @@ describe("formatNote", () => {
       "---\ntitle: A\n---\n# Heading\n\nText\n",
     );
     expect(format("---\ntitle: A\n---\n\n\n")).toBe("---\ntitle: A\n---\n");
+  });
+
+  test("puts one blank line around a table", () => {
+    // A line of text right below a table is a row of it (GFM): only a
+    // block that ends the table, as a quote, can stand there.
+    expect(format("Text\n| A   |\n| --- |\n| 1   |\n> Quote\n")).toBe(
+      "Text\n\n| A   |\n| --- |\n| 1   |\n\n> Quote\n",
+    );
+    expect(format("| A   |\n| --- |\n\n\n\nMore\n")).toBe(
+      "| A   |\n| --- |\n\nMore\n",
+    );
+  });
+
+  test("puts one blank line around a quote and a callout", () => {
+    expect(format("Text\n\n> Quote\n\n\nMore\n")).toBe(
+      "Text\n\n> Quote\n\nMore\n",
+    );
+    expect(format("# Title\n> [!tip] Tip\n> Text\n\n\n\nMore\n")).toBe(
+      "# Title\n\n> [!tip] Tip\n> Text\n\nMore\n",
+    );
+  });
+
+  test("puts one blank line around a code block, its lines left", () => {
+    expect(format("Text\n```js\na\n\n\nb\n```\nMore\n")).toBe(
+      "Text\n\n```js\na\n\n\nb\n```\n\nMore\n",
+    );
+    expect(format("Text\n~~~\ncode\n~~~\n\n\n- item\n")).toBe(
+      "Text\n\n~~~\ncode\n~~~\n\n- item\n",
+    );
+  });
+
+  test("puts one blank line around an image alone on its line", () => {
+    expect(format("Text\n![Cat](cat.png)\nMore\n")).toBe(
+      "Text\n\n![Cat](cat.png)\n\nMore\n",
+    );
+    expect(format("![Cat](cat.png)\n\n\nMore\n")).toBe(
+      "![Cat](cat.png)\n\nMore\n",
+    );
+  });
+
+  test("leaves the lines beside an image the text goes round", () => {
+    expect(format("Text\n![Cat|right|300](cat.png)\nBeside it\n")).toBe(
+      "Text\n\n![Cat|right|300](cat.png)\nBeside it\n",
+    );
+    expect(format("Text\n\n![Cat|left](cat.png)\nBeside it\n")).toEqual(
+      "Text\n\n![Cat|left](cat.png)\nBeside it\n",
+    );
+  });
+
+  test("leaves an image in the middle of text, a list or a quote", () => {
+    const tidy =
+      "Text with ![an icon](icon.png) in it\n- ![Cat](cat.png)\n\n> ![Cat](cat.png)\n";
+    expect(format(tidy)).toBe(tidy);
   });
 
   test("keeps the line breaks of the note", () => {

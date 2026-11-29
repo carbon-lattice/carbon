@@ -3,8 +3,8 @@ import type { EditorView } from "@codemirror/view";
 
 /**
  * Tidies up the layout of the note in `view` (`formatNote`): no blank
- * lines at its start, one around each heading, one line break at its
- * end. One step to undo; the cursor stays where it was in the text.
+ * lines at its start, one around each heading, table, quote, callout,
+ * code block and image alone on its line, one line break at its end. One step to undo; the cursor stays where it was in the text.
  * False when the note is tidy already or cannot be edited.
  */
 export function formatNoteText(view: EditorView): boolean {

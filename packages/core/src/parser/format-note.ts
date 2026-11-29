@@ -3,6 +3,19 @@ import type { TextChange } from "./frontmatter-edit";
 import { formatTable } from "./format-table";
 import { markdownParser } from "./parse-note";
 
+/**
+ * An image the text goes round: `left` or `right` after its alt text, as
+ * the editor reads it (`ImageLayout` in the app).
+ */
+const FLOATED_IMAGE = /^!\[[^\]]*\|\s*(left|right)\s*(\|[^\]]*)?\]/i;
+
+/**
+ * The blocks with one blank line above and below: headings, tables,
+ * quotes, callouts among them, and code blocks, fenced or indented.
+ */
+const SPACED_BLOCK =
+  /^((ATX|Setext)Heading\d|Table|Blockquote|FencedCode|CodeBlock)$/;
+
 /** A line of only spaces and tabs, or of nothing. */
 const BLANK = /^[ \t]*$/;
 
@@ -11,14 +24,17 @@ const BLANK = /^[ \t]*$/;
  * none if it is tidy already:
  *
  * - No blank lines at its start, nor right below the frontmatter.
- * - One blank line above and below every heading, none above one at the
- *   start; more blank lines there become one.
+ * - One blank line above and below every heading, table, quote (a
+ *   callout too) and code block, none above one at the start; more blank lines there become one. The same
+ *   around an image alone on its line, but for one the text goes round
+ *   (`![Cat|right](cat.png)`): the lines right below it are the ones
+ *   beside it, so only the line above it is blank.
  * - It ends in one line break: blank lines at the end go, and a note
  *   without a line break at its end gets one. An empty note stays empty.
  * - Every table is laid out as Prettier lays it out (`formatTable`): its
  *   pipes in line, each column as wide as its widest cell.
  *
- * Only the headings and tables of the note itself count, not those in a
+ * Only the blocks and images of the note itself count, not those in a
  * list or a quote: a blank line there would change the list or need the
  * quote mark, and the rows of a table there start with its marks. Code blocks are never touched, as the grammar of the editor
  * finds them (ADR-012). Changes go by whole lines, so a cursor or a
@@ -37,9 +53,10 @@ export function formatNote(text: string): TextChange[] {
     return body === "" ? [] : [{ from: start, to: text.length, insert: "" }];
   }
 
-  // The headings and tables of the note itself, by the lines they take.
-  const headingStarts = new Set<number>();
-  const headingEnds = new Set<number>();
+  // The lines that start and end a block with a blank line around it, of
+  // the note itself (`SPACED_BLOCK`), and of an image alone on its line.
+  const blockStarts = new Set<number>();
+  const blockEnds = new Set<number>();
   const tables: { first: number; last: number }[] = [];
   // Parsed with "\n" for "\r\n": a "\r" at its end keeps a line from
   // being the delimiter row of a table. Found by line, which the two
@@ -54,10 +71,21 @@ export function formatNote(text: string): TextChange[] {
   ) {
     const first = lineAt(plainLines, node.from);
     const last = lineAt(plainLines, Math.max(node.from, node.to - 1));
+    if (node.name === "Paragraph") {
+      // An image alone on a line of a paragraph.
+      for (const image of node.getChildren("Image")) {
+        const line = lineAt(plainLines, image.from);
+        const written = plain.slice(image.from, image.to);
+        if (plainLines[line].text.trim() !== written) continue;
+        blockStarts.add(line);
+        if (!FLOATED_IMAGE.test(written)) blockEnds.add(line);
+      }
+      continue;
+    }
     if (node.name === "Table") tables.push({ first, last });
-    if (!/^(ATX|Setext)Heading\d$/.test(node.name)) continue;
-    headingStarts.add(first);
-    headingEnds.add(last);
+    if (!SPACED_BLOCK.test(node.name)) continue;
+    blockStarts.add(first);
+    blockEnds.add(last);
   }
 
   const changes: TextChange[] = [];
@@ -85,12 +113,13 @@ export function formatNote(text: string): TextChange[] {
     changes.push({ from: start, to: start + lines[first].from, insert: "" });
   }
   // Between the first and the last line with text: each run of blank
-  // lines, or the place where one is missing, next to a heading.
+  // lines, or the place where one is missing, next to a block of
+  // `SPACED_BLOCK` or an image.
   for (let i = first; i < last; i++) {
     let next = i + 1;
     while (BLANK.test(lines[next].text)) next++;
     const blanks = next - i - 1;
-    const wanted = headingEnds.has(i) || headingStarts.has(next) ? 1 : blanks;
+    const wanted = blockEnds.has(i) || blockStarts.has(next) ? 1 : blanks;
     if (wanted === blanks) {
       i = next - 1;
       continue;
