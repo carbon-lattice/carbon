@@ -204,6 +204,34 @@ export const insertLink: FormatCommand = (state) => {
   };
 };
 
+/**
+ * A link to a note: the selected text in "[[text]]" with the cursor after
+ * it, or "[[|]]" with the cursor where the name of the note goes, for the
+ * suggestions of the notes (`linkCompletion`) to fill in.
+ */
+export const insertWikiLink: FormatCommand = (state) => {
+  if (state.readOnly) return null;
+  return {
+    ...state.changeByRange((range) => {
+      if (range.empty) {
+        return {
+          changes: { from: range.from, insert: "[[]]" },
+          range: EditorSelection.cursor(range.from + 2),
+        };
+      }
+      return {
+        changes: [
+          { from: range.from, insert: "[[" },
+          { from: range.to, insert: "]]" },
+        ],
+        range: EditorSelection.cursor(range.to + 4),
+      };
+    }),
+    scrollIntoView: true,
+    userEvent: "input.format",
+  };
+};
+
 /** The lines the selection is on, each once. */
 function selectedLines(state: EditorState): Line[] {
   const lines: Line[] = [];

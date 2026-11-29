@@ -58,6 +58,8 @@ export const en = {
   "conflict.later": "Decide later",
   "conflict.useDisk": "Use the version on disk",
   "editor.addProperty": "Add property",
+  "editor.addExternalLink": "Add external link",
+  "editor.addLink": "Add link",
   "editor.copy": "Copy",
   "editor.copyAllCode": "Copy all code",
   "editor.copyCode": "Copy code",

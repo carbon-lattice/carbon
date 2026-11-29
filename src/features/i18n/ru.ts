@@ -49,6 +49,8 @@ export const ru: Record<keyof typeof en, Message> = {
   "conflict.later": "Решить позже",
   "conflict.useDisk": "Взять версию с диска",
   "editor.addProperty": "Добавить свойство",
+  "editor.addExternalLink": "Добавить внешнюю ссылку",
+  "editor.addLink": "Добавить ссылку",
   "editor.copy": "Копировать",
   "editor.copyAllCode": "Копировать весь код",
   "editor.copyCode": "Копировать код",

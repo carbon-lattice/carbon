@@ -20,6 +20,8 @@ import { codeAt, type CodeAt } from "./code-at";
 import { scrollParentOf } from "./glide";
 import { holdSelection } from "./held-selection";
 import { openEmojiPicker } from "../emoji/open-emoji-picker";
+import { startCompletion } from "@codemirror/autocomplete";
+import { insertLink, insertWikiLink } from "./formatting";
 import { useShortcutLabel } from "../shortcuts/shortcuts";
 import {
   drawnSpanAt,
@@ -196,6 +198,8 @@ export function EditorContextMenu({
   const focused = useRef(false);
   /** Set by "Insert emoji": the picker opens once the menu is shut. */
   const pendingEmoji = useRef(false);
+  /** A link to put in once the text has the focus back. */
+  const pendingLink = useRef<"note" | "web" | null>(null);
   const emojiShortcut = useShortcutLabel("emoji.open");
   const closeTabShortcut = useShortcutLabel("workspace.closeTab");
 
@@ -365,6 +369,8 @@ export function EditorContextMenu({
         }
         const emoji = pendingEmoji.current;
         pendingEmoji.current = false;
+        const link = pendingLink.current;
+        pendingLink.current = null;
         setTimeout(() => {
           // After base-ui gave the focus back, to a table maybe.
           releaseDrawnTable();
@@ -372,6 +378,7 @@ export function EditorContextMenu({
           // With the focus back in the text: the picker takes it from
           // there, and gives it back there.
           if (emoji) openEmojiPicker(editor);
+          if (link !== null) addLink(editor, link);
         }, 0);
       }}
     >
@@ -671,6 +678,27 @@ export function EditorContextMenu({
               </MenuItemBody>
             </ContextMenu.Item>
             <ContextMenu.Separator className={separator} />
+            <ContextMenu.Item
+              className={item}
+              disabled={readOnly}
+              onClick={() => {
+                pendingLink.current = "note";
+              }}
+            >
+              <MenuItemBody icon="wikiLink">{t("editor.addLink")}</MenuItemBody>
+            </ContextMenu.Item>
+            <ContextMenu.Item
+              className={item}
+              disabled={readOnly}
+              onClick={() => {
+                pendingLink.current = "web";
+              }}
+            >
+              <MenuItemBody icon="link">
+                {t("editor.addExternalLink")}
+              </MenuItemBody>
+            </ContextMenu.Item>
+            <ContextMenu.Separator className={separator} />
             <ContextMenu.Item className={item} onClick={selectAll}>
               <MenuItemBody icon="selectAll" keys={keys("Mod+A")}>
                 {t("editor.selectAll")}
@@ -778,4 +806,18 @@ export function EditorContextMenu({
       </ContextMenu.Portal>
     </ContextMenu.Root>
   );
+}
+
+/**
+ * Puts a link in at the selection, as "Add link" and "Add external link"
+ * of the menu, in Obsidian's way: to a note, "[[text]]", the suggestions
+ * of the notes opened when there is a name to type; or to the web,
+ * "[text](|)".
+ */
+function addLink(editor: EditorView, kind: "note" | "web"): void {
+  const spec = (kind === "note" ? insertWikiLink : insertLink)(editor.state);
+  if (spec === null) return;
+  const empty = editor.state.selection.main.empty;
+  editor.dispatch(spec);
+  if (kind === "note" && empty) startCompletion(editor);
 }

@@ -5,6 +5,7 @@ import {
   clearFormatting,
   headingLevel,
   insertLink,
+  insertWikiLink,
   setHeading,
   toggleBold,
   toggleBulletList,
@@ -101,6 +102,13 @@ describe("insertLink", () => {
   test("puts the cursor where the address goes, or the text", () => {
     expect(run(insertLink, "see [docs] now")).toBe("see [docs](|) now");
     expect(run(insertLink, "a |")).toBe("a [|]()");
+  });
+});
+
+describe("insertWikiLink", () => {
+  test("puts the selection in brackets, or the cursor between them", () => {
+    expect(run(insertWikiLink, "see [docs] now")).toBe("see [[docs]]| now");
+    expect(run(insertWikiLink, "a |")).toBe("a [[|]]");
   });
 });
 

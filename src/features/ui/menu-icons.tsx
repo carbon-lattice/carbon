@@ -47,6 +47,10 @@ export const menuIcons = {
   openLink: (
     <path d="M9 2h5v5M14 2 7.5 8.5M12 9.5V13a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3.5" />
   ),
+  // Two brackets either side: a link to a note.
+  wikiLink: (
+    <path d="M4.5 3H2.5v10h2M6.5 5H5v6h1.5M11.5 3h2v10h-2M9.5 5H11v6H9.5" />
+  ),
   // Two links of a chain.
   link: (
     <path d="M6.75 9.25a2.75 2.75 0 0 0 3.9 0l2.1-2.1a2.75 2.75 0 0 0-3.9-3.9l-.6.6M9.25 6.75a2.75 2.75 0 0 0-3.9 0l-2.1 2.1a2.75 2.75 0 0 0 3.9 3.9l.6-.6" />
