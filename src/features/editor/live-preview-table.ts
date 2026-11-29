@@ -27,7 +27,12 @@ import { codeLanguage } from "./code-languages";
 import { livePreview } from "./live-preview";
 import { webLinkStyle } from "./web-link";
 import { fadeBase, fadeStyles } from "./table-fade";
-import type { SpanBounds, TableSpan } from "./table-edit";
+import {
+  tableActions,
+  tableChange,
+  type SpanBounds,
+  type TableSpan,
+} from "./table-edit";
 import { tableKey, wideTables } from "./wide-tables";
 
 /**
@@ -523,7 +528,8 @@ interface Place {
  *
  * Cells are selected together by dragging from one to another, or by a
  * Shift+click from the cell being edited (`select`): Shift and the arrows
- * grow or shrink the selection, Delete and Backspace empty its cells,
+ * grow or shrink the selection, Delete and Backspace delete the columns
+ * or the rows selected whole and empty other cells (`deleteSelected`),
  * Ctrl+C and Ctrl+X copy them as rows of text split by tabs, as a
  * spreadsheet takes them; Escape, Enter or a click edit a cell again.
  */
@@ -1097,7 +1103,7 @@ class DrawnTable {
       !mod &&
       !event.altKey
     ) {
-      this.clearSelected();
+      this.deleteSelected();
     } else if (
       mod &&
       !event.altKey &&
@@ -1121,6 +1127,38 @@ class DrawnTable {
     } else return;
     event.preventDefault();
     event.stopPropagation();
+  }
+
+  /**
+   * Deletes the columns selected from the header to the last row, or the
+   * rows selected from the first column to the last; other cells it
+   * empties (`clearSelected`). The header
+   * and the last column stay, as in the menu (`tableActions`).
+   */
+  private deleteSelected(): void {
+    const bounds = this.bounds();
+    if (bounds === null || this.view.state.readOnly) return;
+    const size = { rows: this.model.rows.length, columns: this.columns };
+    const actions = tableActions(bounds, size);
+    const columns =
+      bounds.top === -1 && bounds.bottom === size.rows - 1
+        ? actions.columnDelete
+        : false;
+    const rows =
+      bounds.left === 0 && bounds.right === size.columns - 1
+        ? actions.rowDelete
+        : false;
+    const action = columns ? "columnDelete" : rows ? "rowDelete" : null;
+    const changes =
+      action === null
+        ? null
+        : tableChange(this.view.state, { from: this.start, ...bounds }, action);
+    if (changes === null) {
+      this.clearSelected();
+      return;
+    }
+    this.select(null);
+    this.view.dispatch({ changes, userEvent: "delete" });
   }
 
   /** Empties the selected cells, in one change. */
