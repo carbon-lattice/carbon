@@ -150,11 +150,14 @@ const GROUPS: FormatButton[][] = [
   ],
 ];
 
-/** The buttons and their icons at each size of the bar. */
-const SIZES: Record<FormatBarSize, { button: string; icon: string }> = {
-  small: { button: "size-7", icon: "size-4" },
-  medium: { button: "size-8", icon: "size-5" },
-  large: { button: "size-10", icon: "size-6" },
+/** The buttons, their icons and the lines between groups at each size. */
+const SIZES: Record<
+  FormatBarSize,
+  { button: string; icon: string; separator: string }
+> = {
+  small: { button: "size-8", icon: "size-5", separator: "h-5" },
+  medium: { button: "size-10", icon: "size-6", separator: "h-6" },
+  large: { button: "size-12", icon: "size-7", separator: "h-7" },
 };
 
 const SIZE_LABELS: Record<FormatBarSize, MessageKey> = {
@@ -250,7 +253,7 @@ export function FormatBar({ view }: { view: () => EditorView | null }) {
             {index > 0 && (
               <span
                 aria-hidden="true"
-                className="mx-1 h-5 w-px shrink-0 bg-line"
+                className={`mx-1 w-px shrink-0 bg-line ${size.separator}`}
               />
             )}
             {group.map((button) =>
