@@ -45,8 +45,8 @@ interface AppDialogProps {
 /**
  * A dialog over the window. The top row stays out of it: its backdrop
  * starts below, so the window buttons and those of the panels can still
- * be pressed, and a press on one does not close the dialog. It keeps the
- * focus inside and closes on Escape.
+ * be pressed and the window dragged by it, and a press there does not
+ * close the dialog. It keeps the focus inside and closes on Escape.
  * Inside it, `Dialog.Title` and `Dialog.Close` of base-ui work.
  */
 export function AppDialog({
@@ -82,6 +82,11 @@ export function AppDialog({
   return (
     <Dialog.Root
       open={open}
+      // Not `true`: base-ui would then lay a layer of its own over the
+      // whole window, the top row too, and a press there could not drag
+      // the window. The backdrop keeps the rest of the window from presses,
+      // and only a press on it closes the dialog.
+      modal="trap-focus"
       disablePointerDismissal={!closeOnOutsidePress}
       onOpenChange={(next, details) => {
         if (next) return;
