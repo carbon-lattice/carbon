@@ -1,5 +1,6 @@
 import { CarbonLogo } from "../brand/CarbonLogo";
 import { useT } from "../i18n/i18n";
+import { SANDBOX } from "../sandbox/sandbox-icon";
 import { useStartScreen } from "./use-start-screen";
 
 const primary =
@@ -82,6 +83,10 @@ export function StartScreen() {
         </div>
       )}
 
+      {!start.creating && (
+        <SandboxCard disabled={start.busy} onOpen={start.openSandbox} />
+      )}
+
       {start.error?.missing === true && start.error.root !== null ? (
         <MissingVault
           root={start.error.root}
@@ -155,6 +160,51 @@ export function StartScreen() {
         </section>
       )}
     </div>
+  );
+}
+
+/**
+ * A blue card that opens the sandbox: a flask in a round tile, and a few
+ * words on what it is. The whole card is the button.
+ */
+function SandboxCard({
+  disabled,
+  onOpen,
+}: {
+  disabled: boolean;
+  onOpen: () => void;
+}) {
+  const t = useT();
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onOpen}
+      className="group flex items-center gap-3 rounded-lg border border-[color-mix(in_srgb,var(--cb-callout-blue)_35%,transparent)] bg-[color-mix(in_srgb,var(--cb-callout-blue)_10%,transparent)] px-3 py-2.5 text-left transition-colors duration-100 outline-none hover:bg-[color-mix(in_srgb,var(--cb-callout-blue)_16%,transparent)] focus-visible:ring-1 focus-visible:ring-(--cb-callout-blue) disabled:opacity-60 motion-reduce:transition-none"
+    >
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--cb-callout-blue)_18%,transparent)] text-(--cb-callout-blue)">
+        <svg
+          viewBox="0 0 16 16"
+          aria-hidden="true"
+          className="size-5"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.25"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d={SANDBOX} />
+        </svg>
+      </span>
+      <span className="flex min-w-0 flex-col">
+        <span className="font-semibold text-(--cb-callout-blue)">
+          {t("start.sandbox")}
+        </span>
+        <span className="text-small text-pretty text-muted">
+          {t("start.sandboxHint")}
+        </span>
+      </span>
+    </button>
   );
 }
 

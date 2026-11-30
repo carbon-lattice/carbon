@@ -443,6 +443,9 @@ export const ru: Record<keyof typeof en, Message> = {
   "start.newVaultName": "Название нового хранилища",
   "start.openVault": "Открыть хранилище",
   "start.recentVaults": "Недавние хранилища",
+  "start.sandbox": "Загляните в песочницу!",
+  "start.sandboxHint":
+    "Примеры заметок, чтобы освоиться. Ничего не сохраняется.",
   "startup.command": "Показать, как запускалось хранилище",
   "startup.copied": "Скопировано",
   "startup.copy": "Копировать",

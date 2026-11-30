@@ -436,6 +436,8 @@ export const en = {
   "start.newVaultName": "Name of the new vault",
   "start.openVault": "Open vault",
   "start.recentVaults": "Recent vaults",
+  "start.sandbox": "Try the sandbox!",
+  "start.sandboxHint": "Sample notes to play with. Nothing is kept.",
   "startup.command": "Show how the vault started",
   "startup.copied": "Copied",
   "startup.copy": "Copy",
