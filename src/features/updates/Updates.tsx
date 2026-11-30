@@ -161,7 +161,7 @@ export function Updates({
       }}
       closeOnOutsidePress={!busy}
       aria-labelledby="update-title"
-      className="fixed inset-0 m-auto h-fit w-full max-w-[min(480px,calc(100vw-32px))] rounded-lg border border-line bg-bg p-5 shadow-dialog"
+      className="dialog-center h-fit max-h-(--cb-dialog-max-h) w-full max-w-[min(480px,var(--cb-dialog-max-w))] overflow-auto rounded-lg border border-line bg-bg p-5 shadow-dialog"
     >
       {installStep !== null ? (
         <InstallView

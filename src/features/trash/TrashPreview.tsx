@@ -38,7 +38,7 @@ export function TrashPreview({
     <AppDialog
       aria-label={name}
       onClose={onClose}
-      className="fixed inset-0 m-auto flex h-[min(80vh,860px)] w-full max-w-[min(860px,calc(100vw-32px))] flex-col overflow-hidden rounded-lg border border-line bg-bg shadow-dialog"
+      className="dialog-center flex h-[min(80vh,860px,var(--cb-dialog-max-h))] w-full max-w-[min(860px,var(--cb-dialog-max-w))] flex-col overflow-hidden rounded-lg border border-line bg-bg shadow-dialog"
     >
       <header className="flex h-11 shrink-0 items-center gap-2 border-b border-line pr-1.5 pl-4">
         <div className="min-w-0 flex-1">

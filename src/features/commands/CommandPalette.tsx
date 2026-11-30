@@ -36,7 +36,7 @@ export function CommandPalette({ palette }: { palette: Palette }) {
     <AppDialog
       aria-label={t("palette.label")}
       onClose={palette.close}
-      className="fixed inset-x-0 top-[15vh] mx-auto w-full max-w-[min(560px,calc(100vw-32px))] overflow-hidden rounded-lg border border-line bg-bg shadow-dialog"
+      className="dialog-top w-full max-w-[min(560px,var(--cb-dialog-max-w))] overflow-hidden rounded-lg border border-line bg-bg shadow-dialog"
     >
       <input
         autoFocus

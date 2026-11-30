@@ -70,7 +70,7 @@ function DevButton({ vault }: { vault: Vault | null }) {
         keepMounted
         onClose={() => setOpen(false)}
         aria-label="Dev tools"
-        className="fixed inset-0 m-auto flex h-fit max-h-[calc(100vh-96px)] w-90 max-w-[calc(100vw-32px)] flex-col gap-4 overflow-auto rounded-lg border border-line bg-bg p-4 text-small shadow-dialog select-none"
+        className="dialog-center flex h-fit max-h-(--cb-dialog-max-h) w-90 max-w-(--cb-dialog-max-w) flex-col gap-4 overflow-auto rounded-lg border border-line bg-bg p-4 text-small shadow-dialog select-none"
       >
         <div className="flex items-center justify-between">
           <Dialog.Title className="text-ui font-semibold text-dev">

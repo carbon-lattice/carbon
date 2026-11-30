@@ -221,7 +221,7 @@ function ConfirmDialog({
       initialFocus={toSystem}
       // In the middle of the window, as the settings: a question, not a
       // list that grows down as in the palette.
-      className="fixed inset-0 m-auto h-fit w-full max-w-[min(440px,calc(100vw-32px))] rounded-lg border border-line bg-bg p-4 shadow-dialog"
+      className="dialog-center h-fit max-h-(--cb-dialog-max-h) w-full max-w-[min(440px,var(--cb-dialog-max-w))] overflow-auto rounded-lg border border-line bg-bg p-4 shadow-dialog"
     >
       <h2 id="trash-confirm-title" className="font-medium">
         {confirm.kind === "all"

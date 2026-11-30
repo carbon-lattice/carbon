@@ -55,7 +55,7 @@ export function SearchDialog({ search }: { search: Search }) {
       aria-label={t("shell.searchAll")}
       onClose={search.close}
       initialFocus={field}
-      className="fixed inset-x-0 top-[15vh] mx-auto w-full max-w-[min(640px,calc(100vw-32px))] overflow-hidden rounded-lg border border-line bg-bg shadow-dialog"
+      className="dialog-top w-full max-w-[min(640px,var(--cb-dialog-max-w))] overflow-hidden rounded-lg border border-line bg-bg shadow-dialog"
     >
       <input
         ref={field}

@@ -63,7 +63,7 @@ export function NotificationsButton() {
         // Centered by its margins, as the settings: a move of half an odd
         // size lands between pixels and blurs the text. As tall as what it
         // holds, up to a limit.
-        className="fixed inset-0 m-auto flex h-fit max-h-[min(560px,calc(100vh-96px))] w-[480px] max-w-[calc(100vw-32px)] flex-col overflow-hidden rounded-lg border border-line bg-bg shadow-dialog"
+        className="dialog-center flex h-fit max-h-[min(560px,var(--cb-dialog-max-h))] w-[480px] max-w-(--cb-dialog-max-w) flex-col overflow-hidden rounded-lg border border-line bg-bg shadow-dialog"
       >
         {/* A header as the one of the settings: the name, and a way out. */}
         <header className="flex h-11 shrink-0 items-center gap-1 border-b border-line bg-panel pr-1.5 pl-4">

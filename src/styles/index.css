@@ -134,6 +134,17 @@
 
     /* The width of the buttons in the top right corner (WindowControls). */
     --cb-controls-room: calc(var(--spacing-bar) * 3);
+
+    /*
+     * Dialogs keep this far from each edge of the part of the window below
+     * the top row (`dialog-center`, `dialog-top`), and are at most this
+     * wide and tall.
+     */
+    --cb-dialog-gap: 16px;
+    --cb-dialog-max-w: calc(100vw - 2 * var(--cb-dialog-gap));
+    --cb-dialog-max-h: calc(
+      100vh - var(--spacing-bar) - 2 * var(--cb-dialog-gap)
+    );
   }
 
   /*
@@ -405,4 +416,27 @@
   .cb-save-tick {
     stroke-dashoffset: 0;
   }
+}
+
+/*
+ * A dialog in the middle of the part of the window below the top row, as
+ * far from each of its edges at least as `--cb-dialog-gap`. Its width and
+ * height are its own, up to `--cb-dialog-max-w` and `--cb-dialog-max-h`.
+ */
+@utility dialog-center {
+  position: fixed;
+  inset: calc(var(--spacing-bar) + var(--cb-dialog-gap)) var(--cb-dialog-gap)
+    var(--cb-dialog-gap);
+  margin: auto;
+}
+
+/*
+ * A dialog high up in the window, as the command palette: its top a little
+ * below the top row, never on it, and the same room at its sides.
+ */
+@utility dialog-top {
+  position: fixed;
+  inset-inline: var(--cb-dialog-gap);
+  top: max(15vh, calc(var(--spacing-bar) + var(--cb-dialog-gap)));
+  margin-inline: auto;
 }

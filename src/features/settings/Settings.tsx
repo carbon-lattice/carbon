@@ -336,7 +336,7 @@ export function Settings({
       // blurred. Sizes in pixels, not as the classes of the scale: the root
       // text is 13px, so a step of the scale is 3.25px, and "w-220" would be
       // 715px, not 880.
-      className="fixed inset-0 m-auto flex h-[min(600px,calc(100vh-96px))] w-[880px] max-w-[calc(100vw-32px)] flex-col overflow-hidden rounded-lg border border-line bg-bg shadow-dialog"
+      className="dialog-center flex h-[min(600px,var(--cb-dialog-max-h))] w-[880px] max-w-(--cb-dialog-max-w) flex-col overflow-hidden rounded-lg border border-line bg-bg shadow-dialog"
     >
       {/* A header as the one above a note: the name, and a way out. */}
       <header className="flex h-11 shrink-0 items-center gap-2 border-b border-line bg-panel pr-1.5 pl-4">
@@ -653,7 +653,7 @@ function ResetSettings() {
         aria-describedby="settings-reset-text"
         popupProps={{ role: "alertdialog" }}
         backdrop="bg-backdrop/40"
-        className="fixed inset-0 m-auto h-fit w-full max-w-[min(440px,calc(100vw-32px))] rounded-lg border border-line bg-bg p-4 shadow-dialog"
+        className="dialog-center h-fit max-h-(--cb-dialog-max-h) w-full max-w-[min(440px,var(--cb-dialog-max-w))] overflow-auto rounded-lg border border-line bg-bg p-4 shadow-dialog"
       >
         <h2 id="settings-reset-title" className="font-medium">
           {t("settings.resetQuestion")}

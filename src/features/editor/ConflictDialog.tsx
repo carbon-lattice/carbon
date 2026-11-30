@@ -39,7 +39,7 @@ export function ConflictDialog({
       // A question to answer: a click beside it is no answer.
       closeOnOutsidePress={false}
       backdrop="bg-backdrop/70"
-      className="fixed inset-0 m-auto h-fit w-full max-w-[min(520px,calc(100vw-32px))] rounded-lg border border-line bg-bg p-5 shadow-dialog"
+      className="dialog-center h-fit max-h-(--cb-dialog-max-h) w-full max-w-[min(520px,var(--cb-dialog-max-w))] overflow-auto rounded-lg border border-line bg-bg p-5 shadow-dialog"
     >
       <h2 id="conflict-title" className="text-h3 font-semibold">
         {t(deleted ? "conflict.deletedTitle" : "conflict.changedTitle", {

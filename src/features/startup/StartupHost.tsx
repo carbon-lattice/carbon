@@ -119,7 +119,7 @@ function StartupDialog({
       backdrop={backdrop}
       aria-labelledby={`${id}-title`}
       aria-describedby={`${id}-text`}
-      className="fixed inset-0 m-auto flex h-fit max-h-[calc(100vh-96px)] w-full max-w-[min(400px,calc(100vw-32px))] flex-col gap-3 overflow-auto rounded-lg border border-line bg-bg p-4 shadow-dialog"
+      className="dialog-center flex h-fit max-h-(--cb-dialog-max-h) w-full max-w-[min(400px,var(--cb-dialog-max-w))] flex-col gap-3 overflow-auto rounded-lg border border-line bg-bg p-4 shadow-dialog"
     >
       <div className="flex items-center justify-between gap-2">
         <Dialog.Title id={`${id}-title`} className="font-semibold">
