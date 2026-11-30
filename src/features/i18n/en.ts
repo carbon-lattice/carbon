@@ -269,6 +269,8 @@ export const en = {
   "palette.placeholder": "Run a command",
   "panels.hideLeft": "Hide the left panel",
   "panels.hideRight": "Hide the right panel",
+  "panels.leftButton": "Left panel button",
+  "panels.rightButton": "Right panel button",
   "panels.showLeft": "Show the left panel",
   "panels.showRight": "Show the right panel",
   "randomNote.open": "Open a random note",

@@ -82,6 +82,7 @@ import {
   useToolOrder,
 } from "../../features/settings/toolbar";
 import { SettingsOpener } from "../../features/settings/Settings";
+import { hiddenPanelButtonsPreference } from "../../features/settings/panel-buttons";
 import { StartScreen } from "../../features/start/StartScreen";
 import { timing } from "../../features/vault/timing";
 import { IndexTiming } from "../../features/vault/IndexTiming";
@@ -95,6 +96,7 @@ import { WorkspaceProvider } from "../../features/workspace/WorkspaceProvider";
 import { HistoryButtons } from "../../features/workspace/HistoryButtons";
 import { Sidebar } from "./Sidebar";
 import { TabBar } from "./TabBar";
+import { HeaderMenu } from "./HeaderMenu";
 import { useContextMenuGuard } from "./use-context-menu-guard";
 import { useTabFocusGuard } from "./use-tab-focus-guard";
 import { useEmojiChooserGuard } from "./use-emoji-chooser-guard";
@@ -230,6 +232,8 @@ export function DesktopShell({
   const sidebarWidth = panelWidth(sidebar.fraction, toolbarWidth);
   useFileDropGuard();
   useContextMenuGuard();
+  // Hidden from the menu of the right button on the top row.
+  const hiddenPanelButtons = hiddenPanelButtonsPreference.use();
   useTabFocusGuard();
   useEmojiChooserGuard();
   useClickFocusGuard();
@@ -369,6 +373,7 @@ export function DesktopShell({
       }`}
     >
       <AppMark />
+      <HeaderMenu enabled={vault !== null} />
       <WindowControls
         frame={frame}
         dev={
@@ -379,20 +384,24 @@ export function DesktopShell({
           ) : undefined
         }
         panels={
-          vault !== null ? (
+          vault !== null && hiddenPanelButtons.length < 2 ? (
             <>
-              <PanelToggle
-                side="left"
-                open={!sidebar.collapsed}
-                shortcut={leftShortcut}
-                onToggle={toggleSidebar}
-              />
-              <PanelToggle
-                side="right"
-                open={rightPanel.open}
-                shortcut={rightShortcut}
-                onToggle={toggleRightPanel}
-              />
+              {!hiddenPanelButtons.includes("left") && (
+                <PanelToggle
+                  side="left"
+                  open={!sidebar.collapsed}
+                  shortcut={leftShortcut}
+                  onToggle={toggleSidebar}
+                />
+              )}
+              {!hiddenPanelButtons.includes("right") && (
+                <PanelToggle
+                  side="right"
+                  open={rightPanel.open}
+                  shortcut={rightShortcut}
+                  onToggle={toggleRightPanel}
+                />
+              )}
             </>
           ) : undefined
         }

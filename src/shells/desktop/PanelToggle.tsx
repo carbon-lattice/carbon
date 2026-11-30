@@ -38,7 +38,6 @@ export function PanelToggle({
 }: PanelToggleProps) {
   const t = useT();
   const label = t(LABELS[side][open ? "hide" : "show"]);
-  const { line, x, width } = COLUMNS[side];
   return (
     <Tooltip label={label} shortcut={shortcut}>
       <button
@@ -60,22 +59,41 @@ export function PanelToggle({
             stroke="currentColor"
             strokeWidth="1.25"
           >
-            <rect x="1.5" y="2.5" width="13" height="11" rx="2" />
-            <path d={`M${line} 2.5v11`} />
-            {open && (
-              <rect
-                x={x}
-                y="3"
-                width={width}
-                height="10"
-                rx="1"
-                fill="currentColor"
-                stroke="none"
-              />
-            )}
+            <PanelIcon side={side} open={open} />
           </svg>
         </span>
       </button>
     </Tooltip>
+  );
+}
+
+/**
+ * The icon of the panel at `side`, on 16 by 16: a window with that side
+ * drawn as a column, filled while the panel is open.
+ */
+export function PanelIcon({
+  side,
+  open,
+}: {
+  side: "left" | "right";
+  open: boolean;
+}) {
+  const { line, x, width } = COLUMNS[side];
+  return (
+    <>
+      <rect x="1.5" y="2.5" width="13" height="11" rx="2" />
+      <path d={`M${line} 2.5v11`} />
+      {open && (
+        <rect
+          x={x}
+          y="3"
+          width={width}
+          height="10"
+          rx="1"
+          fill="currentColor"
+          stroke="none"
+        />
+      )}
+    </>
   );
 }

@@ -272,6 +272,8 @@ export const ru: Record<keyof typeof en, Message> = {
   "palette.placeholder": "Выполнить команду",
   "panels.hideLeft": "Скрыть левую панель",
   "panels.hideRight": "Скрыть правую панель",
+  "panels.leftButton": "Кнопка левой панели",
+  "panels.rightButton": "Кнопка правой панели",
   "panels.showLeft": "Показать левую панель",
   "panels.showRight": "Показать правую панель",
   "randomNote.open": "Открыть случайную заметку",
