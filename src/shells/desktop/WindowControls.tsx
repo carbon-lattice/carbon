@@ -65,16 +65,16 @@ export function WindowControls({
         // Each group is set off by a line before it: from the tabs or the
         // right panel, or from the group before. The last one has a line
         // after it too, from the buttons of the window; over the whole
-        // screen those fold away, and that line fades.
+        // screen those fold away, and that line fades. Every group has
+        // the color of that line, only the last one draws it: a group
+        // that becomes the last, as the dev tools do once the buttons of
+        // the panels are hidden, would else fade its line in from the
+        // color of the text.
         <div
           key={key}
-          className={`flex border-l border-l-line px-1.5 ${
-            index === groups.length - 1
-              ? `border-r transition-colors duration-200 ease-out motion-reduce:transition-none ${
-                  fullscreen ? "border-r-transparent" : "border-r-line"
-                }`
-              : ""
-          }`}
+          className={`flex border-l border-l-line px-1.5 transition-colors duration-200 ease-out motion-reduce:transition-none ${
+            index === groups.length - 1 ? "border-r" : "border-r-0"
+          } ${fullscreen ? "border-r-transparent" : "border-r-line"}`}
         >
           {content}
         </div>
