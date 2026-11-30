@@ -6,7 +6,13 @@ import {
 } from "@codemirror/commands";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { indentUnit, syntaxHighlighting } from "@codemirror/language";
-import { blockId, hashtag, noteComment, wikiLink } from "@carbon/core";
+import {
+  blockId,
+  footnote,
+  hashtag,
+  noteComment,
+  wikiLink,
+} from "@carbon/core";
 import {
   Compartment,
   EditorState,
@@ -70,6 +76,7 @@ import {
   webLinkStyle,
 } from "./web-link";
 import { linkPreview } from "./link-preview";
+import { footnoteHover } from "./footnote-hover";
 import { formatPlaceholder, toggleComment } from "./formatting";
 import { formatNoteText } from "./format-note";
 import { t as translate, useT } from "../i18n/i18n";
@@ -297,12 +304,12 @@ export function MarkdownEditor({
       // GitHub Flavored Markdown: tables, task lists, strikethrough.
       // The language of a code block is loaded when one first uses it,
       // found by its name or by the file the fence names.
-      // Wiki links, tags, block ids and comments come from the core: one grammar for the
+      // Wiki links, tags, block ids, comments and footnotes come from the core: one grammar for the
       // editor and the index (ADR-012).
       markdown({
         base: markdownLanguage,
         codeLanguages: codeLanguage,
-        extensions: [wikiLink, hashtag, blockId, noteComment],
+        extensions: [wikiLink, hashtag, blockId, noteComment, footnote],
         // Its Enter adds a blank line in a loose list: ours does not.
         addKeymap: false,
       }),
@@ -347,6 +354,7 @@ export function MarkdownEditor({
           : latest.current.openWebLink(url),
       ),
       linkPreview,
+      footnoteHover,
       missingLinks,
       linkHost.of({
         notes: () => latest.current.links?.notes() ?? Promise.resolve([]),

@@ -6,6 +6,8 @@ Carbon writes plain Markdown. In live preview the marks hide once the cursor lea
 
 **Bold**, _italic_, ~~struck through~~, `inline code` and [a link to the web](https://commonmark.org).
 
+Footnotes show as numbers[^1]: rest the mouse on one to read it, click it to go to it. A footnote can be written in place, too.^[Like this one.]
+
 The keyboard button above the note opens the formatting bar: select some text and press a button to mark it.
 
 ## Lists and tasks
@@ -51,3 +53,5 @@ function greet(name: string): string {
 ---
 
 Next: [[Linking notes]].
+
+[^1]: The footnote itself. Click its number to go back.

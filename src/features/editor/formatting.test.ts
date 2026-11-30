@@ -1,10 +1,11 @@
-import { noteComment } from "@carbon/core";
+import { footnote, noteComment } from "@carbon/core";
 import { describe, expect, test } from "bun:test";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { EditorSelection, EditorState } from "@codemirror/state";
 import {
   clearFormatting,
   headingLevel,
+  insertFootnote,
   insertLink,
   insertWikiLink,
   setHeading,
@@ -45,7 +46,10 @@ function run(command: FormatCommand, doc: string): string {
     doc: text,
     selection,
     extensions: [
-      markdown({ base: markdownLanguage, extensions: [noteComment] }),
+      markdown({
+        base: markdownLanguage,
+        extensions: [noteComment, footnote],
+      }),
     ],
   });
   const spec = command(state);
@@ -64,7 +68,10 @@ function all(command: FormatCommand, doc: string): string {
     doc,
     selection: EditorSelection.single(0, doc.length),
     extensions: [
-      markdown({ base: markdownLanguage, extensions: [noteComment] }),
+      markdown({
+        base: markdownLanguage,
+        extensions: [noteComment, footnote],
+      }),
     ],
   });
   const spec = command(state);
@@ -258,5 +265,31 @@ describe("small text below and above the line", () => {
     expect(run(toggleSuperscript, "<sup>a</sup> b|")).toBe(
       "<sup>a</sup> b<sup>|</sup>",
     );
+  });
+});
+
+describe("insertFootnote", () => {
+  test("a reference at the cursor, its definition at the end", () => {
+    expect(run(insertFootnote, "Some| text.")).toBe(
+      "Some[^1] text.\n\n[^1]: |",
+    );
+    expect(run(insertFootnote, "Text.|")).toBe("Text.[^1]\n\n[^1]: |");
+    expect(run(insertFootnote, "|")).toBe("[^1]\n\n[^1]: |");
+  });
+
+  test("numbered after the greatest number in the note", () => {
+    expect(run(insertFootnote, "a[^2] b[^x]|\n\n[^2]: Two\n[^x]: X\n")).toBe(
+      "a[^2] b[^x][^3]\n\n[^2]: Two\n[^x]: X\n[^3]: |\n",
+    );
+  });
+
+  test("after a blank line below other text", () => {
+    expect(run(insertFootnote, "a|\n\n# End\n\n")).toBe(
+      "a[^1]\n\n# End\n\n[^1]: |\n\n",
+    );
+  });
+
+  test("after the selection", () => {
+    expect(run(insertFootnote, "a [word] b")).toBe("a word[^1] b\n\n[^1]: |");
   });
 });

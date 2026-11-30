@@ -47,6 +47,7 @@ import { FormatBar, FormatBarIcon } from "./FormatBar";
 import { NoteModeMenu } from "./NoteModeMenu";
 import type { NoteMode } from "./use-note-mode";
 import { useFormatNote } from "./use-format-note";
+import { useInsertFootnote } from "./use-insert-footnote";
 
 interface NoteEditorProps {
   vault: Vault;
@@ -119,6 +120,7 @@ export function NoteEditor({
   const hiddenHeader = hiddenHeaderPreference.use();
   const shows = (part: HeaderPart) => !hiddenHeader.includes(part);
   const formatNote = useFormatNote(getView, active, readingMode);
+  useInsertFootnote(getView, active, readingMode);
   const scroll = useRef<HTMLDivElement>(null);
   const shown = useRef(false);
   const ready = note.status === "ready" && images.ready;

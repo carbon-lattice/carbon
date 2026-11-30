@@ -149,6 +149,7 @@ my-vault/
 - Regular Markdown links to local `.md` files count as links too
 - Tags: `#tag`, nested `#area/topic`, and `tags:` in frontmatter
 - Comments, as in Obsidian: `%%…%%` inside a line, or a block from a line starting with `%%` to the line ending with `%%` (`parser/note-comment.ts`). An unclosed `%%` is text. Nothing inside is indexed: no links, tags, headings or search text. Live preview folds a comment into a small mark until the cursor is in it, then shows it quiet; reading mode hides it; Ctrl+/ comments out the selection or takes the comment off
+- Footnotes, as in Obsidian: `[^label]` refers to a definition `[^label]: text` at the top level of the note (lines below indented by four spaces or a tab are more of it), and `^[text]` is a footnote written in place (`parser/footnote.ts`). Footnotes are numbered by their first reference (`noteFootnotes`); a reference with no definition reads as written. A reference is not in the search text, the text of a footnote is, with its links and tags. Live preview shows a reference as its raised number and a definition starts with it; a click goes from one to the other, a hover shows the footnote
 - YAML frontmatter: `tags`, `aliases`, plus arbitrary properties
 
 ### 4.3 Index schema (sketch)

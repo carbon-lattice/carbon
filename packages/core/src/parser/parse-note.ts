@@ -3,6 +3,7 @@ import { Emoji, GFM, parser, Subscript, Superscript } from "@lezer/markdown";
 import type { Heading, Link, NotePath, ParsedNote, TextRange } from "../types";
 import { findFrontmatter, parseFrontmatter, unique } from "./frontmatter";
 import { blockId } from "./block-id";
+import { footnote } from "./footnote";
 import { hashtag } from "./hashtag";
 import { noteComment } from "./note-comment";
 import { wikiLink } from "./wiki-link";
@@ -10,7 +11,7 @@ import { wikiLink } from "./wiki-link";
 /**
  * The Markdown grammar of Carbon: the one the editor uses (GFM with
  * subscript, superscript and emoji, as in `@codemirror/lang-markdown`)
- * plus wiki links, tags, block ids and comments (ADR-012).
+ * plus wiki links, tags, block ids, comments and footnotes (ADR-012).
  */
 export const markdownParser = parser.configure([
   GFM,
@@ -21,6 +22,7 @@ export const markdownParser = parser.configure([
   hashtag,
   blockId,
   noteComment,
+  footnote,
 ]);
 
 /**
@@ -326,6 +328,9 @@ const SYNTAX = new Set([
   "ProcessingInstructionBlock",
   "LinkReference",
   "BlockId",
+  "FootnoteReference",
+  "FootnoteMark",
+  "FootnoteLabel",
 ]);
 
 /** Nodes that start a line of their own in the plain text. */
@@ -453,6 +458,16 @@ class Reader {
       case "WikiLink":
         out.push(wikiLinkText(this.text, node));
         return;
+      case "InlineFootnote": {
+        // Its text, between "^[" and "]", apart from the words around it.
+        const marks = node.getChildren("FootnoteMark");
+        out.push(" ");
+        if (marks.length >= 2) {
+          this.collect(node, out, marks[0].to, marks[1].from);
+        }
+        if (/[\p{L}\p{N}]/u.test(this.text.charAt(node.to))) out.push(" ");
+        return;
+      }
       case "Escape":
         out.push(source.slice(1));
         return;

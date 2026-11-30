@@ -15,6 +15,7 @@ import { holdSelection } from "./held-selection";
 import {
   clearFormatting,
   headingLevel,
+  insertFootnote,
   insertLink,
   setHeading,
   toggleBold,
@@ -91,6 +92,12 @@ const GROUPS: FormatButton[][] = [
       icon: (
         <path d="M6.9 9.1a2.6 2.6 0 0 0 3.7 0l2.1-2.1A2.6 2.6 0 0 0 9 3.3l-.8.8M9.1 6.9a2.6 2.6 0 0 0-3.7 0L3.3 9A2.6 2.6 0 0 0 7 12.7l.8-.8" />
       ),
+    },
+    {
+      label: "format.footnote",
+      command: insertFootnote,
+      // Lines of text with a small 1 above at the end of the first.
+      icon: <path d="M2.5 5.5h7M2.5 9h11M2.5 12.5h11M12 2.5v4M11 3.25l1-.75" />,
     },
   ],
   [

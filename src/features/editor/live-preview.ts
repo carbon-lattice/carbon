@@ -24,6 +24,7 @@ import {
 import { codeBlockTheme, decorateCodeBlock } from "./live-preview-code";
 import { codeRows, measureCodeRows, setCodeRows } from "./code-rows";
 import { holdingChanged, keepsFocus } from "./held-selection";
+import { footnotePreview } from "./live-preview-footnote";
 
 /**
  * Live preview (ARCHITECTURE.md, section 8): the marks of Markdown are
@@ -32,8 +33,8 @@ import { holdingChanged, keepsFocus } from "./held-selection";
  *
  * Covers headings, bold, italic, strikethrough, inline code, small text
  * below and above the line (`<sub>`, `<sup>`), wiki links,
- * lists, task checkboxes, quotes, callouts, horizontal rules and code
- * blocks (`live-preview-code.ts`). Hiding is decoration only: the text of the note changes only
+ * lists, task checkboxes, quotes, callouts, horizontal rules, code
+ * blocks (`live-preview-code.ts`) and footnotes (`live-preview-footnote.ts`). Hiding is decoration only: the text of the note changes only
  * when the user types or ticks a task.
  */
 export const livePreview = [
@@ -211,6 +212,7 @@ export const livePreview = [
     },
   }),
   codeBlockTheme,
+  footnotePreview,
 ];
 
 /** The dot shown in place of the "-", "*" or "+" of a list item. */

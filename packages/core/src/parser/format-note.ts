@@ -15,6 +15,9 @@ const OPENING = /[\s([{«“„"']/;
 /** What a comment in a line may touch after it: no space is put there. */
 const CLOSING = /[\s.,;:!?)\]}»”"'…]/;
 
+/** Blocks that may stand one under another, without a blank line. */
+const STACKED = new Set(["LinkReference", "FootnoteDefinition"]);
+
 /** A block id alone on its line, as under a table: `^id`. */
 const BLOCK_ID_LINE = /^[ \t]*\^[A-Za-z0-9-]+[ \t]*$/;
 
@@ -29,7 +32,8 @@ const BLANK = /^[ \t]*$/;
  * - One blank line between any two blocks of the note: paragraphs,
  *   headings, lists, tables, quotes (callouts too), code blocks, block
  *   comments. Where there are more they become one; where there is none,
- *   one is put in. Link reference definitions may stand one under another.
+ *   one is put in. Link reference definitions may stand one under another,
+ *   and footnote definitions too.
  *   The same around an image alone on its line, one the text goes round
  *   (`![Cat|right](cat.png)`) too: the editor puts the paragraphs below
  *   it beside it all the same.
@@ -195,11 +199,10 @@ export function formatNote(text: string): TextChange[] {
     const next = blockOf[below];
     // Inside a block, as between the items of a list: at most one.
     if (block === undefined || block === next) return Math.min(blanks, 1);
-    // Link reference definitions may stand one under another.
-    if (
-      kinds[block] === "LinkReference" &&
-      kinds[next ?? -1] === "LinkReference"
-    ) {
+    // Link reference definitions may stand one under another, and so
+    // may footnote definitions.
+    const kind = kinds[block];
+    if (STACKED.has(kind) && kinds[next ?? -1] === kind) {
       return Math.min(blanks, 1);
     }
     return 1;
