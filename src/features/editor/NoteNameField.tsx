@@ -1,3 +1,4 @@
+import { DRAFTS_FOLDER } from "@carbon/core";
 import { useRef } from "react";
 import { useT } from "../i18n/i18n";
 import { Tooltip } from "../ui/Tooltip";
@@ -8,7 +9,8 @@ import type { NoteTitle } from "./use-note-title";
  * The name of the note in the bar above it, after back and forward: its
  * folder, faint, then its name, which renames the note when edited, as
  * the title above the text does. It looks like plain text, edited or
- * not. With `readOnly` it cannot be edited.
+ * not. With `readOnly` it cannot be edited. A draft shows "Drafts", in
+ * a color of its own, in place of the hidden folder it lives in.
  */
 export function NoteNameField({
   path,
@@ -28,15 +30,20 @@ export function NoteNameField({
   const t = useT();
   const ref = useRef<HTMLInputElement>(null);
   const field = useNameField(title, ref);
-  const slash = path.lastIndexOf("/");
-  const folder = slash < 0 ? "" : path.slice(0, slash + 1);
+  const draft = path.startsWith(`${DRAFTS_FOLDER}/`);
+  // The path as shown: the drafts folder goes, "Drafts" stands for it.
+  const shown = draft ? path.slice(DRAFTS_FOLDER.length + 1) : path;
+  const slash = shown.lastIndexOf("/");
+  const folder = slash < 0 ? "" : shown.slice(0, slash + 1);
 
   return (
     <div className="flex min-w-0 flex-1 items-center px-2">
-      {showFolder && folder !== "" && (
-        <Tooltip label={path}>
+      {showFolder && (draft || folder !== "") && (
+        <Tooltip label={draft ? `${t("shell.drafts")}/${shown}` : path}>
           {/* Shrinks first: the name stays in sight. */}
           <span className="min-w-0 shrink-[100] truncate text-faint">
+            {draft && <span className="text-draft">{t("shell.drafts")}</span>}
+            {draft && "/"}
             {folder}
           </span>
         </Tooltip>
