@@ -10,6 +10,7 @@ import {
   type KeyboardEvent,
   type PointerEvent,
   type ReactNode,
+  type RefObject,
 } from "react";
 import { useT } from "../../features/i18n/i18n";
 import { SlidePanel } from "./SlidePanel";
@@ -66,6 +67,10 @@ interface ToolbarProps {
  * comes from outside. The right button above the foot opens a menu that
  * shows or hides each button at the top. Those can be dragged up and down to another
  * place, or moved by Alt+Up and Alt+Down while one has the focus.
+ *
+ * The buttons at the foot are always there. In a window too low for all
+ * of them, the buttons at the top scroll, by the wheel or as the focus
+ * moves, with no scroll bar: they fade out at an edge more lie beyond.
  */
 export function Toolbar({
   open,
@@ -209,6 +214,7 @@ function SortableGroup({
   onMove: (id: string, to: number) => void;
 }) {
   const group = useRef<HTMLDivElement>(null);
+  const fade = useScrollFade(group);
   const press = useRef<Press | null>(null);
   /** The click that ends a drag, which must not run the button. */
   const swallowClick = useRef(false);
@@ -385,9 +391,10 @@ function SortableGroup({
   return (
     <div
       ref={group}
-      className={`flex shrink-0 flex-col py-1.5 ${
+      className={`flex min-h-0 shrink flex-col overflow-y-auto py-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
         dragging ? "cursor-grabbing" : ""
       }`}
+      style={fadeMask(fade)}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={() => {
@@ -421,6 +428,56 @@ function SortableGroup({
       ))}
     </div>
   );
+}
+
+/** How tall the fade at a scrolled edge is. */
+const FADE = "24px";
+
+/** Which edges of a scrolled box have more beyond them. */
+interface Fade {
+  top: boolean;
+  bottom: boolean;
+}
+
+/**
+ * Which edges of `box` have more to scroll to, kept up as it scrolls, as
+ * it changes size and as what is in it does.
+ */
+function useScrollFade(box: RefObject<HTMLElement | null>): Fade {
+  const [fade, setFade] = useState<Fade>({ top: false, bottom: false });
+  useEffect(() => {
+    const element = box.current;
+    if (element === null) return;
+    const update = () => {
+      const top = element.scrollTop > 0;
+      const bottom =
+        element.scrollTop + element.clientHeight < element.scrollHeight - 1;
+      setFade((old) =>
+        old.top === top && old.bottom === bottom ? old : { top, bottom },
+      );
+    };
+    update();
+    element.addEventListener("scroll", update, { passive: true });
+    const resized = new ResizeObserver(update);
+    resized.observe(element);
+    const changed = new MutationObserver(update);
+    changed.observe(element, { childList: true });
+    return () => {
+      element.removeEventListener("scroll", update);
+      resized.disconnect();
+      changed.disconnect();
+    };
+  }, [box]);
+  return fade;
+}
+
+/** The mask that fades the buttons out at the edges `fade` names. */
+function fadeMask({ top, bottom }: Fade): CSSProperties | undefined {
+  if (!top && !bottom) return undefined;
+  const mask = `linear-gradient(to bottom, ${top ? `transparent, black ${FADE}` : "black"}, ${
+    bottom ? `black calc(100% - ${FADE}), transparent` : "black"
+  })`;
+  return { maskImage: mask, WebkitMaskImage: mask };
 }
 
 /** An icon of 16 by 16 in the menu, drawn with lines as on the toolbar. */
