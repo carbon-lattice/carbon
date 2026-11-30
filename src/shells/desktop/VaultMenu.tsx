@@ -49,7 +49,7 @@ function Icon({
  */
 export function VaultMenu() {
   const t = useT();
-  const { vault, opening, open, pickAndOpen, openSandbox, close } =
+  const { vault, sandbox, opening, open, pickAndOpen, openSandbox, close } =
     useVaultSession();
   const { recentVaults, removeRecentVault } = useAppSettings();
   const [shown, setShown] = useState(false);
@@ -168,19 +168,21 @@ export function VaultMenu() {
               <Icon>{toolbarIcons.openVault}</Icon>
               {t("shell.openAnotherVault")}
             </button>
-            {/* In blue, as the card of the start screen. In the sandbox it
-                makes the sandbox afresh. */}
-            <button
-              type="button"
-              className={`${row} text-(--cb-callout-blue) hover:bg-[color-mix(in_srgb,var(--cb-callout-blue)_12%,transparent)] focus-visible:ring-(--cb-callout-blue)`}
-              disabled={opening}
-              onClick={then(() => void openSandbox())}
-            >
-              <Icon className="">
-                <path d={SANDBOX} />
-              </Icon>
-              {t("shell.openSandbox")}
-            </button>
+            {/* In blue, as the card of the start screen. Not in the sandbox:
+                its flask in the top row makes it afresh. */}
+            {!sandbox && (
+              <button
+                type="button"
+                className={`${row} text-(--cb-callout-blue) hover:bg-[color-mix(in_srgb,var(--cb-callout-blue)_12%,transparent)] focus-visible:ring-(--cb-callout-blue)`}
+                disabled={opening}
+                onClick={then(() => void openSandbox())}
+              >
+                <Icon className="">
+                  <path d={SANDBOX} />
+                </Icon>
+                {t("shell.openSandbox")}
+              </button>
+            )}
             <button type="button" className={row} onClick={then(close)}>
               <Icon>{toolbarIcons.closeVault}</Icon>
               {t("shell.closeVault")}

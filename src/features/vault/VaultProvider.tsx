@@ -47,24 +47,27 @@ export function VaultProvider({
   const settings = useAppSettings();
   const { addRecentVault, setOpenVault } = settings;
   const [vault, setVault] = useState<Vault | null>(null);
+  const [sandbox, setSandbox] = useState(false);
   const [opening, setOpening] = useState(false);
   const [error, setError] = useState<VaultError | null>(null);
   // The same vault as in the state, readable from callbacks without making
   // them change on every open.
   const current = useRef<Vault | null>(null);
 
-  const replace = useCallback((next: Vault | null) => {
+  const replace = useCallback((next: Vault | null, isSandbox = false) => {
     // A new note starts as the settings say, read when it is made.
     next?.notes.setNewNoteText(newNoteText);
     current.current?.close();
     current.current = next;
     setVault(next);
+    setSandbox(next !== null && isSandbox);
   }, []);
 
   /**
    * Runs one attempt to get a vault. `action` resolves to the vault, or to
    * `null` if the user cancelled; a failure ends up in `error`. Resolves
-   * with whether a vault was opened.
+   * with whether a vault was opened. A vault not to `remember` is the
+   * sandbox.
    */
   const attempt = useCallback(
     async (
@@ -77,7 +80,7 @@ export function VaultProvider({
       try {
         const opened = await action();
         if (opened === null) return false;
-        replace(opened);
+        replace(opened, !remember);
         if (remember) void addRecentVault(opened.root);
         // A vault made afresh each time, as the sandbox, is not opened
         // again at the next start: the start screen is.
@@ -182,6 +185,7 @@ export function VaultProvider({
   const session = useMemo<VaultSession>(
     () => ({
       vault,
+      sandbox,
       opening,
       restoring,
       error,
@@ -194,6 +198,7 @@ export function VaultProvider({
     }),
     [
       vault,
+      sandbox,
       opening,
       restoring,
       error,

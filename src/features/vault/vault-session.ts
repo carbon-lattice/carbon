@@ -5,6 +5,8 @@ import { createContext, useContext } from "react";
 export interface VaultSession {
   /** The open vault, or `null` before one is opened and after `close`. */
   vault: Vault | null;
+  /** Whether the open vault is the sandbox (`openSandbox`). */
+  sandbox: boolean;
   /** True while a folder is being picked, created or opened. */
   opening: boolean;
   /**

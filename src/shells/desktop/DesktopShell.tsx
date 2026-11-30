@@ -90,6 +90,7 @@ import { StartupHost } from "../../features/startup/StartupHost";
 import { NotificationsButton } from "../../features/notifications/NotificationsButton";
 import { useIndexStatus } from "../../features/vault/use-index-status";
 import { useVaultSession } from "../../features/vault/vault-session";
+import { SandboxButton } from "../../features/sandbox/SandboxButton";
 import { useWorkspaceShortcuts } from "../../features/workspace/use-workspace-shortcuts";
 import { useWorkspace } from "../../features/workspace/workspace";
 import { WorkspaceProvider } from "../../features/workspace/WorkspaceProvider";
@@ -180,7 +181,7 @@ export function DesktopShell({
   useWindowShape(frame);
   useFullscreenShortcut(frame);
   const t = useT();
-  const { vault, close, restoring } = useVaultSession();
+  const { vault, sandbox, close, restoring } = useVaultSession();
   const { recentVaults } = useAppSettings();
   const sidebar = useSidebar();
   const { collapsed, toggle: toggleSidebar } = sidebar;
@@ -376,6 +377,7 @@ export function DesktopShell({
       <HeaderMenu enabled={vault !== null} />
       <WindowControls
         frame={frame}
+        sandbox={sandbox ? <SandboxButton /> : undefined}
         dev={
           DevButton !== null ? (
             <Suspense fallback={null}>

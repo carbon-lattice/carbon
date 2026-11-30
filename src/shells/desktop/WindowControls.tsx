@@ -8,15 +8,18 @@ import { log } from "../../features/log/log";
 /**
  * Minimize, maximize or restore, and close, in the top right corner of the
  * window, over the top row of the layout, with groups of buttons before
- * them: the dev tools and the buttons of the side panels. The element at the right end of that row
+ * them: the sandbox, the dev tools and the buttons of the side panels. The element at the right end of that row
  * leaves `WINDOW_CONTROLS_ROOM` free for them.
  */
 export function WindowControls({
   frame,
+  sandbox,
   dev,
   panels,
 }: {
   frame: WindowFrame;
+  /** The flask of the sandbox, while it is open. */
+  sandbox?: ReactNode;
   /** The dev tools, in a group of their own before the others: dev builds. */
   dev?: ReactNode;
   panels?: ReactNode;
@@ -43,6 +46,7 @@ export function WindowControls({
   }, []);
 
   const groups = [
+    { key: "sandbox", content: sandbox },
     { key: "dev", content: dev },
     { key: "panels", content: panels },
   ].filter((group) => group.content !== undefined);
