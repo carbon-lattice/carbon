@@ -26,10 +26,12 @@ export function NoteTitleField({
   // those of the text below, so both start at one edge. A line across
   // the column sets the name off from the text, from one side of the
   // column to the other, so it meets the lines down its sides (the note
-  // borders); it goes with the name when the name is not shown. Below
-  // it, with the room at the top of the text, as much room as above it.
+  // borders); it goes with the name when the name is not shown. The line
+  // stands halfway between the name and the text, 24px from each (with
+  // the 12px at the top of the text below), and the name a little
+  // further from the bar above.
   return (
-    <div className="cb-note-column mx-auto mb-1 box-border w-full max-w-(--cb-note-width) border-b border-line px-8 pt-12 pb-4">
+    <div className="cb-note-column mx-auto mb-3 box-border w-full max-w-(--cb-note-width) border-b border-line px-8 pt-8 pb-6">
       {/* As tall as its lines, whatever changes them: the text, the width,
           the size of the note text or the zoom. A copy of the text, unseen,
           takes the height in the same cell of a grid, and the field fills
