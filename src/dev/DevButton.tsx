@@ -18,21 +18,19 @@ import {
   type AvailableUpdate,
 } from "../features/updates/update-state";
 import { useIndexStatus } from "../features/vault/use-index-status";
-import { useVaultSession } from "../features/vault/vault-session";
 import { Tooltip } from "../features/ui/Tooltip";
 
 /**
  * The dev tools at hand, mounted by the shell in dev builds only: an orange
  * bug in the top row, before the buttons of the panels, that opens a
- * dialog with how the app started, the theme, the language, the sandbox
- * and tests of notices and updates. It is there on the start screen too, where the
+ * dialog with how the app started, the theme, the language and tests of
+ * notices and updates. It is there on the start screen too, where the
  * palette is not. Not translated.
  */
 function DevButton({ vault }: { vault: Vault | null }) {
   const [open, setOpen] = useDialog("dev");
   const theme = themePreference.use();
   const language = languagePreference.use();
-  const session = useVaultSession();
 
   return (
     <>
@@ -117,22 +115,6 @@ function DevButton({ vault }: { vault: Vault | null }) {
         </Section>
 
         <div className="flex flex-col gap-1.5">
-          <Tooltip
-            label="Opens the sample notes in the language of the app, made afresh: nothing done there is kept"
-            side="left"
-          >
-            <button
-              type="button"
-              className={action}
-              onClick={() => {
-                setOpen(false);
-                // A failure shows on the start screen, as from there.
-                void session.openSandbox();
-              }}
-            >
-              Open sandbox
-            </button>
-          </Tooltip>
           <Tooltip
             label="Sends the notice of a slow start, as if the vault took 4.2 s"
             side="left"
