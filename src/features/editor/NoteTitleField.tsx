@@ -23,9 +23,13 @@ export function NoteTitleField({
 
   // w-full: in the column around it, a block with auto margins would
   // shrink to its text and move to the middle. The width and padding are
-  // those of the text below, so both start at one edge.
+  // those of the text below, so both start at one edge. A line across
+  // the column sets the name off from the text, from one side of the
+  // column to the other, so it meets the lines down its sides (the note
+  // borders); it goes with the name when the name is not shown. Below
+  // it, with the room at the top of the text, as much room as above it.
   return (
-    <div className="cb-note-column mx-auto box-border w-full max-w-(--cb-note-width) px-8 pt-12 pb-4">
+    <div className="cb-note-column mx-auto mb-1 box-border w-full max-w-(--cb-note-width) border-b border-line px-8 pt-12 pb-4">
       {/* As tall as its lines, whatever changes them: the text, the width,
           the size of the note text or the zoom. A copy of the text, unseen,
           takes the height in the same cell of a grid, and the field fills
