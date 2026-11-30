@@ -402,6 +402,7 @@ export const ru: Record<keyof typeof en, Message> = {
   "shell.noNoteOpen": "Ни одна заметка не открыта.",
   "shell.notWatching": "Изменения из других программ не отслеживаются",
   "shell.openAnotherVault": "Открыть другое хранилище…",
+  "shell.openSandbox": "Открыть песочницу",
   "shell.outline": "Оглавление",
   "shell.pane": "Панель {number}",
   "shell.resetPanelWidths": "Сбросить ширину боковых панелей",

@@ -396,6 +396,7 @@ export const en = {
   "shell.noNoteOpen": "No note is open.",
   "shell.notWatching": "Changes made by other programs are not noticed",
   "shell.openAnotherVault": "Open another vault…",
+  "shell.openSandbox": "Open sandbox",
   "shell.outline": "Outline",
   "shell.pane": "Pane {number}",
   "shell.resetPanelWidths": "Reset side panel widths",

@@ -5,6 +5,7 @@ import { useT } from "../../features/i18n/i18n";
 import { useAppSettings } from "../../features/settings/app-settings";
 import { Tooltip } from "../../features/ui/Tooltip";
 import { useVaultSession } from "../../features/vault/vault-session";
+import { SANDBOX } from "../../features/sandbox/sandbox-icon";
 import { ToolbarIconButton } from "./Toolbar";
 import { toolbarIcons } from "./toolbar-icons";
 
@@ -44,11 +45,12 @@ function Icon({
  * The button of the vault at the foot of the toolbar, and its dialog over
  * the blurred window, as the settings: the name and the folder of the
  * open vault, the vaults opened lately to switch to, opening another one
- * in its place and closing it for the start screen.
+ * in its place or the sandbox, and closing it for the start screen.
  */
 export function VaultMenu() {
   const t = useT();
-  const { vault, opening, open, pickAndOpen, close } = useVaultSession();
+  const { vault, opening, open, pickAndOpen, openSandbox, close } =
+    useVaultSession();
   const { recentVaults, removeRecentVault } = useAppSettings();
   const [shown, setShown] = useState(false);
   if (vault === null) return null;
@@ -165,6 +167,19 @@ export function VaultMenu() {
             >
               <Icon>{toolbarIcons.openVault}</Icon>
               {t("shell.openAnotherVault")}
+            </button>
+            {/* In blue, as the card of the start screen. In the sandbox it
+                makes the sandbox afresh. */}
+            <button
+              type="button"
+              className={`${row} text-(--cb-callout-blue) hover:bg-[color-mix(in_srgb,var(--cb-callout-blue)_12%,transparent)] focus-visible:ring-(--cb-callout-blue)`}
+              disabled={opening}
+              onClick={then(() => void openSandbox())}
+            >
+              <Icon className="">
+                <path d={SANDBOX} />
+              </Icon>
+              {t("shell.openSandbox")}
             </button>
             <button type="button" className={row} onClick={then(close)}>
               <Icon>{toolbarIcons.closeVault}</Icon>
