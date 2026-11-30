@@ -2,6 +2,7 @@ import { ensureSyntaxTree, syntaxTree } from "@codemirror/language";
 import { Facet, type EditorState } from "@codemirror/state";
 import { EditorView, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import type { SyntaxNode } from "@lezer/common";
+import { frontmatterEnd } from "./frontmatter-range";
 import { glideTo, glideToTop } from "./glide";
 import { wikiLinkLabel } from "./wiki-link";
 
@@ -189,6 +190,60 @@ function headingsIn(state: EditorState): Found[] {
     },
   });
   return found;
+}
+
+/** The first heading of a note, with where its text is. */
+export interface FirstHeading extends Heading {
+  /** The whole heading, its marks too. */
+  from: number;
+  to: number;
+  /** Its text as written, without the "#" marks or the underline. */
+  textFrom: number;
+  textTo: number;
+}
+
+/**
+ * The first heading of the note, of any level, out of lists and quotes
+ * and after the frontmatter: the one that can stand for its name. Its
+ * blocks are walked from the top, so the walk stops there.
+ */
+export function firstHeading(state: EditorState): FirstHeading | null {
+  const after = frontmatterEnd(state) ?? -1;
+  const tree = syntaxTree(state);
+  for (let node = tree.topNode.firstChild; node; node = node.nextSibling) {
+    if (node.from <= after) continue;
+    const level = HEADING.exec(node.name)?.[1];
+    if (level === undefined) continue;
+    const marks = node.getChildren("HeaderMark");
+    let textFrom = node.from;
+    let textTo = node.to;
+    if (node.name.startsWith("ATX")) {
+      // "## Text ##": the marks at the start and, if any, at the end.
+      const open = marks[0];
+      if (open !== undefined && open.from === node.from) textFrom = open.to;
+      const close = marks[marks.length - 1];
+      if (close !== undefined && close !== open) textTo = close.from;
+    } else {
+      // The underline is on a line of its own, after the text.
+      const underline = marks[marks.length - 1];
+      if (underline !== undefined) {
+        textTo = state.doc.lineAt(underline.from).from - 1;
+      }
+    }
+    const written = state.sliceDoc(textFrom, textTo);
+    textFrom += written.length - written.trimStart().length;
+    textTo -= written.length - written.trimEnd().length;
+    if (textTo < textFrom) textTo = textFrom;
+    return {
+      level: Number(level),
+      text: headingText(state, node),
+      from: node.from,
+      to: node.to,
+      textFrom,
+      textTo,
+    };
+  }
+  return null;
 }
 
 /** Parts of a heading that are Markdown, not text. */

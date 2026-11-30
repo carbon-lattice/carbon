@@ -50,6 +50,9 @@ import {
   wideTablesPreference,
 } from "./wide-tables";
 import type { MenuIcon } from "../ui/menu-icons";
+import { firstHeading, type FirstHeading } from "./outline";
+import { noteNameFromHeading } from "./heading-name";
+import type { NoteName } from "./MarkdownEditor";
 
 interface EditorContextMenuProps {
   /** The editor the menu acts on, once it is made. */
@@ -60,6 +63,11 @@ interface EditorContextMenuProps {
   notePath?: string;
   /** Closes the tab of the note; without it, the menu has no "Close tab". */
   onCloseTab?: () => void;
+  /**
+   * The name of the note: on its first heading the menu gives the note
+   * the heading as its name, or the heading the name.
+   */
+  title?: NoteName;
   /** The editor, which the right button opens the menu over. */
   children: ReactNode;
 }
@@ -163,6 +171,7 @@ export function EditorContextMenu({
   readOnly,
   notePath,
   onCloseTab,
+  title,
   children,
 }: EditorContextMenuProps) {
   const t = useT();
@@ -187,6 +196,8 @@ export function EditorContextMenu({
     altTo: number;
     alt: string;
   } | null>(null);
+  /** The first heading of the note, if it was opened on it. */
+  const [heading, setHeading] = useState<FirstHeading | null>(null);
   const openWebLink = useOpenWebLink();
   const width = noteWidthPreference.use();
   const inlineTitle = inlineTitlePreference.use();
@@ -200,6 +211,8 @@ export function EditorContextMenu({
   const pendingEmoji = useRef(false);
   /** A link to put in once the text has the focus back. */
   const pendingLink = useRef<"note" | "web" | null>(null);
+  /** A name to rename the note to once the text has the focus back. */
+  const pendingRename = useRef<string | null>(null);
   const emojiShortcut = useShortcutLabel("emoji.open");
   const closeTabShortcut = useShortcutLabel("workspace.closeTab");
 
@@ -235,6 +248,10 @@ export function EditorContextMenu({
     setCode(at === null ? null : codeAt(editor.state, at, main));
     setWebLink(at === null ? null : webLinkAt(editor.state, at));
     setImage(readOnly ? null : drawnImageAt(editor, target));
+    const first = at === null ? null : firstHeading(editor.state);
+    setHeading(
+      first !== null && first.from <= at! && at! <= first.to ? first : null,
+    );
     // The selected cells of a drawn table, if it was opened in them.
     const span =
       drawnSpanAt(editor, target) ??
@@ -338,6 +355,20 @@ export function EditorContextMenu({
     setImage({ altFrom, altTo: altFrom + next.length, alt: next });
   }
 
+  /** Puts the name of the note in place of the text of the heading. */
+  function headingFromName() {
+    const editor = view();
+    if (editor === null || heading === null || title === undefined) return;
+    const { textFrom, textTo } = heading;
+    // The note changed under the menu: nothing is written.
+    const now = firstHeading(editor.state);
+    if (now?.textFrom !== textFrom || now.textTo !== textTo) return;
+    editor.dispatch({
+      changes: { from: textFrom, to: textTo, insert: title.name },
+      userEvent: "input",
+    });
+  }
+
   function selectAll() {
     const editor = view();
     if (editor === null) return;
@@ -371,6 +402,8 @@ export function EditorContextMenu({
         pendingEmoji.current = false;
         const link = pendingLink.current;
         pendingLink.current = null;
+        const rename = pendingRename.current;
+        pendingRename.current = null;
         setTimeout(() => {
           // After base-ui gave the focus back, to a table maybe.
           releaseDrawnTable();
@@ -379,6 +412,8 @@ export function EditorContextMenu({
           // there, and gives it back there.
           if (emoji) openEmojiPicker(editor);
           if (link !== null) addLink(editor, link);
+          // With the focus back: the editor of the new path takes it.
+          if (rename !== null) title?.rename(rename);
         }, 0);
       }}
     >
@@ -406,6 +441,34 @@ export function EditorContextMenu({
           >
             {/* First: they are there only on a link or on code, so they
                 are seen at once. */}
+            {heading !== null && title !== undefined && !readOnly && (
+              <>
+                <ContextMenu.Item
+                  className={item}
+                  disabled={
+                    noteNameFromHeading(heading.text) === "" ||
+                    noteNameFromHeading(heading.text) === title.name
+                  }
+                  onClick={() => {
+                    pendingRename.current = noteNameFromHeading(heading.text);
+                  }}
+                >
+                  <MenuItemBody icon="rename">
+                    {t("editor.nameFromHeading")}
+                  </MenuItemBody>
+                </ContextMenu.Item>
+                <ContextMenu.Item
+                  className={item}
+                  disabled={heading.text === title.name}
+                  onClick={headingFromName}
+                >
+                  <MenuItemBody icon="inlineTitle">
+                    {t("editor.headingFromName")}
+                  </MenuItemBody>
+                </ContextMenu.Item>
+                <ContextMenu.Separator className={separator} />
+              </>
+            )}
             {webLink !== null && (
               <>
                 {openWebLink !== null && (

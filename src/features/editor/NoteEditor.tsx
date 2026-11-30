@@ -2,6 +2,7 @@ import type { NotePath, SaveState, Vault } from "@carbon/core";
 import {
   useCallback,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -9,7 +10,7 @@ import {
 import { useT } from "../i18n/i18n";
 import { useWorkspace } from "../workspace/workspace";
 import { ConflictDialog } from "./ConflictDialog";
-import { MarkdownEditor } from "./MarkdownEditor";
+import { MarkdownEditor, type NoteName } from "./MarkdownEditor";
 import { NoteNameField } from "./NoteNameField";
 import { NoteTitleField } from "./NoteTitleField";
 import type { OutlineLink } from "./outline";
@@ -88,7 +89,15 @@ export function NoteEditor({
   );
   const links = useNoteLinks(vault, path);
   const tags = useNoteTags(vault, path);
-  const title = useNoteTitle(vault, path);
+  /** The CodeMirror view, for the formatting bar and the rename. */
+  const editorView = useRef<EditorView | null>(null);
+  const getView = useCallback(() => editorView.current, []);
+  const title = useNoteTitle(vault, path, getView);
+  const { name: fileName, rename } = title;
+  const noteName = useMemo<NoteName>(
+    () => ({ name: fileName, rename: (next) => void rename(next) }),
+    [fileName, rename],
+  );
   const { reveal } = useWorkspace();
   const wheelTextSize = useWheelTextSize();
   /** The user closed the conflict question without answering it. */
@@ -109,13 +118,7 @@ export function NoteEditor({
   // Before the returns below: a hook is called on every render.
   const hiddenHeader = hiddenHeaderPreference.use();
   const shows = (part: HeaderPart) => !hiddenHeader.includes(part);
-  /** The CodeMirror view, for the formatting bar. */
-  const editorView = useRef<EditorView | null>(null);
-  const formatNote = useFormatNote(
-    useCallback(() => editorView.current, []),
-    active,
-    readingMode,
-  );
+  const formatNote = useFormatNote(getView, active, readingMode);
   const scroll = useRef<HTMLDivElement>(null);
   const shown = useRef(false);
   const ready = note.status === "ready" && images.ready;
@@ -124,7 +127,10 @@ export function NoteEditor({
   useLayoutEffect(() => {
     if (!ready || shown.current) return;
     shown.current = true;
-    if (focusAtOpen) scroll.current?.focus({ preventScroll: true });
+    // Not from a note just renamed whose text had the focus: it keeps it.
+    if (focusAtOpen && editorView.current?.hasFocus !== true) {
+      scroll.current?.focus({ preventScroll: true });
+    }
   }, [ready, focusAtOpen]);
 
   // Shown once its images in sight have their size (`useNoteImages`).
@@ -294,6 +300,7 @@ export function NoteEditor({
             reveal={reveal?.path === path ? reveal : null}
             onStats={setStats}
             onCloseTab={onCloseTab}
+            title={noteName}
             onView={(view) => {
               editorView.current = view;
             }}

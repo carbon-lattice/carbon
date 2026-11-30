@@ -21,6 +21,8 @@ import {
   sourceHighlight,
 } from "./editor-theme";
 import { scrollParentOf } from "./glide";
+import { headingNameHost, headingNameSync } from "./heading-name";
+import { takeHandedView } from "./view-handover";
 import { shortcutLetter } from "../workspace/shortcut-letter";
 import { EditorContextMenu } from "./EditorContextMenu";
 import { heldSelection } from "./held-selection";
@@ -56,6 +58,7 @@ import { linkCompletion, linkHost, type LinkHost } from "./link-completion";
 import {
   indentPreference,
   indentText,
+  syncNameWithHeadingPreference,
   type Indent,
 } from "../settings/editor-options";
 import { tagHost, type TagHost } from "./tag-completion";
@@ -135,6 +138,19 @@ interface MarkdownEditorProps {
   onView?: (view: EditorView | null) => void;
   /** Closes the tab of the note: "Close tab" in the menu, when given. */
   onCloseTab?: () => void;
+  /**
+   * The name of the note, and how to rename it: the first heading offers
+   * to take the name or give it in the menu, and the name follows the
+   * heading if the settings say so (`headingNameSync`).
+   */
+  title?: NoteName;
+}
+
+/** The name of a note, for its first heading to follow or be followed. */
+export interface NoteName {
+  /** Its file name, without `.md`. */
+  name: string;
+  rename(name: string): void;
 }
 
 /** How long typing must stop before the whole note is counted again. */
@@ -178,6 +194,7 @@ export function MarkdownEditor({
   onStats,
   onView,
   onCloseTab,
+  title,
 }: MarkdownEditorProps) {
   const t = useT();
   const host = useRef<HTMLDivElement>(null);
@@ -214,6 +231,7 @@ export function MarkdownEditor({
     tags,
     onStats,
     openWebLink,
+    title,
   });
   useEffect(() => {
     latest.current = {
@@ -229,6 +247,7 @@ export function MarkdownEditor({
       tags,
       onStats,
       openWebLink,
+      title,
     };
   }, [
     text,
@@ -243,6 +262,7 @@ export function MarkdownEditor({
     tags,
     onStats,
     openWebLink,
+    title,
   ]);
 
   // The latest `onView`, so a new one does not rebuild the editor.
@@ -266,161 +286,183 @@ export function MarkdownEditor({
         selection: empty ? null : textStats(state.sliceDoc(from, to)),
       });
     };
+    const extensions: Extension = [
+      history(),
+      // The cursor is drawn by the editor: the caret of WebKitGTK lagged
+      // behind a change next to a widget, such as Tab in a list, and the
+      // old one stayed on screen for a while. The selection stays the
+      // one of the page (`editorTheme`).
+      drawSelection(),
+      EditorView.lineWrapping,
+      // GitHub Flavored Markdown: tables, task lists, strikethrough.
+      // The language of a code block is loaded when one first uses it,
+      // found by its name or by the file the fence names.
+      // Wiki links, tags, block ids and comments come from the core: one grammar for the
+      // editor and the index (ADR-012).
+      markdown({
+        base: markdownLanguage,
+        codeLanguages: codeLanguage,
+        extensions: [wikiLink, hashtag, blockId, noteComment],
+        // Its Enter adds a blank line in a loose list: ours does not.
+        addKeymap: false,
+      }),
+      listContinueKeymap,
+      // "- Text" pasted after "- " makes no second marker.
+      listPaste,
+      syntaxHighlighting(markdownHighlight),
+      preview.current.of(
+        latest.current.sourceMode ? noPreview : livePreviewExtensions,
+      ),
+      editing.current.of(editable(!latest.current.readOnly)),
+      options.current.of(editorOptions(indentPreference.get())),
+      guides.current.of(listGuidesPreference.get() ? listGuides : []),
+      numbers.current.of(lineNumbersPreference.get() ? lineNumbers : []),
+      wide.current.of(wideTables.of(wideTablesOf(latest.current.notePath))),
+      listHangingIndent,
+      imageInput,
+      imageHost.of({
+        load: (target) =>
+          latest.current.images?.load(target) ?? Promise.resolve(null),
+        save: (file) =>
+          latest.current.images?.save(file) ??
+          Promise.reject(new Error("Images cannot be saved here")),
+        importFile: (path) =>
+          latest.current.images?.importFile(path) ??
+          Promise.reject(new Error("Images cannot be saved here")),
+        refuse: (reason) => latest.current.images?.refuse(reason),
+        open: (image) => latest.current.images?.open(image),
+        get sizes() {
+          return latest.current.images?.sizes;
+        },
+      }),
+      linkCompletion,
+      // The word the formatting bar puts on an empty line to type over.
+      formatPlaceholder.of(translate("format.placeholder")),
+      markdownInput,
+      followOnModClick,
+      openWebLinkOnClick,
+      webLinkOpener.of((url) =>
+        latest.current.openWebLink === null
+          ? Promise.reject(new Error("Links cannot be opened here"))
+          : latest.current.openWebLink(url),
+      ),
+      linkPreview,
+      missingLinks,
+      linkHost.of({
+        notes: () => latest.current.links?.notes() ?? Promise.resolve([]),
+        aliases: () => latest.current.links?.aliases() ?? Promise.resolve([]),
+        get current() {
+          return latest.current.links?.current ?? "";
+        },
+        headings: (target) =>
+          latest.current.links?.headings(target) ?? Promise.resolve([]),
+        blocks: (target) =>
+          latest.current.links?.blocks(target) ?? Promise.resolve([]),
+        blockId: (target, from) =>
+          latest.current.links?.blockId(target, from) ?? Promise.resolve(null),
+        missing: (targets) =>
+          latest.current.links?.missing(targets) ?? Promise.resolve(new Set()),
+        onIndexChange: (listener) =>
+          latest.current.links?.onIndexChange(listener) ?? (() => {}),
+        preview: (link) =>
+          latest.current.links?.preview(link) ??
+          Promise.reject(new Error("No preview here")),
+        follow: (link, options) => latest.current.links?.follow(link, options),
+      }),
+      tagHost.of({
+        suggestions: (written) =>
+          latest.current.tags?.suggestions(written) ?? Promise.resolve([]),
+      }),
+      outlineTracker,
+      headingNameSync,
+      headingNameHost.of({
+        enabled: () =>
+          latest.current.title !== undefined &&
+          !latest.current.readOnly &&
+          syncNameWithHeadingPreference.get(),
+        sync: (name) => latest.current.title?.rename(name),
+      }),
+      outlineHost.of({
+        headings: (list) => latest.current.outline?.headings(list),
+        current: (index) => latest.current.outline?.current(index),
+      }),
+      findReplace,
+      layoutIndependentKeys,
+      editorTheme,
+      heldSelection,
+      codeLinesSelected,
+      // Tab indents, as a notes editor should. It never moves the focus
+      // out: the app turns that off (useTabFocusGuard).
+      keymap.of([
+        {
+          key: "Mod-s",
+          preventDefault: true,
+          // Tidied up first, if the setting says so: the save then
+          // writes the note as it is formatted.
+          run: (view) => {
+            if (formatOnSavePreference.get()) formatNoteText(view);
+            latest.current.onSave?.();
+            return true;
+          },
+        },
+        // Comments as Carbon writes them, "%%…%%", not the HTML
+        // comments of the default keymap.
+        {
+          key: "Mod-/",
+          run: (view) => {
+            const spec = toggleComment(view.state);
+            if (spec === null) return false;
+            view.dispatch(spec);
+            return true;
+          },
+        },
+        ...defaultKeymap,
+        ...historyKeymap,
+        indentWithTab,
+      ]),
+      EditorView.contentAttributes.of({ "aria-label": label }),
+      EditorView.updateListener.of((update) => {
+        // Text that came from disk is not an edit to save.
+        const fromDisk = update.transactions.some((transaction) =>
+          transaction.annotation(Transaction.remote),
+        );
+        if (update.docChanged && !fromDisk) {
+          latest.current.onChange?.(update.state.doc.toString());
+        }
+        if (update.docChanged) {
+          clearTimeout(counting);
+          counting = setTimeout(() => {
+            counted = noteTextStats(view.state.doc.toString());
+            report(view.state);
+          }, STATS_DELAY_MS);
+        }
+        if (update.selectionSet) report(update.state);
+      }),
+    ];
+    // A note just renamed starts where its editor was (`handOverView`).
+    const handed = takeHandedView(
+      latest.current.notePath,
+      latest.current.text,
+      extensions,
+    );
     const view = new EditorView({
       parent: host.current,
-      state: EditorState.create({
-        doc: latest.current.text,
-        extensions: [
-          history(),
-          // The cursor is drawn by the editor: the caret of WebKitGTK lagged
-          // behind a change next to a widget, such as Tab in a list, and the
-          // old one stayed on screen for a while. The selection stays the
-          // one of the page (`editorTheme`).
-          drawSelection(),
-          EditorView.lineWrapping,
-          // GitHub Flavored Markdown: tables, task lists, strikethrough.
-          // The language of a code block is loaded when one first uses it,
-          // found by its name or by the file the fence names.
-          // Wiki links, tags, block ids and comments come from the core: one grammar for the
-          // editor and the index (ADR-012).
-          markdown({
-            base: markdownLanguage,
-            codeLanguages: codeLanguage,
-            extensions: [wikiLink, hashtag, blockId, noteComment],
-            // Its Enter adds a blank line in a loose list: ours does not.
-            addKeymap: false,
-          }),
-          listContinueKeymap,
-          // "- Text" pasted after "- " makes no second marker.
-          listPaste,
-          syntaxHighlighting(markdownHighlight),
-          preview.current.of(
-            latest.current.sourceMode ? noPreview : livePreviewExtensions,
-          ),
-          editing.current.of(editable(!latest.current.readOnly)),
-          options.current.of(editorOptions(indentPreference.get())),
-          guides.current.of(listGuidesPreference.get() ? listGuides : []),
-          numbers.current.of(lineNumbersPreference.get() ? lineNumbers : []),
-          wide.current.of(wideTables.of(wideTablesOf(latest.current.notePath))),
-          listHangingIndent,
-          imageInput,
-          imageHost.of({
-            load: (target) =>
-              latest.current.images?.load(target) ?? Promise.resolve(null),
-            save: (file) =>
-              latest.current.images?.save(file) ??
-              Promise.reject(new Error("Images cannot be saved here")),
-            importFile: (path) =>
-              latest.current.images?.importFile(path) ??
-              Promise.reject(new Error("Images cannot be saved here")),
-            refuse: (reason) => latest.current.images?.refuse(reason),
-            open: (image) => latest.current.images?.open(image),
-            get sizes() {
-              return latest.current.images?.sizes;
-            },
-          }),
-          linkCompletion,
-          // The word the formatting bar puts on an empty line to type over.
-          formatPlaceholder.of(translate("format.placeholder")),
-          markdownInput,
-          followOnModClick,
-          openWebLinkOnClick,
-          webLinkOpener.of((url) =>
-            latest.current.openWebLink === null
-              ? Promise.reject(new Error("Links cannot be opened here"))
-              : latest.current.openWebLink(url),
-          ),
-          linkPreview,
-          missingLinks,
-          linkHost.of({
-            notes: () => latest.current.links?.notes() ?? Promise.resolve([]),
-            aliases: () =>
-              latest.current.links?.aliases() ?? Promise.resolve([]),
-            get current() {
-              return latest.current.links?.current ?? "";
-            },
-            headings: (target) =>
-              latest.current.links?.headings(target) ?? Promise.resolve([]),
-            blocks: (target) =>
-              latest.current.links?.blocks(target) ?? Promise.resolve([]),
-            blockId: (target, from) =>
-              latest.current.links?.blockId(target, from) ??
-              Promise.resolve(null),
-            missing: (targets) =>
-              latest.current.links?.missing(targets) ??
-              Promise.resolve(new Set()),
-            onIndexChange: (listener) =>
-              latest.current.links?.onIndexChange(listener) ?? (() => {}),
-            preview: (link) =>
-              latest.current.links?.preview(link) ??
-              Promise.reject(new Error("No preview here")),
-            follow: (link, options) =>
-              latest.current.links?.follow(link, options),
-          }),
-          tagHost.of({
-            suggestions: (written) =>
-              latest.current.tags?.suggestions(written) ?? Promise.resolve([]),
-          }),
-          outlineTracker,
-          outlineHost.of({
-            headings: (list) => latest.current.outline?.headings(list),
-            current: (index) => latest.current.outline?.current(index),
-          }),
-          findReplace,
-          layoutIndependentKeys,
-          editorTheme,
-          heldSelection,
-          codeLinesSelected,
-          // Tab indents, as a notes editor should. It never moves the focus
-          // out: the app turns that off (useTabFocusGuard).
-          keymap.of([
-            {
-              key: "Mod-s",
-              preventDefault: true,
-              // Tidied up first, if the setting says so: the save then
-              // writes the note as it is formatted.
-              run: (view) => {
-                if (formatOnSavePreference.get()) formatNoteText(view);
-                latest.current.onSave?.();
-                return true;
-              },
-            },
-            // Comments as Carbon writes them, "%%…%%", not the HTML
-            // comments of the default keymap.
-            {
-              key: "Mod-/",
-              run: (view) => {
-                const spec = toggleComment(view.state);
-                if (spec === null) return false;
-                view.dispatch(spec);
-                return true;
-              },
-            },
-            ...defaultKeymap,
-            ...historyKeymap,
-            indentWithTab,
-          ]),
-          EditorView.contentAttributes.of({ "aria-label": label }),
-          EditorView.updateListener.of((update) => {
-            // Text that came from disk is not an edit to save.
-            const fromDisk = update.transactions.some((transaction) =>
-              transaction.annotation(Transaction.remote),
-            );
-            if (update.docChanged && !fromDisk) {
-              latest.current.onChange?.(update.state.doc.toString());
-            }
-            if (update.docChanged) {
-              clearTimeout(counting);
-              counting = setTimeout(() => {
-                counted = noteTextStats(view.state.doc.toString());
-                report(view.state);
-              }, STATS_DELAY_MS);
-            }
-            if (update.selectionSet) report(update.state);
-          }),
-        ],
-      }),
+      state:
+        handed?.state ??
+        EditorState.create({ doc: latest.current.text, extensions }),
     });
+    if (handed !== null) {
+      if (handed.view.focused) view.focus();
+      const scroller = scrollParentOf(view.dom);
+      const scrollTop = handed.view.scrollTop;
+      if (scroller !== null) {
+        scroller.scrollTop = scrollTop;
+        // Again once the editor has measured its lines.
+        requestAnimationFrame(() => {
+          scroller.scrollTop = scrollTop;
+        });
+      }
+    }
     editor.current = view;
     report(view.state);
     latestView.current?.(view);
@@ -607,6 +649,7 @@ export function MarkdownEditor({
       readOnly={readOnly}
       notePath={notePath}
       onCloseTab={onCloseTab}
+      title={title}
     >
       <div ref={host} className="flex flex-1 flex-col" />
     </EditorContextMenu>

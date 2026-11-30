@@ -57,3 +57,15 @@ export const focusOnOpenPreference = preference<boolean>(
   (stored) =>
     stored === "true" ? true : stored === "false" ? false : undefined,
 );
+
+/**
+ * Whether the name of a note follows its first heading: once the heading
+ * is edited and left, the note is renamed to it (`headingNameSync`). Off
+ * until it is turned on.
+ */
+export const syncNameWithHeadingPreference = preference<boolean>(
+  "carbon.editor.syncNameWithHeading",
+  false,
+  (stored) =>
+    stored === "true" ? true : stored === "false" ? false : undefined,
+);

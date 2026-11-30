@@ -36,6 +36,7 @@ import {
   START_MODES,
   startModePreference,
   focusOnOpenPreference,
+  syncNameWithHeadingPreference,
 } from "./editor-options";
 import { AppDialog } from "../dialogs/AppDialog";
 import { openDialog, useDialog } from "../dialogs/open-dialog";
@@ -1021,6 +1022,7 @@ function EditorSettings() {
   const startMode = startModePreference.use();
   const indent = indentPreference.use();
   const focusOnOpen = focusOnOpenPreference.use();
+  const syncName = syncNameWithHeadingPreference.use();
   return (
     <Rows>
       <Row label={t("settings.startMode")}>
@@ -1050,6 +1052,13 @@ function EditorSettings() {
           label={t("settings.focusOnOpen")}
           checked={focusOnOpen}
           onChange={focusOnOpenPreference.set}
+        />
+      </Row>
+      <Row label={t("settings.syncNameWithHeading")}>
+        <SettingSwitch
+          label={t("settings.syncNameWithHeading")}
+          checked={syncName}
+          onChange={syncNameWithHeadingPreference.set}
         />
       </Row>
     </Rows>
