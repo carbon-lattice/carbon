@@ -47,11 +47,16 @@ describe("formatNote", () => {
     expect(format(tidy)).toBe(tidy);
   });
 
-  test("starts the body right below the frontmatter", () => {
+  test("puts one blank line between the frontmatter and the body", () => {
     expect(format("---\ntitle: A\n---\n\n\n# Heading\nText")).toBe(
-      "---\ntitle: A\n---\n# Heading\n\nText\n",
+      "---\ntitle: A\n---\n\n# Heading\n\nText\n",
     );
+    expect(format("---\ntitle: A\n---\n# Heading\n")).toBe(
+      "---\ntitle: A\n---\n\n# Heading\n",
+    );
+    expect(formatNote("---\ntitle: A\n---\n\nText\n")).toEqual([]);
     expect(format("---\ntitle: A\n---\n\n\n")).toBe("---\ntitle: A\n---\n");
+    expect(format("\n\nText\n")).toBe("Text\n");
   });
 
   test("puts one blank line around a table", () => {
