@@ -8,7 +8,7 @@ export const GraphView = lazy(() =>
   })),
 );
 export const LocalGraphView = lazy(() =>
-  import("../../features/graph/GraphView").then((module) => ({
+  import("../../features/graph/LocalGraphView").then((module) => ({
     default: module.LocalGraphView,
   })),
 );

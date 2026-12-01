@@ -4,6 +4,7 @@ import type { ShownImage } from "./live-preview-image";
 import { Tooltip } from "../../../ui/Tooltip";
 import { AppDialog } from "../../../ui/dialog/AppDialog";
 import { imageName } from "./web-images";
+import { CloseIcon } from "../../../ui/icons";
 
 /**
  * An image of a note on its own, over the window below its top row, fit
@@ -47,17 +48,7 @@ export function ImageViewer({
           className="absolute top-3 right-3 flex size-8 items-center justify-center rounded-md text-muted outline-none hover:bg-raise hover:text-fg focus-visible:ring-1 focus-visible:ring-line-strong"
           onClick={onClose}
         >
-          <svg
-            viewBox="0 0 10 10"
-            width="12"
-            height="12"
-            aria-hidden="true"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1"
-          >
-            <path d="M0.5 0.5l9 9M9.5 0.5l-9 9" />
-          </svg>
+          <CloseIcon className="size-5" />
         </button>
       </Tooltip>
     </AppDialog>

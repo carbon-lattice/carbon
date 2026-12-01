@@ -2,6 +2,7 @@ import { useT } from "../i18n/i18n";
 import { Tooltip } from "../../ui/Tooltip";
 import { entryLabel, placeOf } from "../vault/place";
 import { useWorkspace, type PaneInfo } from "./workspace";
+import { CloseIcon } from "../../ui/icons";
 
 /**
  * The tabs of the open notes as a list in the sidebar, one under another,
@@ -113,14 +114,7 @@ function PaneTabs({
                 onClose(tab.id);
               }}
             >
-              <svg viewBox="0 0 16 16" aria-hidden="true" className="size-5">
-                <path
-                  d="M4 4l8 8M12 4l-8 8"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                />
-              </svg>
+              <CloseIcon className="size-5" />
             </button>
           </div>
         );

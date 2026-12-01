@@ -4,6 +4,13 @@ import { APP_MARK_ROOM, WINDOW_CONTROLS_ROOM } from "../panels/layout";
 import { useWindowState, type WindowFrame } from "./window-frame";
 import { Tooltip } from "../../../ui/Tooltip";
 import { log } from "../../../features/log/log";
+import {
+  CloseWindowIcon,
+  MaximizeIcon,
+  MinimizeIcon,
+  UnmaximizeIcon,
+  type IconComponent,
+} from "../../../ui/icons";
 
 /**
  * Minimize, maximize or restore, and close, in the top right corner of the
@@ -98,29 +105,19 @@ export function WindowControls({
         <ControlButton
           label={t("window.minimize")}
           onClick={act(frame.minimize)}
-        >
-          <path d="M2.5 8h11" />
-        </ControlButton>
+          icon={MinimizeIcon}
+        />
         <ControlButton
           label={maximized ? t("window.restore") : t("window.maximize")}
           onClick={act(frame.toggleMaximize)}
-        >
-          {maximized ? (
-            <>
-              <rect x="2.5" y="4.5" width="9" height="9" rx="1" />
-              <path d="M4.5 4.5v-1a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-1" />
-            </>
-          ) : (
-            <rect x="2.5" y="2.5" width="11" height="11" rx="1" />
-          )}
-        </ControlButton>
+          icon={maximized ? UnmaximizeIcon : MaximizeIcon}
+        />
         <ControlButton
           label={t("window.close")}
           danger
           onClick={act(frame.close)}
-        >
-          <path d="M3 3l10 10M13 3L3 13" />
-        </ControlButton>
+          icon={CloseWindowIcon}
+        />
       </div>
     </div>
   );
@@ -130,14 +127,13 @@ function ControlButton({
   label,
   danger = false,
   onClick,
-  children,
+  icon: ButtonIcon,
 }: {
   label: string;
   /** Red on hover: the button that closes the window. */
   danger?: boolean;
   onClick: () => void;
-  /** The shapes of the icon. */
-  children: ReactNode;
+  icon: IconComponent;
 }) {
   return (
     <Tooltip label={label}>
@@ -154,18 +150,7 @@ function ControlButton({
         {/* Drawn as the other icons of the app, on 16 by 16 and scaled
           with the interface: whole at any zoom. Lines snapped to whole
           pixels were sharper at 100%, but lost an edge zoomed out. */}
-        <svg
-          viewBox="0 0 16 16"
-          aria-hidden="true"
-          className="size-4.5"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.25"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          {children}
-        </svg>
+        <ButtonIcon className="size-4.5" />
       </button>
     </Tooltip>
   );

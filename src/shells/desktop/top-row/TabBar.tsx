@@ -1,6 +1,7 @@
 import { useT } from "../../../features/i18n/i18n";
 import { APP_MARK_ROOM, WINDOW_CONTROLS_ROOM } from "../panels/layout";
 import { Tooltip } from "../../../ui/Tooltip";
+import { CloseIcon } from "../../../ui/icons";
 
 export interface TabBarTab {
   id: number;
@@ -83,14 +84,7 @@ export function TabBar({
                 className="mr-1 flex size-6 shrink-0 items-center justify-center rounded-sm text-faint hover:bg-line-strong/50 hover:text-fg"
                 onClick={() => onClose(tab.id)}
               >
-                <svg viewBox="0 0 16 16" aria-hidden="true" className="size-5">
-                  <path
-                    d="M4 4l8 8M12 4l-8 8"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                  />
-                </svg>
+                <CloseIcon className="size-5" />
               </button>
             </div>
           );

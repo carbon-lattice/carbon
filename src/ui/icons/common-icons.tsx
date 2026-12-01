@@ -105,7 +105,12 @@ export const FilterIcon = createIcon(
     <path d="M3.75 5.75h12.5M3.75 10.25h12.5M3.75 14.75h12.5" />
     <path d="M7.25 3.75v4M12.75 8.25v4M9.25 12.75v4" />
   </>,
-  { viewBox: "0 0 20 20", strokeWidth: 1.5, strokeLinecap: "square" },
+  {
+    viewBox: "0 0 20 20",
+    strokeWidth: 1.5,
+    strokeLinecap: "square",
+    strokeLinejoin: "miter",
+  },
 );
 
 /** A bug: the head, the body with its seam, three legs a side. */
@@ -115,5 +120,14 @@ export const BugIcon = createIcon(
     <path d="M6 5.5V5a2 2 0 0 1 4 0v.5" />
     <rect x="4.5" y="5.5" width="7" height="8.25" rx="3.5" />
     <path d="M8 8.25v3.5M4.5 9.75H2.25M13.75 9.75H11.5M4.75 7.5 2.75 6M11.25 7.5l2-1.5M4.75 12.25l-2 1.5M11.25 12.25l2 1.5" />
+  </>,
+);
+
+/** A stopwatch: the dial, its hand, the button on top. How long it took. */
+export const StopwatchIcon = createIcon(
+  "StopwatchIcon",
+  <>
+    <circle cx="8" cy="9" r="5" />
+    <path d="M8 9V6.5M6.5 2.5h3M8 2.5V4M12 4.5l1-1" />
   </>,
 );

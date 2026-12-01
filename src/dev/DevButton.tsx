@@ -19,6 +19,8 @@ import {
 } from "../features/updates/update-state";
 import { useIndexStatus } from "../features/vault/use-index-status";
 import { Tooltip } from "../ui/Tooltip";
+import { DialogCloseButton } from "../ui/dialog/DialogHeader";
+import { BugIcon } from "../ui/icons";
 
 /**
  * The dev tools at hand, mounted by the shell in dev builds only: an orange
@@ -45,21 +47,7 @@ function DevButton({ vault }: { vault: Vault | null }) {
           onClick={() => setOpen(!open)}
         >
           <span className="flex size-8 items-center justify-center rounded-md transition-colors duration-100 group-hover:bg-dev/15 group-focus-visible:ring-1 group-focus-visible:ring-dev/60 group-aria-pressed:bg-dev/15">
-            <svg
-              viewBox="0 0 16 16"
-              aria-hidden
-              className="size-5"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.25"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              {/* A bug: the head, the body with its seam, three legs a side. */}
-              <path d="M6 5.5V5a2 2 0 0 1 4 0v.5" />
-              <rect x="4.5" y="5.5" width="7" height="8.25" rx="3.5" />
-              <path d="M8 8.25v3.5M4.5 9.75H2.25M13.75 9.75H11.5M4.75 7.5 2.75 6M11.25 7.5l2-1.5M4.75 12.25l-2 1.5M11.25 12.25l2 1.5" />
-            </svg>
+            <BugIcon className="size-5" />
           </span>
         </button>
       </Tooltip>
@@ -74,22 +62,7 @@ function DevButton({ vault }: { vault: Vault | null }) {
           <Dialog.Title className="text-ui font-semibold text-dev">
             Dev tools
           </Dialog.Title>
-          <Dialog.Close
-            aria-label="Close"
-            className="flex size-6 items-center justify-center rounded-md text-muted outline-none hover:bg-raise hover:text-fg focus-visible:ring-1 focus-visible:ring-line-strong"
-          >
-            <svg
-              viewBox="0 0 16 16"
-              aria-hidden
-              className="size-3.5"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-            >
-              <path d="M4 4l8 8M12 4l-8 8" />
-            </svg>
-          </Dialog.Close>
+          <DialogCloseButton small />
         </div>
 
         {vault === null ? (

@@ -1,0 +1,67 @@
+import { type ReactNode } from "react";
+import { Tooltip } from "../../../ui/Tooltip";
+import { ResetIcon } from "../../../ui/icons";
+
+export function Rows({
+  title,
+  children,
+}: {
+  title?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="flex flex-col gap-2">
+      {title !== undefined && (
+        <h3 className="px-1 text-small font-medium text-muted">{title}</h3>
+      )}
+      <div className="flex flex-col divide-y divide-line rounded-lg border border-line">
+        {children}
+      </div>
+    </section>
+  );
+}
+
+export function Row({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex min-h-12 items-center justify-between gap-4 px-4 py-2">
+      <span className="min-w-0">{label}</span>
+      {children}
+    </div>
+  );
+}
+
+/**
+ * Puts a setting back to its default: an arrow turning back, framed as
+ * the control of the setting beside it. Faded while the setting is the
+ * default, so the row keeps its layout.
+ */
+export function ResetButton({
+  label,
+  disabled,
+  onReset,
+}: {
+  label: string;
+  disabled: boolean;
+  onReset: () => void;
+}) {
+  return (
+    <Tooltip label={label}>
+      <button
+        type="button"
+        aria-label={label}
+        disabled={disabled}
+        // Framed as the list button beside it.
+        className="flex size-7 shrink-0 items-center justify-center rounded-md border border-line-strong bg-panel text-muted outline-none hover:bg-raise hover:text-fg focus-visible:ring-1 focus-visible:ring-line-strong disabled:opacity-50 disabled:hover:bg-panel disabled:hover:text-muted"
+        onClick={onReset}
+      >
+        <ResetIcon className="size-5" />
+      </button>
+    </Tooltip>
+  );
+}

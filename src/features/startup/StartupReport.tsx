@@ -7,6 +7,7 @@ import {
   type StartupRowId,
   type StartupValue,
 } from "./startup-report";
+import { CheckIcon, CopyIcon } from "../../ui/icons";
 
 const LABELS: Record<StartupRowId, MessageKey> = {
   shown: "startup.shown",
@@ -114,25 +115,11 @@ export function CopyStartupButton({
 
   return (
     <button type="button" className={className} onClick={copy}>
-      <svg
-        viewBox="0 0 16 16"
-        aria-hidden
-        className="size-3.5"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.25"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        {copied ? (
-          <path d="M3 8.5l3 3 7-7" />
-        ) : (
-          <>
-            <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" />
-            <path d="M10.5 5.5V4a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 4v5A1.5 1.5 0 0 0 4 10.5h1.5" />
-          </>
-        )}
-      </svg>
+      {copied ? (
+        <CheckIcon className="size-3.5" strokeWidth={1.25} />
+      ) : (
+        <CopyIcon className="size-3.5" />
+      )}
       {copied ? t("startup.copied") : t("startup.copy")}
     </button>
   );

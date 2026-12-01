@@ -10,6 +10,7 @@ import type {
   TabSwitcher as Switcher,
   TabSwitcherRow,
 } from "./use-tab-switcher";
+import { CloseIcon } from "../../ui/icons";
 
 /**
  * The tab switcher dialog, in the look of the quick switcher. The arrow
@@ -231,14 +232,7 @@ function Row({
                 onClose();
               }}
             >
-              <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4">
-                <path
-                  d="M4 4l8 8M12 4l-8 8"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                />
-              </svg>
+              <CloseIcon className="size-4" />
             </button>
           </>
         ) : (

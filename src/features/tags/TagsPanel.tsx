@@ -5,9 +5,10 @@ import { NameInput } from "../file-tree/NameInput";
 import { useT } from "../i18n/i18n";
 import type { TagsView } from "./use-tags";
 import { Tooltip } from "../../ui/Tooltip";
-import { MenuItemBody } from "../../ui/menu/MenuItemBody";
 import { sortTags, tagSortPreference } from "./tag-sort";
-import { RenameIcon } from "../../ui/icons";
+import { CloseIcon, RenameIcon } from "../../ui/icons";
+import { DisclosureChevron } from "../../ui/DisclosureChevron";
+import { MenuItem, MenuItemBody, MenuPanel } from "../../ui/menu";
 
 interface TagsPanelProps {
   tags: TagsView;
@@ -17,9 +18,6 @@ interface TagsPanelProps {
 
 /** Pixels a nested tag is moved in by, as in the file tree. */
 const INDENT = 14;
-
-const menuItem =
-  "flex h-7 cursor-default items-center gap-2 rounded-sm px-2 outline-none select-none data-highlighted:bg-raise";
 
 /**
  * The tags of the vault as a tree, each with the number of its notes, in
@@ -108,25 +106,20 @@ export function TagsPanel({ tags, onOpen }: TagsPanelProps) {
           )}
         </ContextMenu.Trigger>
         {menuTag !== null && (
-          <ContextMenu.Portal>
-            <ContextMenu.Positioner className="z-50 outline-none">
-              <ContextMenu.Popup
-                finalFocus={() => pendingRename.current === null}
-                className="min-w-44 rounded-md border border-line bg-bg p-1 text-ui text-fg shadow-dialog outline-none"
-              >
-                <ContextMenu.Item
-                  className={menuItem}
-                  onClick={() => {
-                    pendingRename.current = menuTag;
-                  }}
-                >
-                  <MenuItemBody icon={RenameIcon} keys="F2">
-                    {t("tags.rename")}
-                  </MenuItemBody>
-                </ContextMenu.Item>
-              </ContextMenu.Popup>
-            </ContextMenu.Positioner>
-          </ContextMenu.Portal>
+          <MenuPanel
+            popup={{ finalFocus: () => pendingRename.current === null }}
+            className="min-w-44"
+          >
+            <MenuItem
+              onClick={() => {
+                pendingRename.current = menuTag;
+              }}
+            >
+              <MenuItemBody icon={RenameIcon} keys="F2">
+                {t("tags.rename")}
+              </MenuItemBody>
+            </MenuItem>
+          </MenuPanel>
         )}
       </ContextMenu.Root>
       {tags.selected !== null && (
@@ -183,7 +176,7 @@ function TagRow({
           }`}
           onClick={() => tags.toggle(node.tag)}
         >
-          <Chevron open={open} />
+          <DisclosureChevron open={open} />
         </button>
         {renaming ? (
           // The whole tag: renaming can move it under another one too.
@@ -263,15 +256,7 @@ function TagNotes({
             className="ml-auto flex size-5 shrink-0 items-center justify-center rounded-sm text-faint hover:bg-raise hover:text-fg"
             onClick={() => tags.select(null)}
           >
-            <svg viewBox="0 0 16 16" aria-hidden="true" className="size-3.5">
-              <path
-                d="M4 4l8 8M12 4l-8 8"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-              />
-            </svg>
+            <CloseIcon className="size-3.5" />
           </button>
         </Tooltip>
       </div>
@@ -307,23 +292,6 @@ function TagNotes({
         ) : null}
       </div>
     </section>
-  );
-}
-
-function Chevron({ open }: { open: boolean }) {
-  return (
-    <svg
-      viewBox="0 0 16 16"
-      aria-hidden="true"
-      className={`size-3.5 text-faint ${open ? "rotate-90" : ""}`}
-    >
-      <path
-        d="M6 4l4 4-4 4"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-      />
-    </svg>
   );
 }
 

@@ -1,4 +1,4 @@
-import type { NotePath, SaveState, Vault } from "@carbon/core";
+import type { NotePath, Vault } from "@carbon/core";
 import {
   useCallback,
   useLayoutEffect,
@@ -11,7 +11,6 @@ import { useT } from "../i18n/i18n";
 import { useWorkspace } from "../workspace/workspace";
 import { ConflictDialog } from "./ConflictDialog";
 import { MarkdownEditor, type NoteName } from "./MarkdownEditor";
-import { NoteNameField } from "./header/NoteNameField";
 import { NoteTitleField } from "./header/NoteTitleField";
 import type { OutlineLink } from "./outline";
 import { useNoteDocument } from "./use-note-document";
@@ -21,18 +20,8 @@ import { useWheelTextSize } from "./use-wheel-text-size";
 import { useNoteLinks } from "./links/use-note-links";
 import { useNoteTags } from "./links/use-note-tags";
 import { useNoteTitle } from "./header/use-note-title";
-import { Tooltip } from "../../ui/Tooltip";
 import { ScrollArea } from "../../ui/ScrollArea";
 import { NoteStatsBar } from "./stats/NoteStatsBar";
-import {
-  HEADER_PARTS,
-  hiddenHeaderPreference,
-  hiddenStatsPreference,
-  type HeaderPart,
-} from "./header/bar-parts";
-import { BarPartsMenu } from "./header/BarPartsMenu";
-import type { MessageKey } from "../i18n/i18n";
-import { ContextMenu } from "@base-ui/react/context-menu";
 import type { NoteStats } from "./stats/note-stats";
 import { focusOnOpenPreference } from "../settings/editor-options";
 import {
@@ -42,20 +31,13 @@ import {
   noteWidthPreference,
 } from "../settings/note-style";
 import type { EditorView } from "@codemirror/view";
-import { FormatBar, FormatBarIcon } from "./formatting/FormatBar";
-import { NoteModeMenu } from "./header/NoteModeMenu";
+import { FormatBar } from "./formatting/FormatBar";
 import type { NoteMode } from "./header/use-note-mode";
 import { useFormatNote } from "./formatting/use-format-note";
 import { useInsertFootnote } from "./formatting/use-insert-footnote";
-import {
-  FolderPathIcon,
-  FormatNoteIcon,
-  HistoryIcon,
-  type IconComponent,
-  KeyboardIcon,
-  NoteModeIcon,
-  NoteNameIcon,
-} from "../../ui/icons";
+import { NoteHeader } from "./header/NoteHeader";
+import { SaveIndicator } from "./stats/SaveIndicator";
+import { ErrorBanner } from "../../ui/ErrorBanner";
 
 interface NoteEditorProps {
   vault: Vault;
@@ -124,9 +106,6 @@ export function NoteEditor({
   // At full width the column has no sides of its own: no lines.
   const borders = showBorders && width !== "full";
   const formatBar = formatBarPreference.use();
-  // Before the returns below: a hook is called on every render.
-  const hiddenHeader = hiddenHeaderPreference.use();
-  const shows = (part: HeaderPart) => !hiddenHeader.includes(part);
   const formatNote = useFormatNote(getView, active, readingMode);
   useInsertFootnote(getView, active, readingMode);
   const scroll = useRef<HTMLDivElement>(null);
@@ -168,87 +147,23 @@ export function NoteEditor({
   return (
     // Ctrl and the wheel anywhere over the note change its text size.
     <div ref={wheelTextSize} className="flex h-full flex-col">
-      {/* The right button shows or hides each part but the name. */}
-      <ContextMenu.Root>
-        <ContextMenu.Trigger
-          render={
-            <header className="flex h-11 shrink-0 items-center gap-1 border-b border-line px-1.5" />
-          }
-        >
-          {shows("history") && history}
-          <NoteNameField
-            path={path}
-            title={title}
-            readOnly={readingMode}
-            showFolder={shows("path")}
-            showName={shows("name")}
-          />
-          {/* Nothing is formatted while reading: the buttons wait for
-            editing. */}
-          {shows("format") && (
-            <Tooltip
-              label={t("editor.formatNote")}
-              shortcut={formatNote.shortcut}
-            >
-              <button
-                type="button"
-                aria-label={t("editor.formatNote")}
-                disabled={readingMode}
-                className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted transition-colors duration-100 hover:bg-selected hover:text-fg disabled:pointer-events-none disabled:opacity-40"
-                onClick={formatNote.run}
-              >
-                <svg
-                  viewBox="0 0 16 16"
-                  aria-hidden="true"
-                  className="size-5"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.25"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  {/* A wand, with sparks by its tip. */}
-                  <path d="M2.5 13.5l7.25-7.25M8.5 5l2.5 2.5M11.5 1.75v2M10.5 2.75h2M13.75 5.5v2M12.75 6.5h2M5 2v1.5M4.25 2.75h1.5" />
-                </svg>
-              </button>
-            </Tooltip>
-          )}
-          {shows("formatBar") && (
-            <Tooltip label={t("format.bar")}>
-              <button
-                type="button"
-                aria-label={t("format.bar")}
-                aria-pressed={formatBar}
-                disabled={readingMode}
-                className={
-                  "flex size-8 shrink-0 items-center justify-center rounded-md transition-colors duration-100 hover:bg-selected hover:text-fg disabled:pointer-events-none disabled:opacity-40 " +
-                  (formatBar && !readingMode ? "text-fg" : "text-muted")
-                }
-                onClick={() => formatBarPreference.set(!formatBar)}
-              >
-                <FormatBarIcon className="size-5" />
-              </button>
-            </Tooltip>
-          )}
-          {shows("mode") && (
-            <NoteModeMenu mode={mode} onChange={onModeChange} />
-          )}
-        </ContextMenu.Trigger>
-        <BarPartsMenu
-          parts={HEADER_PARTS}
-          items={HEADER_ITEMS}
-          hidden={hiddenHeaderPreference}
-        />
-      </ContextMenu.Root>
+      <NoteHeader
+        path={path}
+        title={title}
+        history={history}
+        mode={mode}
+        onModeChange={onModeChange}
+        formatNote={formatNote}
+      />
       {images.error !== null && (
-        <EditorAlert message={images.error} onDismiss={images.dismissError} />
+        <ErrorBanner message={images.error} onDismiss={images.dismissError} />
       )}
       {links.error !== null && (
-        <EditorAlert message={links.error} onDismiss={links.dismissError} />
+        <ErrorBanner message={links.error} onDismiss={links.dismissError} />
       )}
       {/* The title above the text tells it itself, when it is shown. */}
       {title.error !== null && !inlineTitle && (
-        <EditorAlert
+        <ErrorBanner
           message={t("editor.renameFailed", { reason: title.error })}
           onDismiss={title.dismissError}
         />
@@ -343,124 +258,5 @@ export function NoteEditor({
         />
       )}
     </div>
-  );
-}
-
-/** A problem with the note that the user can read and close. */
-function EditorAlert({
-  message,
-  onDismiss,
-}: {
-  message: string;
-  onDismiss: () => void;
-}) {
-  const t = useT();
-  return (
-    <div
-      role="alert"
-      className="flex shrink-0 items-start gap-2 border-b border-line px-3 py-2 text-small"
-    >
-      <p className="min-w-0 flex-1 text-danger">{message}</p>
-      <button type="button" className={indicatorButton} onClick={onDismiss}>
-        {t("common.dismiss")}
-      </button>
-    </div>
-  );
-}
-
-/** The parts of the bar above a note, in its right-click menu. */
-const HEADER_ITEMS: Record<
-  HeaderPart,
-  { label: MessageKey; icon: IconComponent }
-> = {
-  history: { label: "header.showHistory", icon: HistoryIcon },
-  path: { label: "header.showPath", icon: FolderPathIcon },
-  name: { label: "header.showName", icon: NoteNameIcon },
-  format: { label: "header.showFormat", icon: FormatNoteIcon },
-  formatBar: { label: "header.showFormatBar", icon: KeyboardIcon },
-  mode: { label: "header.showMode", icon: NoteModeIcon },
-};
-
-interface SaveIndicatorProps {
-  save: SaveState;
-  onRetry: () => void;
-  /** Opens the conflict question again. */
-  onResolve: () => void;
-}
-
-const indicatorButton =
-  "shrink-0 rounded-sm border border-line-strong px-1.5 hover:bg-raise";
-
-/**
- * Tells whether the edits are on disk, at the start of the bar below the
- * note (`NoteStatsBar`). Never by color alone. That they are, or are
- * being saved, can be hidden from the menu of the bar.
- */
-function SaveIndicator({ save, onRetry, onResolve }: SaveIndicatorProps) {
-  const t = useT();
-  // Hidden from the menu of the bar: only that all is well. A save that
-  // failed and a conflict are told all the same.
-  const showSaved = !hiddenStatsPreference.use().includes("save");
-  if (save.status === "saved" || save.status === "unsaved") {
-    if (!showSaved) return null;
-    const saved = save.status === "saved";
-    const label = t(saved ? "save.saved" : "save.unsaved");
-    // A mark and a word, the mark told apart by its shape: a dot while
-    // there are edits to save, a tick drawn in once they are on disk.
-    return (
-      <span role="status" className="flex shrink-0 items-center gap-1.5">
-        {/* As wide for both, so the word does not move. */}
-        <span className="flex size-3.5 items-center justify-center">
-          {saved ? (
-            <svg
-              key="saved"
-              viewBox="0 0 16 16"
-              aria-hidden="true"
-              className="size-3.5"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path
-                d="M3.5 8.5l3 3 6-7"
-                pathLength={1}
-                className="cb-save-tick"
-              />
-            </svg>
-          ) : (
-            <span
-              key="unsaved"
-              aria-hidden="true"
-              className="cb-save-dot size-1.5 rounded-full bg-muted"
-            />
-          )}
-        </span>
-        {label}
-      </span>
-    );
-  }
-  if (save.status === "conflict") {
-    return (
-      <span role="alert" className="flex min-w-0 items-center gap-2">
-        <span className="truncate text-danger">{t("save.conflict")}</span>
-        <button type="button" className={indicatorButton} onClick={onResolve}>
-          {t("save.resolve")}
-        </button>
-      </span>
-    );
-  }
-  return (
-    <span role="alert" className="flex min-w-0 items-center gap-2">
-      <Tooltip label={save.message}>
-        <span className="truncate text-danger">
-          {t("save.failed", { reason: save.message })}
-        </span>
-      </Tooltip>
-      <button type="button" className={indicatorButton} onClick={onRetry}>
-        {t("save.retry")}
-      </button>
-    </span>
   );
 }
