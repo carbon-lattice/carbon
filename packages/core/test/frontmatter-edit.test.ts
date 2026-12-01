@@ -72,6 +72,16 @@ describe("editFrontmatter", () => {
     ).toBe(note("a: 1", "tags: [x]", "c: 3"));
   });
 
+  test("keeps the comment above a renamed key, and after it", () => {
+    expect(
+      edited(note("# About", "a: 1 # one", "b: 2"), {
+        kind: "rename",
+        from: "a",
+        to: "c",
+      }),
+    ).toBe(note("# About", "c: 1 # one", "b: 2"));
+  });
+
   test("removes a key, and the last one the whole block", () => {
     expect(edited(note("a: 1", "b: 2"), { kind: "remove", key: "a" })).toBe(
       note("b: 2"),

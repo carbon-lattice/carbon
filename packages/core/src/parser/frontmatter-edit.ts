@@ -1,5 +1,6 @@
 import {
   isMap,
+  isNode,
   isScalar,
   isSeq,
   parse,
@@ -65,7 +66,14 @@ export function editFrontmatter(
     if (doc.has(edit.to)) return null;
     const pair = map.items.find((item) => keyOf(item.key) === edit.from);
     if (pair === undefined) return null;
-    pair.key = doc.createNode(edit.to);
+    // The comment above the key, or after it, stays with the new one.
+    const key = doc.createNode(edit.to);
+    if (isNode(pair.key)) {
+      key.commentBefore = pair.key.commentBefore;
+      key.spaceBefore = pair.key.spaceBefore;
+      key.comment = pair.key.comment;
+    }
+    pair.key = key;
   } else {
     if (!doc.delete(edit.key)) return null;
     // No properties left, no block: an empty one is not written.
