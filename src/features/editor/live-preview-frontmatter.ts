@@ -11,6 +11,7 @@ import {
   Facet,
   Prec,
   type Range,
+  type Transaction,
   StateEffect,
   StateField,
 } from "@codemirror/state";
@@ -276,6 +277,8 @@ export const frontmatterPreview = [
       : Decoration.none,
   ),
   EditorState.transactionFilter.of((transaction) => {
+    // Typing and deleting stay on their side of the block: dropped whole.
+    if (crossesBlock(transaction)) return [];
     const moved = keptOut(transaction.state, transaction.newSelection);
     return moved === null
       ? transaction
@@ -351,6 +354,31 @@ function keptOut(
     return next;
   });
   return moved ? EditorSelection.create(ranges, selection.mainIndex) : null;
+}
+
+/**
+ * Whether a typed or deleted change runs across the line break between
+ * the frontmatter and the text: Backspace at the start of the text, Delete
+ * at the end of the YAML, or a selection over both typed over. It would
+ * join the text to the closing "---" and break the block.
+ */
+function crossesBlock(transaction: Transaction): boolean {
+  if (!transaction.docChanged) return false;
+  if (
+    !transaction.isUserEvent("input") &&
+    !transaction.isUserEvent("delete") &&
+    !transaction.isUserEvent("move")
+  ) {
+    return false;
+  }
+  const end = frontmatterEnd(transaction.startState);
+  if (end === null || end >= transaction.startState.doc.length) return false;
+  let crosses = false;
+  transaction.changes.iterChangedRanges((fromA, toA) => {
+    // All of the frontmatter, from the start, may go.
+    if (fromA > 0 && fromA <= end && toA > end) crosses = true;
+  });
+  return crosses;
 }
 
 /**
@@ -516,7 +544,8 @@ function openSource(view: EditorView) {
 
 /**
  * Down from the very start of the note, or up from the line below the
- * block, moves the cursor into its YAML: on its first or last key.
+ * block, moves the cursor into its YAML: on its first key, or on its last
+ * line, the closing "---".
  */
 function enter(view: EditorView, direction: 1 | -1): boolean {
   const { state } = view;
@@ -531,7 +560,9 @@ function enter(view: EditorView, direction: 1 | -1): boolean {
     direction === -1 &&
     state.doc.lineAt(main.head).number === closing.number + 1
   ) {
-    target = state.doc.line(Math.max(1, closing.number - 1)).from;
+    // The last line of the YAML, its closing "---", in the same column.
+    const column = main.head - state.doc.lineAt(main.head).from;
+    target = closing.from + Math.min(column, closing.length);
   } else {
     return false;
   }
