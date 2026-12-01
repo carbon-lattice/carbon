@@ -37,6 +37,9 @@ import type { TreeScope } from "../../features/file-tree/use-file-tree";
 import { OutlinePanel } from "../../features/outline/OutlinePanel";
 import { SearchDialog } from "../../features/search/SearchDialog";
 import { TagsPanel } from "../../features/tags/TagsPanel";
+import { PropertiesPanel } from "../../features/properties/PropertiesPanel";
+import { PropertySortMenu } from "../../features/properties/PropertySortMenu";
+import { useProperties } from "../../features/properties/use-properties";
 import { TrashPanel } from "../../features/trash/TrashPanel";
 import { TabsPanel } from "../../features/workspace/TabsPanel";
 import {
@@ -332,6 +335,14 @@ export function DesktopShell({
           },
         },
         {
+          id: "shell.properties",
+          title: t("shell.showProperties"),
+          run: () => {
+            revealSidebar();
+            showSidebarView("properties");
+          },
+        },
+        {
           id: "shell.drafts",
           title: t("shell.showDrafts"),
           run: () => {
@@ -486,7 +497,7 @@ export function DesktopShell({
 
 /**
  * The views of the sidebar, one at a time: the tabs, the files, the
- * bookmarks, the tags, the drafts and the trash. Each is shown by its button of the
+ * bookmarks, the tags, the properties, the drafts and the trash. Each is shown by its button of the
  * toolbar or from the palette. They stay
  * mounted: switching keeps the open folders and the open tags. Search is
  * a dialog of its own (`SearchHost`).
@@ -505,6 +516,7 @@ function SidebarContent({
 }) {
   const t = useT();
   const tags = useTags(vault, view === "tags");
+  const properties = useProperties(vault, view === "properties");
   const trash = useTrash(vault, view === "trash");
   const bookmarks = useBookmarks(vault);
   useBookmarkCommand(bookmarks);
@@ -530,6 +542,9 @@ function SidebarContent({
       )}
       {view === "tags" && (
         <SidebarToolRow groups={[<TagSortMenu key="sort" />]} />
+      )}
+      {view === "properties" && (
+        <SidebarToolRow groups={[<PropertySortMenu key="sort" />]} />
       )}
       {view === "trash" && (
         <SidebarToolRow groups={[<TrashSortMenu key="sort" />]} />
@@ -574,6 +589,18 @@ function SidebarContent({
       >
         <TagsPanel
           tags={tags}
+          onOpen={(path, newTab) =>
+            open(path, { target: newTab ? "newTab" : "here" })
+          }
+        />
+      </div>
+      <div
+        role="region"
+        aria-label={t("shell.properties")}
+        className={view === "properties" ? "min-h-0 flex-1" : "hidden"}
+      >
+        <PropertiesPanel
+          properties={properties}
           onOpen={(path, newTab) =>
             open(path, { target: newTab ? "newTab" : "here" })
           }
@@ -652,7 +679,7 @@ const SHOW_TIMING =
 
 /**
  * The toolbar at the left edge: the views of the sidebar (the tabs, the
- * files, the bookmarks, the tags, the drafts and the trash), which show in the
+ * files, the bookmarks, the tags, the properties, the drafts and the trash), which show in the
  * sidebar and hide it when it shows them already, and a few commands,
  * each of which can be hidden (`hiddenToolsPreference`). The search of
  * the text has no button: Ctrl+Shift+F and the palette open it. At the
@@ -728,6 +755,7 @@ function ToolbarHost({
     filesItem,
     sidebarItem("bookmarks", t("shell.bookmarks"), toolbarIcons.bookmarks),
     sidebarItem("tags", t("shell.tags"), toolbarIcons.tags),
+    sidebarItem("properties", t("shell.properties"), toolbarIcons.properties),
     sidebarItem("drafts", t("shell.drafts"), toolbarIcons.drafts),
     sidebarItem("trash", t("shell.trash"), toolbarIcons.trash),
     ...command("switcher.open", toolbarIcons.note),

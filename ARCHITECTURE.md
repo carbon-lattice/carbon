@@ -292,6 +292,7 @@ vault.links.backlinks(path) / outgoing(path) / unresolved() / suggest(prefix)
 vault.links.unlinked(path) / linkMention(source, at, target) / aliases()
 vault.search.query(text) / locate(path, text) / titles(text)
 vault.tags.all() / tree() / notes(tag) / of(path) / suggestions(path, written) / rename(from, to)
+vault.properties.all() / notes(key) / rename(from, to)
 vault.graph.global({ missing, tag }) / local(path, depth, { missing })
 
 vault.on('changed', ...)        // file added, changed or removed outside the editor
@@ -437,6 +438,7 @@ Desktop and phone layouts differ too much to stretch one layout over both. Carbo
 - A shell decides which features it mounts. A reduced mobile feature set needs no conditions scattered through the code.
 - Bookmarks (C-620) are a view of the sidebar with a button of their own: notes and images, added from the menu of the file tree or by the command "Add to bookmarks" for the open note, opened with a click, taken off with the bookmark of the row.
 - Searching all notes is a dialog over the blurred window, as the quick switcher (C-619): Ctrl+Shift+F, the toolbar or the palette open it, the arrow keys and Enter open a hit at its first match, and the last query stays for the next time. While it is shut it does not search.
+- The properties (`src/features/properties`) are a view of the sidebar with a button of their own, as the tags: every key of the frontmatter of the vault but `tags` and `aliases`, each with its count of notes (`vault.properties.all`, from the `properties` table), sorted as the tags can be. A click on one lists its notes below, each with its value; the right button or F2 renames it in every note (`vault.properties.rename`, through `editFrontmatter`, so values, comments and the order of keys stay).
 - The drafts and the trash (ADR-031) show in the sidebar of the desktop shell, from their toolbar buttons or the palette, as the files and the tags: the sidebar has no row of tabs, each view is opened by its button. The drafts are the file tree (`FileTree` with `scope="drafts"`), so everything the tree does works there, and its menu moves a note between the drafts and the vault. The trash (`src/features/trash`) lists what was deleted, the latest first, to read (a note or an image opens in a dialog, read only, with "Restore"), to restore or to take out: to the system trash or for good, asked each time in a dialog over the blurred window, as the other dialogs, for one item or with "Empty trash" for all. Where deleting goes, the vault trash or the system one, is a setting (`deleteToPreference`).
 
 Three rules that keep a second shell cheap:

@@ -54,7 +54,7 @@ This is why the core is fully testable with `bun test`: `packages/core/test/fake
 
 ### Core
 
-- `Vault.open(path, platform)` returns the single object the UI talks to: `vault.notes`, `folders`, `attachments`, `links`, `search`, `tags`, `graph`, `bookmarks`, `trash`, plus events (`changed`, `tree`, `conflict`, `rewritten`, `index:progress|ready|updated`, ...). See ARCHITECTURE.md §6.
+- `Vault.open(path, platform)` returns the single object the UI talks to: `vault.notes`, `folders`, `attachments`, `links`, `search`, `tags`, `properties`, `graph`, `bookmarks`, `trash`, plus events (`changed`, `tree`, `conflict`, `rewritten`, `index:progress|ready|updated`, ...). See ARCHITECTURE.md §6.
 - **Files are the source of truth; the SQLite index is a cache.** On a schema version mismatch it is deleted and rebuilt, so there are no migrations. All SQL lives in the core behind `IndexStore` (`index/index-store.ts`); the platform only executes statements.
 - Writes are atomic (temp file + rename) and guarded by a content hash: `notes.write(path, content, baseHash)` rejects if the file changed on disk, which drives the editor's conflict flow. The vault ignores its own writes in watcher events (`vault/own-changes.ts`).
 - The parser is built on Lezer Markdown with Carbon extensions for wiki links and tags, and is the **same grammar the CodeMirror editor uses**, so highlighting and indexing always agree. It has no DOM access and runs in a Web Worker during the startup scan. `packages/core/test/corpus/` is a shared sample corpus.
