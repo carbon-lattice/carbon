@@ -11,30 +11,29 @@ import { useT } from "../i18n/i18n";
 import { useWorkspace } from "../workspace/workspace";
 import { ConflictDialog } from "./ConflictDialog";
 import { MarkdownEditor, type NoteName } from "./MarkdownEditor";
-import { NoteNameField } from "./NoteNameField";
-import { NoteTitleField } from "./NoteTitleField";
+import { NoteNameField } from "./header/NoteNameField";
+import { NoteTitleField } from "./header/NoteTitleField";
 import type { OutlineLink } from "./outline";
 import { useNoteDocument } from "./use-note-document";
-import { ImageViewer } from "./ImageViewer";
-import { useNoteImages } from "./use-note-images";
+import { ImageViewer } from "./images/ImageViewer";
+import { useNoteImages } from "./images/use-note-images";
 import { useWheelTextSize } from "./use-wheel-text-size";
-import { useNoteLinks } from "./use-note-links";
-import { useNoteTags } from "./use-note-tags";
-import { useNoteTitle } from "./use-note-title";
-import { Tooltip } from "../ui/Tooltip";
-import { ScrollArea } from "../ui/ScrollArea";
-import { NoteStatsBar } from "./NoteStatsBar";
+import { useNoteLinks } from "./links/use-note-links";
+import { useNoteTags } from "./links/use-note-tags";
+import { useNoteTitle } from "./header/use-note-title";
+import { Tooltip } from "../../ui/Tooltip";
+import { ScrollArea } from "../../ui/ScrollArea";
+import { NoteStatsBar } from "./stats/NoteStatsBar";
 import {
   HEADER_PARTS,
   hiddenHeaderPreference,
   hiddenStatsPreference,
   type HeaderPart,
-} from "./bar-parts";
-import { BarPartsMenu } from "./BarPartsMenu";
-import type { MenuIcon } from "../ui/menu-icons";
+} from "./header/bar-parts";
+import { BarPartsMenu } from "./header/BarPartsMenu";
 import type { MessageKey } from "../i18n/i18n";
 import { ContextMenu } from "@base-ui/react/context-menu";
-import type { NoteStats } from "./note-stats";
+import type { NoteStats } from "./stats/note-stats";
 import { focusOnOpenPreference } from "../settings/editor-options";
 import {
   formatBarPreference,
@@ -43,11 +42,20 @@ import {
   noteWidthPreference,
 } from "../settings/note-style";
 import type { EditorView } from "@codemirror/view";
-import { FormatBar, FormatBarIcon } from "./FormatBar";
-import { NoteModeMenu } from "./NoteModeMenu";
-import type { NoteMode } from "./use-note-mode";
-import { useFormatNote } from "./use-format-note";
-import { useInsertFootnote } from "./use-insert-footnote";
+import { FormatBar, FormatBarIcon } from "./formatting/FormatBar";
+import { NoteModeMenu } from "./header/NoteModeMenu";
+import type { NoteMode } from "./header/use-note-mode";
+import { useFormatNote } from "./formatting/use-format-note";
+import { useInsertFootnote } from "./formatting/use-insert-footnote";
+import {
+  FolderPathIcon,
+  FormatNoteIcon,
+  HistoryIcon,
+  type IconComponent,
+  KeyboardIcon,
+  NoteModeIcon,
+  NoteNameIcon,
+} from "../../ui/icons";
 
 interface NoteEditorProps {
   vault: Vault;
@@ -361,15 +369,17 @@ function EditorAlert({
 }
 
 /** The parts of the bar above a note, in its right-click menu. */
-const HEADER_ITEMS: Record<HeaderPart, { label: MessageKey; icon: MenuIcon }> =
-  {
-    history: { label: "header.showHistory", icon: "history" },
-    path: { label: "header.showPath", icon: "folderPath" },
-    name: { label: "header.showName", icon: "noteName" },
-    format: { label: "header.showFormat", icon: "formatNote" },
-    formatBar: { label: "header.showFormatBar", icon: "formatBar" },
-    mode: { label: "header.showMode", icon: "noteMode" },
-  };
+const HEADER_ITEMS: Record<
+  HeaderPart,
+  { label: MessageKey; icon: IconComponent }
+> = {
+  history: { label: "header.showHistory", icon: HistoryIcon },
+  path: { label: "header.showPath", icon: FolderPathIcon },
+  name: { label: "header.showName", icon: NoteNameIcon },
+  format: { label: "header.showFormat", icon: FormatNoteIcon },
+  formatBar: { label: "header.showFormatBar", icon: KeyboardIcon },
+  mode: { label: "header.showMode", icon: NoteModeIcon },
+};
 
 interface SaveIndicatorProps {
   save: SaveState;

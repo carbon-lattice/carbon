@@ -4,9 +4,10 @@ import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { NameInput } from "../file-tree/NameInput";
 import { useT } from "../i18n/i18n";
 import type { TagsView } from "./use-tags";
-import { Tooltip } from "../ui/Tooltip";
-import { MenuItemBody } from "../ui/MenuItemBody";
+import { Tooltip } from "../../ui/Tooltip";
+import { MenuItemBody } from "../../ui/menu/MenuItemBody";
 import { sortTags, tagSortPreference } from "./tag-sort";
+import { RenameIcon } from "../../ui/icons";
 
 interface TagsPanelProps {
   tags: TagsView;
@@ -119,7 +120,7 @@ export function TagsPanel({ tags, onOpen }: TagsPanelProps) {
                     pendingRename.current = menuTag;
                   }}
                 >
-                  <MenuItemBody icon="rename" keys="F2">
+                  <MenuItemBody icon={RenameIcon} keys="F2">
                     {t("tags.rename")}
                   </MenuItemBody>
                 </ContextMenu.Item>

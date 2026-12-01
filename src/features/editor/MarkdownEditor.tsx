@@ -27,64 +27,71 @@ import {
   sourceHighlight,
 } from "./editor-theme";
 import { scrollParentOf } from "./glide";
-import { headingNameHost, headingNameSync } from "./heading-name";
+import { headingNameHost, headingNameSync } from "./header/heading-name";
 import { takeHandedView } from "./view-handover";
 import { shortcutLetter } from "../workspace/shortcut-letter";
-import { EditorContextMenu } from "./EditorContextMenu";
+import { EditorContextMenu } from "./context-menu/EditorContextMenu";
 import { heldSelection } from "./held-selection";
-import { codeLinesSelected } from "./code-lines-selected";
+import { codeLinesSelected } from "./code/code-lines-selected";
 import { markdownInput } from "./markdown-input";
-import { noteTextStats, textStats, type NoteStats } from "./note-stats";
+import { noteTextStats, textStats, type NoteStats } from "./stats/note-stats";
 import { findReplace, openReplace } from "./find-replace";
 import { layoutIndependentKeys } from "./layout-keys";
 import { isMac, keys, useCommands } from "../commands/commands";
 import { openSearchPanel } from "@codemirror/search";
-import { livePreview } from "./live-preview";
-import { commentPreview } from "./live-preview-comment";
-import { listGuides } from "./list-guides";
+import { livePreview } from "./live-preview/live-preview";
+import { commentPreview } from "./live-preview/live-preview-comment";
+import { listGuides } from "./live-preview/list-guides";
 import { lineNumbers } from "./line-numbers";
-import { useWideTables, wideTables, wideTablesOf } from "./wide-tables";
-import { listHangingIndent } from "./list-hanging-indent";
-import { listContinueKeymap } from "./list-continue";
-import { listPaste } from "./list-paste";
+import { useWideTables, wideTables, wideTablesOf } from "./table/wide-tables";
+import { listHangingIndent } from "./live-preview/list-hanging-indent";
+import { listContinueKeymap } from "./formatting/list-continue";
+import { listPaste } from "./formatting/list-paste";
 import {
   inlineTitlePreference,
   formatOnSavePreference,
   lineNumbersPreference,
   listGuidesPreference,
 } from "../settings/note-style";
-import { codeLanguage } from "./code-languages";
+import { codeLanguage } from "./code/code-languages";
 import {
   imageHost,
   imageInput,
   imagePreview,
   type ImageHost,
-} from "./live-preview-image";
-import { linkCompletion, linkHost, type LinkHost } from "./link-completion";
+} from "./images/live-preview-image";
+import {
+  linkCompletion,
+  linkHost,
+  type LinkHost,
+} from "./links/link-completion";
 import {
   indentPreference,
   indentText,
   syncNameWithHeadingPreference,
   type Indent,
 } from "../settings/editor-options";
-import { tagHost, type TagHost } from "./tag-completion";
-import { followOnClick, followOnModClick } from "./link-follow";
+import { tagHost, type TagHost } from "./links/tag-completion";
+import { followOnClick, followOnModClick } from "./links/link-follow";
 import {
   openWebLinkOnClick,
   useOpenWebLink,
   webLinkOpener,
   webLinkStyle,
-} from "./web-link";
-import { linkPreview } from "./link-preview";
-import { footnoteHover } from "./footnote-hover";
-import { formatPlaceholder, toggleComment } from "./formatting";
-import { formatNoteText } from "./format-note";
+} from "./links/web-link";
+import { linkPreview } from "./links/link-preview";
+import { footnoteHover } from "./live-preview/footnote-hover";
+import { formatPlaceholder, toggleComment } from "./formatting/formatting";
+import { formatNoteText } from "./formatting/format-note";
 import { t as translate, useT } from "../i18n/i18n";
-import { missingLinks } from "./missing-links";
-import { tablePreview } from "./live-preview-table";
-import { sourceTables } from "./source-table";
-import { embedPreview } from "./live-preview-embed";
-import { addProperty, frontmatterPreview } from "./live-preview-frontmatter";
+import { missingLinks } from "./links/missing-links";
+import { tablePreview } from "./table/live-preview-table";
+import { sourceTables } from "./table/source-table";
+import { embedPreview } from "./live-preview/live-preview-embed";
+import {
+  addProperty,
+  frontmatterPreview,
+} from "./live-preview/live-preview-frontmatter";
 import {
   outlineHost,
   outlineOf,

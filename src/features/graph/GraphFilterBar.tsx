@@ -4,8 +4,8 @@ import type { Vault } from "@carbon/core";
 import { useEffect, useState, type ReactNode } from "react";
 import { useT } from "../i18n/i18n";
 import { log } from "../log/log";
-import { SettingSelect, SettingSwitch } from "../ui/controls";
-import { Tooltip } from "../ui/Tooltip";
+import { SettingSelect, SettingSwitch } from "../../ui/controls";
+import { Tooltip } from "../../ui/Tooltip";
 import type { ColorBy } from "./node-style";
 import type { GraphFilters } from "./use-graph-data";
 

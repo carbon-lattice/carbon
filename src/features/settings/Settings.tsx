@@ -11,7 +11,7 @@ import {
   type Ref,
 } from "react";
 import { isMac, keys, useCommands } from "../commands/commands";
-import { Shortcut } from "../commands/Shortcut";
+import { Shortcut } from "../../ui/Shortcut";
 import {
   LANGUAGE_SETTINGS,
   languagePreference,
@@ -28,7 +28,7 @@ import {
   recentAccentsPreference,
   rememberAccent,
 } from "../theme/accent";
-import { ColorPicker } from "../ui/ColorPicker";
+import { ColorPicker } from "../../ui/ColorPicker";
 import { DELETE_TO, deleteToPreference } from "../trash/delete-to";
 import {
   INDENTS,
@@ -38,8 +38,8 @@ import {
   focusOnOpenPreference,
   syncNameWithHeadingPreference,
 } from "./editor-options";
-import { AppDialog } from "../dialogs/AppDialog";
-import { openDialog, useDialog } from "../dialogs/open-dialog";
+import { AppDialog } from "../../ui/dialog/AppDialog";
+import { openDialog, useDialog } from "../../ui/dialog/open-dialog";
 import { bindingOf, canBind } from "../shortcuts/keymap";
 import {
   SHORTCUTS,
@@ -89,9 +89,9 @@ import {
   nameHeadingPreference,
   webImagesPreference,
 } from "./note-style";
-import { Tooltip } from "../ui/Tooltip";
-import { ScrollArea } from "../ui/ScrollArea";
-import { SettingSelect, SettingSwitch } from "../ui/controls";
+import { Tooltip } from "../../ui/Tooltip";
+import { ScrollArea } from "../../ui/ScrollArea";
+import { SettingSelect, SettingSwitch } from "../../ui/controls";
 import { log } from "../log/log";
 import { newIssueUrl } from "../help/report-bug";
 import { StartupOverSettings } from "../startup/StartupHost";

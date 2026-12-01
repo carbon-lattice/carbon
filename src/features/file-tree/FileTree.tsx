@@ -21,7 +21,7 @@ import {
 } from "./use-file-tree";
 import { useVirtualRows } from "./use-virtual-rows";
 import { useTreeMotion } from "./use-tree-motion";
-import { ScrollArea } from "../ui/ScrollArea";
+import { ScrollArea } from "../../ui/ScrollArea";
 import { NameInput } from "./NameInput";
 import { RowTooltip } from "./RowTooltip";
 import { shortcutLetter } from "../workspace/shortcut-letter";
@@ -31,7 +31,23 @@ import { useT } from "../i18n/i18n";
 import { canBookmark, type BookmarksView } from "../bookmarks/use-bookmarks";
 import { log } from "../log/log";
 import { imageTypeOf } from "../image/image-file";
-import { MenuItemBody } from "../ui/MenuItemBody";
+import { MenuItemBody } from "../../ui/menu/MenuItemBody";
+import {
+  BookmarkIcon,
+  CopyIcon,
+  CutIcon,
+  FileManagerIcon,
+  MoveAcrossIcon,
+  MoveToRootIcon,
+  NewFolderIcon,
+  NewNoteIcon,
+  NewTabIcon,
+  PasteIcon,
+  RedoIcon,
+  RenameIcon,
+  TrashIcon,
+  UndoIcon,
+} from "../../ui/icons";
 
 /**
  * Room for the scrollbar at the right of the rows, as `SCROLLBAR_ROOM`,
@@ -643,7 +659,7 @@ function TreeMenu({
           {onOpenInNewTab !== undefined && (
             <>
               <ContextMenu.Item className={menuItem} onClick={onOpenInNewTab}>
-                <MenuItemBody icon="newTab">
+                <MenuItemBody icon={NewTabIcon}>
                   {t("tree.openInNewTab")}
                 </MenuItemBody>
               </ContextMenu.Item>
@@ -651,21 +667,23 @@ function TreeMenu({
             </>
           )}
           <ContextMenu.Item className={menuItem} onClick={onNewNote}>
-            <MenuItemBody icon="newNote">{t("tree.newNote")}</MenuItemBody>
+            <MenuItemBody icon={NewNoteIcon}>{t("tree.newNote")}</MenuItemBody>
           </ContextMenu.Item>
           <ContextMenu.Item className={menuItem} onClick={onNewFolder}>
-            <MenuItemBody icon="newFolder">{t("tree.newFolder")}</MenuItemBody>
+            <MenuItemBody icon={NewFolderIcon}>
+              {t("tree.newFolder")}
+            </MenuItemBody>
           </ContextMenu.Item>
           <ContextMenu.Separator className={separator} />
           {target !== null && (
             <>
               <ContextMenu.Item className={menuItem} onClick={onCut}>
-                <MenuItemBody icon="cut" keys={keys("Mod+X")}>
+                <MenuItemBody icon={CutIcon} keys={keys("Mod+X")}>
                   {t("tree.cut")}
                 </MenuItemBody>
               </ContextMenu.Item>
               <ContextMenu.Item className={menuItem} onClick={onCopy}>
-                <MenuItemBody icon="copy" keys={keys("Mod+C")}>
+                <MenuItemBody icon={CopyIcon} keys={keys("Mod+C")}>
                   {t("tree.copy")}
                 </MenuItemBody>
               </ContextMenu.Item>
@@ -676,7 +694,7 @@ function TreeMenu({
             disabled={!canPaste}
             onClick={onPaste}
           >
-            <MenuItemBody icon="paste" keys={keys("Mod+V")}>
+            <MenuItemBody icon={PasteIcon} keys={keys("Mod+V")}>
               {t("tree.paste")}
             </MenuItemBody>
           </ContextMenu.Item>
@@ -685,7 +703,7 @@ function TreeMenu({
             disabled={!canUndo}
             onClick={onUndo}
           >
-            <MenuItemBody icon="undo" keys={keys("Mod+Z")}>
+            <MenuItemBody icon={UndoIcon} keys={keys("Mod+Z")}>
               {t("tree.undo")}
             </MenuItemBody>
           </ContextMenu.Item>
@@ -694,7 +712,7 @@ function TreeMenu({
             disabled={!canRedo}
             onClick={onRedo}
           >
-            <MenuItemBody icon="redo" keys={keys("Mod+Shift+Z")}>
+            <MenuItemBody icon={RedoIcon} keys={keys("Mod+Shift+Z")}>
               {t("tree.redo")}
             </MenuItemBody>
           </ContextMenu.Item>
@@ -703,19 +721,23 @@ function TreeMenu({
           )}
           {target !== null && bookmark !== undefined && (
             <ContextMenu.Item className={menuItem} onClick={bookmark.toggle}>
-              <MenuItemBody icon="bookmark">
+              <MenuItemBody icon={BookmarkIcon}>
                 {t(bookmark.on ? "bookmarks.remove" : "bookmarks.add")}
               </MenuItemBody>
             </ContextMenu.Item>
           )}
           {target !== null && onMoveToRoot !== undefined && (
             <ContextMenu.Item className={menuItem} onClick={onMoveToRoot}>
-              <MenuItemBody icon="moveToRoot">{moveToRootLabel}</MenuItemBody>
+              <MenuItemBody icon={MoveToRootIcon}>
+                {moveToRootLabel}
+              </MenuItemBody>
             </ContextMenu.Item>
           )}
           {target !== null && (
             <ContextMenu.Item className={menuItem} onClick={onMoveAcross}>
-              <MenuItemBody icon="moveAcross">{moveAcrossLabel}</MenuItemBody>
+              <MenuItemBody icon={MoveAcrossIcon}>
+                {moveAcrossLabel}
+              </MenuItemBody>
             </ContextMenu.Item>
           )}
           {onShowInFileManager !== undefined && (
@@ -723,7 +745,7 @@ function TreeMenu({
               className={menuItem}
               onClick={onShowInFileManager}
             >
-              <MenuItemBody icon="fileManager">
+              <MenuItemBody icon={FileManagerIcon}>
                 {t("tree.showInFileManager")}
               </MenuItemBody>
             </ContextMenu.Item>
@@ -733,7 +755,7 @@ function TreeMenu({
               <ContextMenu.Separator className={separator} />
               {count === 1 && (
                 <ContextMenu.Item className={menuItem} onClick={onRename}>
-                  <MenuItemBody icon="rename" keys="F2">
+                  <MenuItemBody icon={RenameIcon} keys="F2">
                     {t("tree.rename")}
                   </MenuItemBody>
                 </ContextMenu.Item>
@@ -742,7 +764,7 @@ function TreeMenu({
                 className={`${menuItem} text-danger`}
                 onClick={onDelete}
               >
-                <MenuItemBody icon="delete" keys="Del">
+                <MenuItemBody icon={TrashIcon} keys="Del">
                   {t("tree.delete")}
                 </MenuItemBody>
               </ContextMenu.Item>

@@ -1,6 +1,6 @@
 import type { TrashItem, Vault } from "@carbon/core";
 import { useCallback, useEffect, useState } from "react";
-import { useDialog } from "../dialogs/open-dialog";
+import { useDialog } from "../../ui/dialog/open-dialog";
 import { errorText } from "../i18n/error-text";
 import { imageTypeOf } from "../image/image-file";
 

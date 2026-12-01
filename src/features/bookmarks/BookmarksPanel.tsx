@@ -1,6 +1,6 @@
 import type { Vault } from "@carbon/core";
 import { useT } from "../i18n/i18n";
-import { Tooltip } from "../ui/Tooltip";
+import { Tooltip } from "../../ui/Tooltip";
 import { entryLabel, placeOf } from "../vault/place";
 import type { BookmarksView } from "./use-bookmarks";
 import { BOOKMARK } from "./bookmark-icon";

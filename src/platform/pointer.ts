@@ -1,5 +1,5 @@
 import { listen } from "@tauri-apps/api/event";
-import { POINTER_LEFT_WINDOW } from "../features/ui/pointer-outside";
+import { POINTER_LEFT_WINDOW } from "../ui/pointer-outside";
 
 /**
  * Passes on to the page the window telling that the pointer left it

@@ -2,6 +2,7 @@ import { CarbonLogo } from "../brand/CarbonLogo";
 import { useT } from "../i18n/i18n";
 import { SANDBOX } from "../sandbox/sandbox-icon";
 import { useStartScreen } from "./use-start-screen";
+import { nameOf } from "../vault/paths";
 
 const primary =
   "h-7 rounded-md bg-solid px-4 font-medium text-on-solid disabled:opacity-60";
@@ -206,11 +207,6 @@ function SandboxCard({
       </span>
     </button>
   );
-}
-
-/** The folder name of a vault: the last part of its path. */
-function nameOf(root: string): string {
-  return root.slice(root.lastIndexOf("/") + 1);
 }
 
 /**

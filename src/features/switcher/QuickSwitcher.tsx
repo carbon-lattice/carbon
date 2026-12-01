@@ -1,11 +1,11 @@
 import { useEffect, useRef, type KeyboardEvent } from "react";
 import { useT } from "../i18n/i18n";
-import { Shortcut } from "../commands/Shortcut";
+import { Shortcut } from "../../ui/Shortcut";
 import { Highlighted } from "../search/Highlighted";
-import { ScrollArea } from "../ui/ScrollArea";
-import { SCROLLBAR_ROOM } from "../ui/scrollbar-room";
+import { ScrollArea } from "../../ui/ScrollArea";
+import { SCROLLBAR_ROOM } from "../../ui/scrollbar-room";
 import type { QuickSwitcher as Switcher } from "./use-quick-switcher";
-import { AppDialog } from "../dialogs/AppDialog";
+import { AppDialog } from "../../ui/dialog/AppDialog";
 
 /**
  * The quick switcher dialog. The arrow keys choose a row, Enter opens it,

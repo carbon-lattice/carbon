@@ -2,7 +2,7 @@ import enUrl from "emojibase-data/en/compact.json?url";
 import ruUrl from "emojibase-data/ru/compact.json?url";
 import type { Language } from "../i18n/i18n";
 import { preference } from "../settings/preference";
-import { withRecent } from "../ui/color";
+import { withRecent } from "../../ui/color";
 import { toEmojis, type CompactEmoji, type Emoji } from "./emoji-search";
 
 /*

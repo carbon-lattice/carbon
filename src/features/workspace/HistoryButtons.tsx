@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useT } from "../i18n/i18n";
-import { Tooltip } from "../ui/Tooltip";
+import { Tooltip } from "../../ui/Tooltip";
 
 interface HistoryButtonsProps {
   canGoBack: boolean;

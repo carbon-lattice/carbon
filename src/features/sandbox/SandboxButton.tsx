@@ -1,7 +1,7 @@
 import { Menu } from "@base-ui/react/menu";
 import type { ReactNode } from "react";
 import { useT } from "../i18n/i18n";
-import { Tooltip } from "../ui/Tooltip";
+import { Tooltip } from "../../ui/Tooltip";
 import { useVaultSession } from "../vault/vault-session";
 import { SANDBOX } from "./sandbox-icon";
 

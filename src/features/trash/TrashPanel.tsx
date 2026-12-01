@@ -1,11 +1,11 @@
 import type { TrashItem, Vault } from "@carbon/core";
 import { useMemo, useRef, type ReactNode } from "react";
 import { useLanguage, useT } from "../i18n/i18n";
-import { Tooltip } from "../ui/Tooltip";
+import { Tooltip } from "../../ui/Tooltip";
 import { nameOf } from "../vault/paths";
 import { placeOf } from "../vault/place";
 import { canPreview, type TrashConfirm, type TrashView } from "./use-trash";
-import { AppDialog } from "../dialogs/AppDialog";
+import { AppDialog } from "../../ui/dialog/AppDialog";
 import { TrashPreview } from "./TrashPreview";
 import { sortTrash, trashSortPreference } from "./trash-sort";
 

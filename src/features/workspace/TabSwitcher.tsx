@@ -1,10 +1,10 @@
 import { useEffect, useRef, type KeyboardEvent } from "react";
-import { Shortcut } from "../commands/Shortcut";
-import { AppDialog } from "../dialogs/AppDialog";
+import { Shortcut } from "../../ui/Shortcut";
+import { AppDialog } from "../../ui/dialog/AppDialog";
 import { useT } from "../i18n/i18n";
 import { Highlighted } from "../search/Highlighted";
-import { ScrollArea } from "../ui/ScrollArea";
-import { SCROLLBAR_ROOM } from "../ui/scrollbar-room";
+import { ScrollArea } from "../../ui/ScrollArea";
+import { SCROLLBAR_ROOM } from "../../ui/scrollbar-room";
 import { entryLabel } from "../vault/place";
 import type {
   TabSwitcher as Switcher,

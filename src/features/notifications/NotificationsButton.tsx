@@ -1,8 +1,8 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { useState, type ReactNode } from "react";
-import { AppDialog } from "../dialogs/AppDialog";
+import { AppDialog } from "../../ui/dialog/AppDialog";
 import { useT } from "../i18n/i18n";
-import { Tooltip } from "../ui/Tooltip";
+import { Tooltip } from "../../ui/Tooltip";
 import {
   dismiss,
   dismissAll,

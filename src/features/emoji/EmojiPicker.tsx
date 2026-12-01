@@ -11,7 +11,7 @@ import {
 import { useLanguage, useT, type MessageKey } from "../i18n/i18n";
 import { holdSelection } from "../editor/held-selection";
 import { matchesShortcut } from "../shortcuts/shortcuts";
-import { Tooltip } from "../ui/Tooltip";
+import { Tooltip } from "../../ui/Tooltip";
 import { setEmojiPickerOpener } from "./open-emoji-picker";
 import {
   loadEmojis,

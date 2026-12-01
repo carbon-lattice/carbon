@@ -1,5 +1,5 @@
-import { SortMenu } from "../ui/SortMenu";
-import { SORT_BY, type SortOption } from "../ui/sort-option";
+import { SortMenu } from "../../ui/SortMenu";
+import { SORT_BY, type SortOption } from "../../ui/sort-option";
 import { treeSortPreference, type TreeSort } from "./tree-sort";
 
 /** The orders of the file tree, in pairs, as `TREE_SORTS`. */

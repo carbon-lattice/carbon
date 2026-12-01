@@ -1,5 +1,5 @@
-import { SortMenu } from "../ui/SortMenu";
-import { SORT_BY, type SortOption } from "../ui/sort-option";
+import { SortMenu } from "../../ui/SortMenu";
+import { SORT_BY, type SortOption } from "../../ui/sort-option";
 import { trashSortPreference, type TrashSort } from "./trash-sort";
 
 /** The orders of the trash, in pairs, as `TRASH_SORTS`. */

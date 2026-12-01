@@ -1,8 +1,8 @@
 import { Dialog } from "@base-ui/react/dialog";
 import type { IndexStatus, Vault } from "@carbon/core";
 import type { ReactNode } from "react";
-import { AppDialog } from "../features/dialogs/AppDialog";
-import { useDialog } from "../features/dialogs/open-dialog";
+import { AppDialog } from "../ui/dialog/AppDialog";
+import { useDialog } from "../ui/dialog/open-dialog";
 import { LANGUAGE_SETTINGS, languagePreference } from "../features/i18n/i18n";
 import { THEMES, themePreference } from "../features/theme/use-theme";
 import {
@@ -18,7 +18,7 @@ import {
   type AvailableUpdate,
 } from "../features/updates/update-state";
 import { useIndexStatus } from "../features/vault/use-index-status";
-import { Tooltip } from "../features/ui/Tooltip";
+import { Tooltip } from "../ui/Tooltip";
 
 /**
  * The dev tools at hand, mounted by the shell in dev builds only: an orange

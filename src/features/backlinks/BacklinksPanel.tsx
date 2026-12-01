@@ -1,7 +1,7 @@
 import type { Backlink, NotePath } from "@carbon/core";
 import { useT } from "../i18n/i18n";
 import type { BacklinksState } from "./use-backlinks";
-import { Tooltip } from "../ui/Tooltip";
+import { Tooltip } from "../../ui/Tooltip";
 
 interface BacklinksPanelProps {
   state: BacklinksState;

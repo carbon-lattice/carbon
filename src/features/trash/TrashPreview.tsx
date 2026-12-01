@@ -1,6 +1,6 @@
 import type { TrashItem, Vault } from "@carbon/core";
 import { useEffect, useState } from "react";
-import { AppDialog } from "../dialogs/AppDialog";
+import { AppDialog } from "../../ui/dialog/AppDialog";
 import { MarkdownEditor } from "../editor/MarkdownEditor";
 import { errorText } from "../i18n/error-text";
 import { useT } from "../i18n/i18n";

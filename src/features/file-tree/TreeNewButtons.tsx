@@ -1,9 +1,7 @@
-import type { ReactNode } from "react";
 import { useT } from "../i18n/i18n";
-import { menuIcons } from "../ui/menu-icons";
-import { Tooltip } from "../ui/Tooltip";
+import { IconButton } from "../../ui/IconButton";
+import { NewFolderIcon, NewNoteIcon } from "../../ui/icons";
 import { treeControls } from "./tree-controls";
-import { toolButton } from "../ui/tool-button";
 import type { TreeScope } from "./use-file-tree";
 
 /**
@@ -16,50 +14,16 @@ export function TreeNewButtons({ scope }: { scope: TreeScope }) {
     treeControls.actions(scope)?.startNew(what);
   return (
     <>
-      <ToolButton
+      <IconButton
         label={t(scope === "drafts" ? "drafts.new" : "tree.newNote")}
-        icon={menuIcons.newNote}
+        icon={NewNoteIcon}
         onClick={() => start("note")}
       />
-      <ToolButton
+      <IconButton
         label={t("tree.newFolder")}
-        icon={menuIcons.newFolder}
+        icon={NewFolderIcon}
         onClick={() => start("folder")}
       />
     </>
-  );
-}
-
-function ToolButton({
-  label,
-  icon,
-  onClick,
-}: {
-  label: string;
-  icon: ReactNode;
-  onClick: () => void;
-}) {
-  return (
-    <Tooltip label={label}>
-      <button
-        type="button"
-        aria-label={label}
-        className={toolButton}
-        onClick={onClick}
-      >
-        <svg
-          viewBox="0 0 16 16"
-          aria-hidden="true"
-          className="size-4.5"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.25"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          {icon}
-        </svg>
-      </button>
-    </Tooltip>
   );
 }

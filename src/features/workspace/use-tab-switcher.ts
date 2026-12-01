@@ -1,7 +1,7 @@
 import type { TitleHit, Vault } from "@carbon/core";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useCommands } from "../commands/commands";
-import { useDialog } from "../dialogs/open-dialog";
+import { useDialog } from "../../ui/dialog/open-dialog";
 import { useT } from "../i18n/i18n";
 import { matchesShortcut, useShortcutLabel } from "../shortcuts/shortcuts";
 import { entryLabel } from "../vault/place";
