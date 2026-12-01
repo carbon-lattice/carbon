@@ -314,6 +314,9 @@ export const frontmatterSource = [
       transaction.docChanged ? sourceDecorations(transaction.state) : value,
     provide: (field) => EditorView.decorations.from(field),
   }),
+  // Its own, not only through live preview: a note opened in source mode
+  // after a start had no styles for these lines.
+  frontmatterTheme,
 ];
 
 /**
