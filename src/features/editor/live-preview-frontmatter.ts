@@ -140,18 +140,34 @@ const frontmatterTheme = EditorView.baseTheme({
   ".cm-frontmatter-actions": {
     gridColumn: "1 / -1",
     display: "flex",
-    gap: "12px",
-    paddingTop: "4px",
+    gap: "8px",
+    paddingTop: "12px",
   },
+  // Quiet buttons with an icon, framed so they read as buttons.
   ".cm-frontmatter-action": {
-    padding: "0",
-    border: "none",
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "6px",
+    height: "26px",
+    padding: "0 10px 0 8px",
+    border: "1px solid var(--cb-line)",
+    borderRadius: "6px",
     background: "none",
-    color: "var(--cb-faint)",
+    color: "var(--cb-muted)",
     font: "inherit",
     cursor: "pointer",
+    transition: "background-color 100ms, color 100ms, border-color 100ms",
   },
-  ".cm-frontmatter-action:hover": { color: "var(--cb-fg)" },
+  ".cm-frontmatter-action:hover": {
+    backgroundColor: "var(--cb-raise)",
+    borderColor: "var(--cb-line-strong)",
+    color: "var(--cb-fg)",
+  },
+  ".cm-frontmatter-action svg": {
+    width: "14px",
+    height: "14px",
+    flexShrink: "0",
+  },
   // The YAML while it is edited: none of the Markdown styles the editor
   // gives it, such as a heading for a line above "---".
   ".cm-line.cm-frontmatter-source": {
@@ -656,14 +672,8 @@ function removeButton(view: EditorView, key: string): HTMLElement {
 function actions(view: EditorView, adding: boolean): HTMLElement {
   const row = document.createElement("div");
   row.className = "cm-frontmatter-actions";
-  const add = row.appendChild(document.createElement("button"));
-  add.type = "button";
-  add.className = "cm-frontmatter-action";
-  add.textContent = `+ ${t("editor.addProperty")}`;
-  const yaml = row.appendChild(document.createElement("button"));
-  yaml.type = "button";
-  yaml.className = "cm-frontmatter-action";
-  yaml.textContent = t("editor.editYaml");
+  const add = actionButton(PLUS, t("editor.addProperty"));
+  const yaml = actionButton(BRACKETS, t("editor.editYaml"));
   yaml.addEventListener("click", () => openSource(view));
   // The block for the first property: no YAML yet, and it goes as the
   // field closes empty.
@@ -709,6 +719,32 @@ function actions(view: EditorView, adding: boolean): HTMLElement {
   add.addEventListener("click", startAdding);
   if (adding) startAdding();
   return row;
+}
+
+/** A plus. */
+const PLUS = "M8 3v10M3 8h10";
+/** Code brackets, as source mode in the mode menu. */
+const BRACKETS = "M5 4.5 1.5 8 5 11.5M11 4.5 14.5 8 11 11.5";
+
+/** A button below the properties: an icon drawn on 16 by 16, and a label. */
+function actionButton(icon: string, label: string): HTMLButtonElement {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "cm-frontmatter-action";
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 16 16");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "1.5");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  const path = svg.appendChild(
+    document.createElementNS("http://www.w3.org/2000/svg", "path"),
+  );
+  path.setAttribute("d", icon);
+  button.append(svg, label);
+  return button;
 }
 
 /**
