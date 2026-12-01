@@ -26,6 +26,8 @@ import type {
   OutgoingLink,
   ParsedNote,
   SearchHit,
+  PropertyCount,
+  PropertyNote,
   TagCount,
   UnresolvedTarget,
 } from "../types";
@@ -55,7 +57,7 @@ export interface IndexEntry {
  * away and built again: it is a cache, so it needs no migrations
  * (ARCHITECTURE.md, section 5).
  */
-export const SCHEMA_VERSION = 9;
+export const SCHEMA_VERSION = 10;
 
 /**
  * Notes, their headings, aliases, tags, properties and links. A link
@@ -117,6 +119,7 @@ const SCHEMA = [
      value TEXT NOT NULL
    )`,
   `CREATE INDEX properties_note ON properties (note_id)`,
+  `CREATE INDEX properties_key ON properties (key)`,
   `CREATE TABLE links (
      source_id INTEGER NOT NULL,
      kind TEXT NOT NULL,
@@ -363,6 +366,29 @@ export class IndexStore {
        GROUP BY p.tag_key ORDER BY p.tag_key`,
     );
     return rows.map(({ tag, count }) => ({ tag, count }));
+  }
+
+  /**
+   * Every property of the vault (the keys of the frontmatter but `tags`
+   * and `aliases`) with the number of notes that have it, ordered by the
+   * key. Keys are matched as written: YAML tells `Title` from `title`.
+   */
+  async properties(): Promise<PropertyCount[]> {
+    return this.db.select<PropertyCount>(
+      `SELECT key, COUNT(DISTINCT note_id) AS count FROM properties
+       GROUP BY key ORDER BY key`,
+    );
+  }
+
+  /** The notes with the property `key`, by path, with their values. */
+  async notesWithProperty(key: string): Promise<PropertyNote[]> {
+    const rows = await this.db.select<{ path: string; value: string }>(
+      `SELECT n.path, p.value FROM properties p
+       JOIN notes n ON n.id = p.note_id
+       WHERE p.key = ? ORDER BY n.path`,
+      [key],
+    );
+    return rows.map(({ path, value }) => ({ path, value: JSON.parse(value) }));
   }
 
   /**

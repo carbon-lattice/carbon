@@ -62,6 +62,7 @@ export type { Search, SearchOptions, TitleOptions } from "./search/search";
 export type { TitleHit } from "./search/titles";
 export { tagTree } from "./tags/tags";
 export type { TagNode, TagRename, Tags } from "./tags/tags";
+export type { Properties, PropertyRename } from "./properties/properties";
 
 export type {
   Entry,
@@ -100,6 +101,8 @@ export type {
   ParsedNote,
   SearchHit,
   TagCount,
+  PropertyCount,
+  PropertyNote,
   TextRange,
   UnresolvedTarget,
 } from "./types";

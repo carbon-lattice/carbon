@@ -12,6 +12,7 @@ export type VaultErrorCode =
   | "mentionGone"
   | "notInTrash"
   | "notATag"
+  | "notAProperty"
   | "noteNotIndexed"
   | "badGraphDepth"
   | "moveIntoItself"

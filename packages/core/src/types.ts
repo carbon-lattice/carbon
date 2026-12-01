@@ -58,6 +58,18 @@ export interface NoteAlias {
   alias: string;
 }
 
+/** A property of the frontmatter and the number of notes that have it. */
+export interface PropertyCount {
+  key: string;
+  count: number;
+}
+
+/** A note with a property, and its value there, as YAML gave it. */
+export interface PropertyNote {
+  path: NotePath;
+  value: unknown;
+}
+
 /** A tag and the number of notes that have it. */
 export interface TagCount {
   tag: string;
