@@ -72,11 +72,14 @@ describe("editFrontmatter", () => {
     ).toBe(note("a: 1", "tags: [x]", "c: 3"));
   });
 
-  test("removes a key, and the last one leaves an empty block", () => {
+  test("removes a key, and the last one the whole block", () => {
     expect(edited(note("a: 1", "b: 2"), { kind: "remove", key: "a" })).toBe(
       note("b: 2"),
     );
-    expect(edited(note("a: 1"), { kind: "remove", key: "a" })).toBe(note());
+    expect(edited(note("a: 1"), { kind: "remove", key: "a" })).toBe("Body");
+    expect(
+      edited(note("# A comment", "a: 1"), { kind: "remove", key: "a" }),
+    ).toBe("Body");
   });
 
   test("fills an empty block, and gives a note without one a block", () => {

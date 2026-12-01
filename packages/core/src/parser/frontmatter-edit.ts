@@ -28,7 +28,8 @@ export interface TextChange {
  * YAML between the fences is written anew, so the rest of the note stays
  * as it is. Comments and the order of keys are kept; the layout of the
  * YAML may be made regular, such as the indent of lists. A note without
- * frontmatter gets one for a `set`.
+ * frontmatter gets one for a `set`. Removing the last key removes the whole
+ * block, comments and all: a note has no empty frontmatter.
  *
  * `null` when the edit cannot be made: YAML that does not parse or is no
  * mapping, a key that is not there to rename or remove, or a rename onto
@@ -67,6 +68,10 @@ export function editFrontmatter(
     pair.key = doc.createNode(edit.to);
   } else {
     if (!doc.delete(edit.key)) return null;
+    // No properties left, no block: an empty one is not written.
+    if (map.items.length === 0) {
+      return { from: 0, to: found.block.length, insert: "" };
+    }
   }
 
   // Between the opening fence and the closing one.
