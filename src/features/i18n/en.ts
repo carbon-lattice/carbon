@@ -84,6 +84,7 @@ export const en = {
   "editor.frontmatterEmpty": "Empty frontmatter",
   "editor.headingFromName": "Set heading to note name",
   "editor.insertFootnote": "Insert footnote",
+  "editor.interactive": "Interactive",
   "editor.live": "Live preview",
   "editor.mode": "Note mode",
   "editor.nameFromHeading": "Name note after heading",

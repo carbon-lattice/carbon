@@ -30,7 +30,26 @@ const labels: Record<NoteMode, MessageKey> = {
 
 const MODES: readonly NoteMode[] = ["source", "live", "reading"];
 
+/**
+ * Interactive mode, planned and not made yet (ARCHITECTURE.md §8, Editor):
+ * shown in the menu greyed out, so it can't be chosen.
+ */
+const interactiveIcon = (
+  // A pointer clicking.
+  <path d="M5.75 5.75l7.5 2.75-3.25 1.5-1.5 3.25zM5.25 1.75v1.5M1.75 5.25h1.5M2.75 2.75l1 1M7.75 2.75l-1 1M2.75 7.75l1-1" />
+);
+
 function Icon({ mode, className }: { mode: NoteMode; className: string }) {
+  return <Glyph className={className}>{icons[mode]}</Glyph>;
+}
+
+function Glyph({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className: string;
+}) {
   return (
     <svg
       viewBox="0 0 16 16"
@@ -42,17 +61,18 @@ function Icon({ mode, className }: { mode: NoteMode; className: string }) {
       strokeLinecap="round"
       strokeLinejoin="round"
     >
-      {icons[mode]}
+      {children}
     </svg>
   );
 }
 
 const item =
-  "flex h-7 cursor-default items-center gap-2 rounded-sm px-2 whitespace-nowrap outline-none select-none data-highlighted:bg-raise";
+  "flex h-7 cursor-default items-center gap-2 rounded-sm px-2 whitespace-nowrap outline-none select-none data-highlighted:bg-raise data-disabled:text-faint";
 
 /**
  * The mode of the note, in the bar above it: a button with the icon of
- * the mode it is in, and a menu of the three to choose another.
+ * the mode it is in, and a menu of the three to choose another (and
+ * interactive mode, greyed out until it is made).
  */
 export function NoteModeMenu({
   mode,
@@ -122,6 +142,11 @@ export function NoteModeMenu({
                   </span>
                 </Menu.RadioItem>
               ))}
+              <Menu.RadioItem value="interactive" disabled className={item}>
+                <Glyph className="size-4.5 shrink-0">{interactiveIcon}</Glyph>
+                <span className="flex-1">{t("editor.interactive")}</span>
+                <span className="size-4 shrink-0" />
+              </Menu.RadioItem>
             </Menu.RadioGroup>
           </Menu.Popup>
         </Menu.Positioner>

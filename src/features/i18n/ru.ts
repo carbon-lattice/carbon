@@ -79,6 +79,7 @@ export const ru: Record<keyof typeof en, Message> = {
   "editor.frontmatterEmpty": "Пустой frontmatter",
   "editor.headingFromName": "Заменить заголовок названием заметки",
   "editor.insertFootnote": "Вставить сноску",
+  "editor.interactive": "Интерактивный",
   "editor.live": "Динамический",
   "editor.mode": "Режим заметки",
   "editor.nameFromHeading": "Назвать заметку по заголовку",
