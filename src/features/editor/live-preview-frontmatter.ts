@@ -25,7 +25,7 @@ import {
 } from "@codemirror/view";
 import { t } from "../i18n/i18n";
 import { noteSize } from "./editor-theme";
-import { frontmatterEnd } from "./frontmatter-range";
+import { frontmatterEnd, textStart } from "./frontmatter-range";
 import { highlightYamlLine, type YamlToken } from "./yaml-highlight";
 
 /** A field of the block to open for typing once it is drawn anew. */
@@ -202,6 +202,7 @@ const frontmatterTheme = EditorView.baseTheme({
     borderBottom: "1px solid var(--cb-line)",
   },
   ".cm-line.cm-frontmatter-after": { paddingTop: "24px" },
+  ".cm-line.cm-frontmatter-gap": { height: "0", overflow: "hidden" },
 });
 /**
  * Live preview of the frontmatter, and its properties editor (C-408):
@@ -334,13 +335,19 @@ function keptOut(
 ): EditorSelection | null {
   const end = frontmatterEnd(state);
   if (end === null || end >= state.doc.length) return null;
-  const body = end + 1;
+  const body = textStart(state, end);
   const hide = hidden(state);
   let moved = false;
   const ranges = selection.ranges.map((range) => {
     let next = range;
     if (range.empty) {
-      if (hide ? range.head < body : range.head === 0) {
+      // Shown, the cursor may be in the YAML being edited, not in the
+      // blank line below it.
+      if (
+        hide
+          ? range.head < body
+          : range.head === 0 || (range.head > end && range.head < body)
+      ) {
         next = EditorSelection.cursor(body);
       }
     } else if (range.anchor >= body && range.head < body) {
@@ -357,10 +364,11 @@ function keptOut(
 }
 
 /**
- * Whether a typed or deleted change runs across the line break between
- * the frontmatter and the text: Backspace at the start of the text, Delete
- * at the end of the YAML, or a selection over both typed over. It would
- * join the text to the closing "---" and break the block.
+ * Whether a typed or deleted change touches what lies between the
+ * frontmatter and the text, its line break and the blank line below it:
+ * Backspace at the start of the text, Delete at the end of the YAML, or a
+ * selection over both typed over. It would join the text to the closing
+ * "---" and break the block.
  */
 function crossesBlock(transaction: Transaction): boolean {
   if (!transaction.docChanged) return false;
@@ -371,12 +379,14 @@ function crossesBlock(transaction: Transaction): boolean {
   ) {
     return false;
   }
-  const end = frontmatterEnd(transaction.startState);
-  if (end === null || end >= transaction.startState.doc.length) return false;
+  const { startState } = transaction;
+  const end = frontmatterEnd(startState);
+  if (end === null || end >= startState.doc.length) return false;
+  const body = textStart(startState, end);
   let crosses = false;
   transaction.changes.iterChangedRanges((fromA, toA) => {
     // All of the frontmatter, from the start, may go.
-    if (fromA > 0 && fromA <= end && toA > end) crosses = true;
+    if (fromA > 0 && fromA < body && toA > end) crosses = true;
   });
   return crosses;
 }
@@ -399,7 +409,9 @@ export function selectText(view: EditorView): boolean {
     const to = state.doc.line(closing - 1).to;
     view.dispatch({ selection: { anchor: from, head: Math.max(from, to) } });
   } else {
-    view.dispatch({ selection: { anchor: end + 1, head: state.doc.length } });
+    view.dispatch({
+      selection: { anchor: textStart(state, end), head: state.doc.length },
+    });
   }
   return true;
 }
@@ -408,7 +420,7 @@ function sourceDecorations(state: EditorState): DecorationSet {
   const end = frontmatterEnd(state);
   return end === null
     ? Decoration.none
-    : Decoration.set(yamlLines(state, end), true);
+    : Decoration.set(yamlLines(state, end, false), true);
 }
 
 /**
@@ -425,7 +437,7 @@ export function addProperty(view: EditorView): void {
     // Out of the YAML, if the cursor is in it, so the block is drawn.
     selection:
       end !== null && head > 0 && head <= end
-        ? { anchor: Math.min(end + 1, state.doc.length) }
+        ? { anchor: textStart(state, end) }
         : undefined,
     effects: openRequest.of({ kind: "add" }),
     scrollIntoView: true,
@@ -437,6 +449,8 @@ const endLine = Decoration.line({
   class: "cm-frontmatter-source cm-frontmatter-end",
 });
 const afterLine = Decoration.line({ class: "cm-frontmatter-after" });
+/** The blank line below the YAML being edited, not shown. */
+const gapLine = Decoration.line({ class: "cm-frontmatter-gap" });
 /** Takes a hidden frontmatter out of the note as shown. */
 const hiddenBlock = Decoration.replace({ block: true });
 
@@ -451,7 +465,7 @@ const yamlMarks = Object.fromEntries(
  * The YAML lines as text: quiet, colored as code is, and a line below the
  * last.
  */
-function yamlLines(state: EditorState, end: number) {
+function yamlLines(state: EditorState, end: number, live: boolean) {
   const closing = state.doc.lineAt(end).number;
   const ranges: Range<Decoration>[] = [];
   for (let n = 1; n <= closing; n++) {
@@ -464,7 +478,18 @@ function yamlLines(state: EditorState, end: number) {
     }
   }
   if (closing < state.doc.lines) {
-    ranges.push(afterLine.range(state.doc.line(closing + 1).from));
+    const next = state.doc.line(closing + 1);
+    const body = textStart(state, end);
+    if (body > next.to) {
+      // A blank line below: live preview hides it, as with the block;
+      // source mode shows it, and it is the space below the YAML.
+      if (live) {
+        ranges.push(gapLine.range(next.from));
+        ranges.push(afterLine.range(body));
+      }
+    } else {
+      ranges.push(afterLine.range(next.from));
+    }
   }
   return ranges;
 }
@@ -495,7 +520,9 @@ function decorate(
       Decoration.widget({ widget, block: true, side: -1 }).range(0),
     );
   }
-  if (hidden(state)) return Decoration.set(hiddenBlock.range(0, end));
+  // The block stands for the blank line below the YAML too.
+  const blockEnd = Math.max(end, textStart(state, end) - 1);
+  if (hidden(state)) return Decoration.set(hiddenBlock.range(0, blockEnd));
   const editing = state.selection.ranges.some(
     (range) => range.to > 0 && range.from <= end,
   );
@@ -504,7 +531,7 @@ function decorate(
     cache = { source, read: readFrontmatter(source) };
 
   if (editing || cache.read === null) {
-    return Decoration.set(yamlLines(state, end), true);
+    return Decoration.set(yamlLines(state, end, true), true);
   }
   const widget = new FrontmatterWidget({
     source,
@@ -514,20 +541,30 @@ function decorate(
     requestId,
   });
   return Decoration.set(
-    Decoration.replace({ widget, block: true }).range(0, end),
+    Decoration.replace({ widget, block: true }).range(0, blockEnd),
   );
 }
 
 /** Makes `edit` in the frontmatter of the note; then opens `next`. */
 function apply(view: EditorView, edit: PropertyEdit, next?: OpenRequest) {
-  const end = frontmatterEnd(view.state);
+  const { state } = view;
+  const end = frontmatterEnd(state);
   const change = editFrontmatter(
-    end === null ? "" : view.state.sliceDoc(0, end),
+    end === null ? "" : state.sliceDoc(0, end),
     edit,
   );
   if (change === null) return;
+  let { to, insert } = change;
+  if (end === null) {
+    // A new frontmatter, and the blank line below it (`formatNote`).
+    if (state.doc.length > 0) insert += "\n";
+  } else if (change.from === 0 && to === end && insert === "") {
+    // The last property gone, and the frontmatter with it: the line
+    // break and the blank line below it too.
+    to = textStart(state, end);
+  }
   view.dispatch({
-    changes: change,
+    changes: { from: change.from, to, insert },
     effects: next === undefined ? [] : openRequest.of(next),
     userEvent: "input",
   });
@@ -558,7 +595,9 @@ function enter(view: EditorView, direction: 1 | -1): boolean {
     target = state.doc.line(Math.min(2, closing.number)).from;
   } else if (
     direction === -1 &&
-    state.doc.lineAt(main.head).number === closing.number + 1
+    end < state.doc.length &&
+    state.doc.lineAt(main.head).number ===
+      state.doc.lineAt(textStart(state, end)).number
   ) {
     // The last line of the YAML, its closing "---", in the same column.
     const column = main.head - state.doc.lineAt(main.head).from;

@@ -26,3 +26,19 @@ export function frontmatterEnd(state: EditorState): number | null {
   }
   return null;
 }
+
+/**
+ * Where the text below the frontmatter ending at `end` starts: past its
+ * line break, and past one blank line below it, which the file keeps
+ * (`formatNote`) and the editor does not show: the block of properties
+ * stands apart on its own. A blank line with nothing below it is the
+ * text, the place to type in.
+ */
+export function textStart(state: EditorState, end: number): number {
+  const { doc } = state;
+  if (end >= doc.length) return doc.length;
+  const next = doc.lineAt(end + 1);
+  return /^[ \t]*$/.test(next.text) && next.number < doc.lines
+    ? next.to + 1
+    : end + 1;
+}
