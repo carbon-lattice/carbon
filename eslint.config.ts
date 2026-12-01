@@ -7,13 +7,21 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import globals from "globals";
 import tseslint from "typescript-eslint";
 
-/** Builds a `no-restricted-imports` rule from `[pattern, message]` pairs. */
+/**
+ * Builds a `no-restricted-imports` rule from `[pattern, message]` pairs. A
+ * pattern is a glob of package names, or a `RegExp` for relative paths,
+ * which globs do not match.
+ */
 const restrictImports = (
-  ...patterns: [group: string, message: string][]
+  ...patterns: [group: string | RegExp, message: string][]
 ): Linter.RuleEntry => [
   "error",
   {
-    patterns: patterns.map(([group, message]) => ({ group: [group], message })),
+    patterns: patterns.map(([group, message]) =>
+      typeof group === "string"
+        ? { group: [group], message }
+        : { regex: group.source, message },
+    ),
   },
 ];
 
@@ -42,6 +50,34 @@ export default defineConfig([
     extends: [reactHooks.configs.flat.recommended, reactRefresh.configs.vite()],
     languageOptions: { globals: globals.browser },
     rules: { "no-restricted-imports": restrictImports(noTauri) },
+  },
+  // The layers of the app (ARCHITECTURE.md, section 8): the base
+  // components know nothing of the features but the translations, and the
+  // features nothing of the shell that arranges them.
+  {
+    files: ["src/ui/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": restrictImports(
+        noTauri,
+        [
+          /(^|\/)shells\//,
+          "src/ui is the base layer: it must not import a shell.",
+        ],
+        [
+          /(^|\/)features\/(?!i18n\/)/,
+          "src/ui is the base layer: it must not import a feature (only features/i18n).",
+        ],
+      ),
+    },
+  },
+  {
+    files: ["src/features/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": restrictImports(noTauri, [
+        /(^|\/)shells\//,
+        "A feature must not import a shell: the shell mounts the features.",
+      ]),
+    },
   },
   // Platform adapters are the one place that talks to Tauri.
   {
