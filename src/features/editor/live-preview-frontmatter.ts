@@ -10,6 +10,7 @@ import {
   EditorState,
   Facet,
   Prec,
+  type Range,
   StateEffect,
   StateField,
 } from "@codemirror/state";
@@ -24,6 +25,7 @@ import {
 import { t } from "../i18n/i18n";
 import { noteSize } from "./editor-theme";
 import { frontmatterEnd } from "./frontmatter-range";
+import { highlightYamlLine, type YamlToken } from "./yaml-highlight";
 
 /** A field of the block to open for typing once it is drawn anew. */
 type OpenRequest = { kind: "add" } | { kind: "value"; key: string };
@@ -179,6 +181,18 @@ const frontmatterTheme = EditorView.baseTheme({
     font: "inherit",
     color: "inherit",
     textDecoration: "none",
+  },
+  // Colored as a code block is: greys and the link color. Keys stand out,
+  // the marks between them are quiet, values are in the link color.
+  ".cm-line.cm-frontmatter-source .cm-yaml-key": { color: "var(--cb-fg)" },
+  ".cm-line.cm-frontmatter-source .cm-yaml-fence, .cm-line.cm-frontmatter-source .cm-yaml-punct, .cm-line.cm-frontmatter-source .cm-yaml-comment":
+    { color: "var(--cb-faint)" },
+  ".cm-line.cm-frontmatter-source .cm-yaml-string, .cm-line.cm-frontmatter-source .cm-yaml-atom, .cm-line.cm-frontmatter-source .cm-yaml-link":
+    { color: "var(--cb-link)" },
+  ".cm-line.cm-frontmatter-source .cm-yaml-link": {
+    textDecoration: "underline",
+    textDecorationColor: "color-mix(in srgb, var(--cb-link) 40%, transparent)",
+    textUnderlineOffset: "2px",
   },
   // The closing "---", and the line below it as below the block.
   ".cm-line.cm-frontmatter-end": {
@@ -361,7 +375,9 @@ export function selectText(view: EditorView): boolean {
 
 function sourceDecorations(state: EditorState): DecorationSet {
   const end = frontmatterEnd(state);
-  return end === null ? Decoration.none : Decoration.set(yamlLines(state, end));
+  return end === null
+    ? Decoration.none
+    : Decoration.set(yamlLines(state, end), true);
 }
 
 /**
@@ -393,18 +409,33 @@ const afterLine = Decoration.line({ class: "cm-frontmatter-after" });
 /** Takes a hidden frontmatter out of the note as shown. */
 const hiddenBlock = Decoration.replace({ block: true });
 
-/** The YAML lines as text: quiet, and a line below the last. */
+/** A mark for each kind of piece of YAML (`highlightYamlLine`). */
+const yamlMarks = Object.fromEntries(
+  (["fence", "key", "punct", "string", "atom", "link", "comment"] as const).map(
+    (token) => [token, Decoration.mark({ class: `cm-yaml-${token}` })],
+  ),
+) as Record<YamlToken, Decoration>;
+
+/**
+ * The YAML lines as text: quiet, colored as code is, and a line below the
+ * last.
+ */
 function yamlLines(state: EditorState, end: number) {
   const closing = state.doc.lineAt(end).number;
-  const lines = [];
-  for (let n = 1; n < closing; n++) {
-    lines.push(sourceLine.range(state.doc.line(n).from));
+  const ranges: Range<Decoration>[] = [];
+  for (let n = 1; n <= closing; n++) {
+    const line = state.doc.line(n);
+    ranges.push((n === closing ? endLine : sourceLine).range(line.from));
+    for (const span of highlightYamlLine(line.text)) {
+      ranges.push(
+        yamlMarks[span.token].range(line.from + span.from, line.from + span.to),
+      );
+    }
   }
-  lines.push(endLine.range(state.doc.line(closing).from));
   if (closing < state.doc.lines) {
-    lines.push(afterLine.range(state.doc.line(closing + 1).from));
+    ranges.push(afterLine.range(state.doc.line(closing + 1).from));
   }
-  return lines;
+  return ranges;
 }
 
 /** The last YAML read: the cursor moves far more often than it changes. */
@@ -442,7 +473,7 @@ function decorate(
     cache = { source, read: readFrontmatter(source) };
 
   if (editing || cache.read === null) {
-    return Decoration.set(yamlLines(state, end));
+    return Decoration.set(yamlLines(state, end), true);
   }
   const widget = new FrontmatterWidget({
     source,
