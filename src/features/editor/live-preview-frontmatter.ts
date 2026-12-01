@@ -6,15 +6,18 @@ import {
   type PropertyEdit,
 } from "@carbon/core";
 import {
+  EditorSelection,
+  EditorState,
+  Facet,
   Prec,
   StateEffect,
   StateField,
-  type EditorState,
 } from "@codemirror/state";
 import {
   Decoration,
   EditorView,
   keymap,
+  ViewPlugin,
   WidgetType,
   type DecorationSet,
 } from "@codemirror/view";
@@ -26,14 +29,149 @@ import { frontmatterEnd } from "./frontmatter-range";
 type OpenRequest = { kind: "add" } | { kind: "value"; key: string };
 
 const openRequest = StateEffect.define<OpenRequest>();
+/** The field for a first property, opened in a note without any, closed. */
+const stopAdding = StateEffect.define<null>();
+
+/**
+ * Whether the block of properties is shown (`propertiesPreference`). When
+ * not, the whole frontmatter is hidden in live preview and reading mode,
+ * and the cursor kept out of it, so typing never lands in the YAML.
+ */
+export const propertiesShown = Facet.define<boolean, boolean>({
+  combine: (values) => values.at(-1) ?? true,
+});
+
+function hidden(state: EditorState): boolean {
+  return !state.facet(propertiesShown);
+}
 
 interface FieldValue {
   decorations: DecorationSet;
   request: OpenRequest | null;
   /** Grows with each request: a widget with an older one is not equal. */
   requestId: number;
+  /**
+   * Whether a note without properties shows the block for its first one:
+   * nothing is written until a key is typed.
+   */
+  adding: boolean;
 }
 
+const frontmatterTheme = EditorView.baseTheme({
+  ".cm-frontmatter": {
+    display: "grid",
+    gridTemplateColumns: "minmax(5.5em, max-content) 1fr auto",
+    columnGap: "16px",
+    rowGap: "2px",
+    // A part of the note of its own, as the inline title above it: the
+    // line below runs across the whole column, past the padding of the
+    // text, and the space around it is the title's.
+    margin: "0 calc(-1 * var(--cb-note-pad)) 24px",
+    padding: "0 var(--cb-note-pad) 24px",
+    borderBottom: "1px solid var(--cb-line)",
+    fontFamily: "var(--font-sans)",
+    fontSize: noteSize(13),
+    lineHeight: "1.5",
+    cursor: "text",
+  },
+  ".cm-frontmatter-row": { display: "contents" },
+  ".cm-frontmatter-key, .cm-frontmatter-value": {
+    minWidth: "0",
+    padding: "2px 4px",
+    margin: "0 -4px",
+    borderRadius: "4px",
+    overflowWrap: "anywhere",
+  },
+  ".cm-frontmatter-key": { color: "var(--cb-faint)" },
+  ".cm-frontmatter-value": {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: "4px 6px",
+    color: "var(--cb-muted)",
+  },
+  ".cm-frontmatter-editable": { cursor: "pointer" },
+  ".cm-frontmatter-editable:hover": {
+    backgroundColor: "var(--cb-raise)",
+  },
+  ".cm-frontmatter-empty": { color: "var(--cb-faint)" },
+  ".cm-frontmatter-chip": {
+    padding: "0 7px",
+    border: "1px solid var(--cb-line-strong)",
+    borderRadius: "999px",
+    fontSize: noteSize(12),
+  },
+  ".cm-frontmatter-tag": { color: "var(--cb-link)" },
+  ".cm-frontmatter-input": {
+    width: "100%",
+    minWidth: "0",
+    padding: "0 4px",
+    margin: "0 -4px",
+    border: "1px solid var(--cb-line-strong)",
+    borderRadius: "4px",
+    backgroundColor: "var(--cb-bg)",
+    color: "var(--cb-fg)",
+    font: "inherit",
+    outline: "none",
+  },
+  ".cm-frontmatter-check": {
+    margin: "0",
+    accentColor: "var(--cb-accent)",
+    cursor: "pointer",
+  },
+  ".cm-frontmatter-remove": {
+    alignSelf: "center",
+    width: "20px",
+    height: "20px",
+    padding: "0",
+    border: "none",
+    borderRadius: "4px",
+    background: "none",
+    color: "var(--cb-faint)",
+    cursor: "pointer",
+    opacity: "0",
+  },
+  ".cm-frontmatter-row:hover .cm-frontmatter-remove, .cm-frontmatter-remove:focus-visible":
+    { opacity: "1" },
+  ".cm-frontmatter-remove:hover": {
+    backgroundColor: "var(--cb-raise)",
+    color: "var(--cb-fg)",
+  },
+  ".cm-frontmatter-actions": {
+    gridColumn: "1 / -1",
+    display: "flex",
+    gap: "12px",
+    paddingTop: "4px",
+  },
+  ".cm-frontmatter-action": {
+    padding: "0",
+    border: "none",
+    background: "none",
+    color: "var(--cb-faint)",
+    font: "inherit",
+    cursor: "pointer",
+  },
+  ".cm-frontmatter-action:hover": { color: "var(--cb-fg)" },
+  // The YAML while it is edited: none of the Markdown styles the editor
+  // gives it, such as a heading for a line above "---".
+  ".cm-line.cm-frontmatter-source": {
+    fontFamily: "var(--cb-mono-font)",
+    fontSize: noteSize(13),
+    color: "var(--cb-muted)",
+  },
+  ".cm-line.cm-frontmatter-source *": {
+    font: "inherit",
+    color: "inherit",
+    textDecoration: "none",
+  },
+  // The closing "---", and the line below it as below the block.
+  ".cm-line.cm-frontmatter-end": {
+    margin: "0 calc(-1 * var(--cb-note-pad))",
+    padding: "0 var(--cb-note-pad) 24px",
+    borderBottom: "1px solid var(--cb-line)",
+  },
+  ".cm-line.cm-frontmatter-after": { paddingTop: "24px" },
+});
 /**
  * Live preview of the frontmatter, and its properties editor (C-408):
  * drawn as a compact block of keys and values, tags as "#tag", except
@@ -47,175 +185,211 @@ interface FieldValue {
  * Each change rewrites the YAML through the core (`editFrontmatter`), so
  * it is undone as one step. In reading mode the block is only shown.
  *
- * The cursor at the very start of the note does not open the YAML: a
- * note opens with the cursor there. Like a drawn table, the block
- * replaces lines, so it comes from a state field and does not know
- * whether the editor has the focus.
+ * The block is apart from the text: the cursor at the very start of the
+ * note goes to the start of the text, a selection made from the text
+ * stops at it, and Ctrl+A selects the text only. Up from the first line
+ * or "Edit YAML" opens the YAML. Like a drawn table, the block replaces
+ * lines, so it comes from a state field and does not know whether the
+ * editor has the focus.
+ *
+ * A note without properties has no block (`frontmatterEnd`); "Add
+ * property" draws one for the first, and writes nothing until a key is
+ * typed. With the properties hidden (`propertiesShown`) the whole
+ * frontmatter is taken out of the note as shown, and the cursor kept out
+ * of it.
  */
-export const frontmatterPreview = [
-  StateField.define<FieldValue>({
-    create: (state) => ({
-      decorations: decorate(state, null, 0),
-      request: null,
-      requestId: 0,
-    }),
-    update(value, transaction) {
-      let { request, requestId } = value;
-      for (const effect of transaction.effects) {
-        if (effect.is(openRequest)) {
-          request = effect.value;
-          requestId++;
-        }
+const previewField = StateField.define<FieldValue>({
+  create: (state) => ({
+    decorations: decorate(state, null, 0, false),
+    request: null,
+    requestId: 0,
+    adding: false,
+  }),
+  update(value, transaction) {
+    let { request, requestId, adding } = value;
+    for (const effect of transaction.effects) {
+      if (effect.is(openRequest)) {
+        request = effect.value;
+        requestId++;
+        if (request.kind === "add") adding = true;
+      } else if (effect.is(stopAdding)) {
+        adding = false;
       }
-      const changed =
-        requestId !== value.requestId ||
-        transaction.docChanged ||
-        transaction.selection !== undefined ||
-        // Reading mode turned on or off.
-        transaction.reconfigured;
-      if (!changed) return value;
-      return {
-        decorations: decorate(transaction.state, request, requestId),
-        request,
-        requestId,
-      };
-    },
-    provide: (field) =>
-      EditorView.decorations.from(field, (value) => value.decorations),
+    }
+    // The first key is written: the block is the frontmatter's now.
+    if (adding && frontmatterEnd(transaction.state) !== null) adding = false;
+    const changed =
+      requestId !== value.requestId ||
+      adding !== value.adding ||
+      transaction.docChanged ||
+      transaction.selection !== undefined ||
+      // Reading mode turned on or off.
+      transaction.reconfigured;
+    if (!changed) return value;
+    return {
+      decorations: decorate(transaction.state, request, requestId, adding),
+      request,
+      requestId,
+      adding,
+    };
+  },
+  provide: (field) =>
+    EditorView.decorations.from(field, (value) => value.decorations),
+});
+
+export const frontmatterPreview = [
+  previewField,
+  // A hidden frontmatter is stepped over as one thing.
+  EditorView.atomicRanges.of((view) =>
+    hidden(view.state)
+      ? view.state.field(previewField).decorations
+      : Decoration.none,
+  ),
+  EditorState.transactionFilter.of((transaction) => {
+    const moved = keptOut(transaction.state, transaction.newSelection);
+    return moved === null
+      ? transaction
+      : [transaction, { selection: moved, sequential: true }];
+  }),
+  // A note opens with the cursor at its start, before the block.
+  ViewPlugin.define((view) => {
+    queueMicrotask(() => {
+      if (!view.dom.isConnected) return;
+      const moved = keptOut(view.state, view.state.selection);
+      if (moved !== null) view.dispatch({ selection: moved });
+    });
+    return {};
   }),
   // The up and down keys would step over the block as over one line.
   Prec.high(
     keymap.of([
       { key: "ArrowDown", run: (view) => enter(view, 1) },
       { key: "ArrowUp", run: (view) => enter(view, -1) },
+      { key: "Mod-a", run: selectText },
     ]),
   ),
-  EditorView.baseTheme({
-    ".cm-frontmatter": {
-      display: "grid",
-      gridTemplateColumns: "minmax(5.5em, max-content) 1fr auto",
-      columnGap: "16px",
-      rowGap: "2px",
-      padding: "8px 0",
-      marginBottom: "8px",
-      borderTop: "1px solid var(--cb-line)",
-      borderBottom: "1px solid var(--cb-line)",
-      fontFamily: "var(--font-sans)",
-      fontSize: noteSize(13),
-      lineHeight: "1.5",
-      cursor: "text",
-    },
-    ".cm-frontmatter-row": { display: "contents" },
-    ".cm-frontmatter-key, .cm-frontmatter-value": {
-      minWidth: "0",
-      padding: "2px 4px",
-      margin: "0 -4px",
-      borderRadius: "4px",
-      overflowWrap: "anywhere",
-    },
-    ".cm-frontmatter-key": { color: "var(--cb-faint)" },
-    ".cm-frontmatter-value": {
-      display: "flex",
-      flexWrap: "wrap",
-      alignItems: "center",
-      gap: "4px 6px",
-      color: "var(--cb-muted)",
-    },
-    ".cm-frontmatter-editable": { cursor: "pointer" },
-    ".cm-frontmatter-editable:hover": {
-      backgroundColor: "var(--cb-raise)",
-    },
-    ".cm-frontmatter-empty": { color: "var(--cb-faint)" },
-    ".cm-frontmatter-chip": {
-      padding: "0 7px",
-      border: "1px solid var(--cb-line-strong)",
-      borderRadius: "999px",
-      fontSize: noteSize(12),
-    },
-    ".cm-frontmatter-tag": { color: "var(--cb-link)" },
-    ".cm-frontmatter-input": {
-      width: "100%",
-      minWidth: "0",
-      padding: "0 4px",
-      margin: "0 -4px",
-      border: "1px solid var(--cb-line-strong)",
-      borderRadius: "4px",
-      backgroundColor: "var(--cb-bg)",
-      color: "var(--cb-fg)",
-      font: "inherit",
-      outline: "none",
-    },
-    ".cm-frontmatter-check": {
-      margin: "0",
-      accentColor: "var(--cb-accent)",
-      cursor: "pointer",
-    },
-    ".cm-frontmatter-remove": {
-      alignSelf: "center",
-      width: "20px",
-      height: "20px",
-      padding: "0",
-      border: "none",
-      borderRadius: "4px",
-      background: "none",
-      color: "var(--cb-faint)",
-      cursor: "pointer",
-      opacity: "0",
-    },
-    ".cm-frontmatter-row:hover .cm-frontmatter-remove, .cm-frontmatter-remove:focus-visible":
-      { opacity: "1" },
-    ".cm-frontmatter-remove:hover": {
-      backgroundColor: "var(--cb-raise)",
-      color: "var(--cb-fg)",
-    },
-    ".cm-frontmatter-actions": {
-      gridColumn: "1 / -1",
-      display: "flex",
-      gap: "12px",
-      paddingTop: "4px",
-    },
-    ".cm-frontmatter-action": {
-      padding: "0",
-      border: "none",
-      background: "none",
-      color: "var(--cb-faint)",
-      font: "inherit",
-      cursor: "pointer",
-    },
-    ".cm-frontmatter-action:hover": { color: "var(--cb-fg)" },
-    // The YAML while it is edited: none of the Markdown styles the editor
-    // gives it, such as a heading for a line above "---".
-    ".cm-line.cm-frontmatter-source": {
-      fontFamily: "var(--cb-mono-font)",
-      fontSize: noteSize(13),
-      color: "var(--cb-muted)",
-    },
-    ".cm-line.cm-frontmatter-source *": {
-      font: "inherit",
-      color: "inherit",
-      textDecoration: "none",
-    },
+  frontmatterTheme,
+];
+
+/**
+ * Source mode: the YAML in a quiet monospace font, as in live preview
+ * while it is edited, and a line below it, so the properties stand apart
+ * from the text as the block does. Never hidden: source mode shows the
+ * file as it is.
+ */
+export const frontmatterSource = [
+  StateField.define<DecorationSet>({
+    create: (state) => sourceDecorations(state),
+    update: (value, transaction) =>
+      transaction.docChanged ? sourceDecorations(transaction.state) : value,
+    provide: (field) => EditorView.decorations.from(field),
   }),
 ];
 
 /**
- * Opens a field to add a property, after giving the note an empty
- * frontmatter if it has none. Does nothing while its YAML does not parse.
+ * The selection kept out of the block: the cursor at the very start of
+ * the note, or anywhere in a hidden frontmatter, goes to the start of the
+ * text, and a selection made from the text stops there. `null` if it is
+ * already out, or if the note has no line below its frontmatter.
+ */
+function keptOut(
+  state: EditorState,
+  selection: EditorSelection,
+): EditorSelection | null {
+  const end = frontmatterEnd(state);
+  if (end === null || end >= state.doc.length) return null;
+  const body = end + 1;
+  const hide = hidden(state);
+  let moved = false;
+  const ranges = selection.ranges.map((range) => {
+    let next = range;
+    if (range.empty) {
+      if (hide ? range.head < body : range.head === 0) {
+        next = EditorSelection.cursor(body);
+      }
+    } else if (range.anchor >= body && range.head < body) {
+      next = EditorSelection.range(range.anchor, body);
+    } else if (hide && range.to < body) {
+      next = EditorSelection.cursor(body);
+    } else if (hide && range.anchor < body) {
+      next = EditorSelection.range(body, range.head);
+    }
+    if (next !== range) moved = true;
+    return next;
+  });
+  return moved ? EditorSelection.create(ranges, selection.mainIndex) : null;
+}
+
+/**
+ * Ctrl+A: the text of the note, not its properties; in the YAML being
+ * edited, the YAML. `false` where the whole note is to be selected: in
+ * source mode, or in a note without properties.
+ */
+export function selectText(view: EditorView): boolean {
+  const { state } = view;
+  // Source mode shows the file as it is: all of it is selected.
+  if (state.field(previewField, false) === undefined) return false;
+  const end = frontmatterEnd(state);
+  if (end === null || end >= state.doc.length) return false;
+  const { head } = state.selection.main;
+  if (!hidden(state) && head > 0 && head <= end) {
+    const closing = state.doc.lineAt(end).number;
+    const from = state.doc.line(2).from;
+    const to = state.doc.line(closing - 1).to;
+    view.dispatch({ selection: { anchor: from, head: Math.max(from, to) } });
+  } else {
+    view.dispatch({ selection: { anchor: end + 1, head: state.doc.length } });
+  }
+  return true;
+}
+
+function sourceDecorations(state: EditorState): DecorationSet {
+  const end = frontmatterEnd(state);
+  return end === null ? Decoration.none : Decoration.set(yamlLines(state, end));
+}
+
+/**
+ * Opens a field to add a property. A note without properties shows the
+ * block for it, and gets its frontmatter only once a key is typed. Does
+ * nothing while its YAML does not parse.
  */
 export function addProperty(view: EditorView): void {
   const { state } = view;
   const end = frontmatterEnd(state);
   if (end !== null && readFrontmatter(state.sliceDoc(0, end)) === null) return;
+  const { head } = state.selection.main;
   view.dispatch({
-    changes: end === null ? { from: 0, insert: "---\n---\n" } : undefined,
     // Out of the YAML, if the cursor is in it, so the block is drawn.
-    selection: { anchor: 0 },
+    selection:
+      end !== null && head > 0 && head <= end
+        ? { anchor: Math.min(end + 1, state.doc.length) }
+        : undefined,
     effects: openRequest.of({ kind: "add" }),
     scrollIntoView: true,
   });
 }
 
 const sourceLine = Decoration.line({ class: "cm-frontmatter-source" });
+const endLine = Decoration.line({
+  class: "cm-frontmatter-source cm-frontmatter-end",
+});
+const afterLine = Decoration.line({ class: "cm-frontmatter-after" });
+/** Takes a hidden frontmatter out of the note as shown. */
+const hiddenBlock = Decoration.replace({ block: true });
+
+/** The YAML lines as text: quiet, and a line below the last. */
+function yamlLines(state: EditorState, end: number) {
+  const closing = state.doc.lineAt(end).number;
+  const lines = [];
+  for (let n = 1; n < closing; n++) {
+    lines.push(sourceLine.range(state.doc.line(n).from));
+  }
+  lines.push(endLine.range(state.doc.line(closing).from));
+  if (closing < state.doc.lines) {
+    lines.push(afterLine.range(state.doc.line(closing + 1).from));
+  }
+  return lines;
+}
 
 /** The last YAML read: the cursor moves far more often than it changes. */
 let cache: { source: string; read: ReturnType<typeof readFrontmatter> } = {
@@ -227,9 +401,23 @@ function decorate(
   state: EditorState,
   request: OpenRequest | null,
   requestId: number,
+  adding: boolean,
 ): DecorationSet {
   const end = frontmatterEnd(state);
-  if (end === null) return Decoration.none;
+  if (end === null) {
+    if (!adding || hidden(state) || state.readOnly) return Decoration.none;
+    const widget = new FrontmatterWidget({
+      source: "",
+      entries: [],
+      editable: true,
+      request: { kind: "add" },
+      requestId,
+    });
+    return Decoration.set(
+      Decoration.widget({ widget, block: true, side: -1 }).range(0),
+    );
+  }
+  if (hidden(state)) return Decoration.set(hiddenBlock.range(0, end));
   const editing = state.selection.ranges.some(
     (range) => range.to > 0 && range.from <= end,
   );
@@ -238,11 +426,7 @@ function decorate(
     cache = { source, read: readFrontmatter(source) };
 
   if (editing || cache.read === null) {
-    const lines = [];
-    for (let n = 1; n <= state.doc.lineAt(end).number; n++) {
-      lines.push(sourceLine.range(state.doc.line(n).from));
-    }
-    return Decoration.set(lines);
+    return Decoration.set(yamlLines(state, end));
   }
   const widget = new FrontmatterWidget({
     source,
@@ -288,7 +472,7 @@ function enter(view: EditorView, direction: 1 | -1): boolean {
   const { state } = view;
   const { main } = state.selection;
   const end = frontmatterEnd(state);
-  if (end === null || !main.empty) return false;
+  if (end === null || !main.empty || hidden(state)) return false;
   const closing = state.doc.lineAt(end);
   let target: number;
   if (direction === 1 && main.head === 0) {
@@ -481,6 +665,17 @@ function actions(view: EditorView, adding: boolean): HTMLElement {
   yaml.className = "cm-frontmatter-action";
   yaml.textContent = t("editor.editYaml");
   yaml.addEventListener("click", () => openSource(view));
+  // The block for the first property: no YAML yet, and it goes as the
+  // field closes empty.
+  const first = frontmatterEnd(view.state) === null;
+  const idle = first ? [add] : [add, yaml];
+  const cancel = () => {
+    // Not in the blur that a redraw of the editor causes.
+    if (first)
+      queueMicrotask(() => view.dispatch({ effects: stopAdding.of(null) }));
+    else row.replaceChildren(...idle);
+  };
+  row.replaceChildren(...idle);
 
   const startAdding = () => {
     const field = textInput({
@@ -489,7 +684,7 @@ function actions(view: EditorView, adding: boolean): HTMLElement {
       onCommit: (text) => {
         const key = text.trim();
         if (key === "") {
-          row.replaceChildren(add, yaml);
+          cancel();
           return;
         }
         // An existing key: its value is opened, nothing is added.
@@ -506,7 +701,7 @@ function actions(view: EditorView, adding: boolean): HTMLElement {
           );
         }
       },
-      onCancel: () => row.replaceChildren(add, yaml),
+      onCancel: cancel,
     });
     field.placeholder = t("editor.propertyName");
     row.replaceChildren(field);

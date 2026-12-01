@@ -45,7 +45,10 @@ export const editorTheme = EditorView.theme({
     boxSizing: "border-box",
     maxWidth: "var(--cb-note-width)",
     margin: "0 auto",
-    padding: "12px 32px 40vh",
+    // The padding at the sides, which the block of properties reaches
+    // across to the edges of the column.
+    "--cb-note-pad": "32px",
+    padding: "12px var(--cb-note-pad) 40vh",
   },
   ".cm-line": { padding: "0" },
   // The cursor is drawn by the editor (drawSelection).

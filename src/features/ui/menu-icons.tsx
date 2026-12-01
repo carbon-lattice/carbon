@@ -118,6 +118,10 @@ export const menuIcons = {
     <path d="M2.5 3.5h1v4M2.5 7.5h2M2.5 10h2l-2 3h2M7 4.5h6.5M7 8h6.5M7 11.5h6.5" />
   ),
   inlineTitle: <path d="M3.5 3.5h9M8 3.5v9M5.5 12.5h5" />,
+  // Keys and values, a line below them.
+  properties: (
+    <path d="M2.5 3.5h3M7.5 3.5h6M2.5 6.5h3M7.5 6.5h6M2 10h12M2.5 13h8" />
+  ),
   // A table, its rows marked.
   tableRow: (
     <>

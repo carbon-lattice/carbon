@@ -10,6 +10,7 @@ import {
   inlineTitlePreference,
   lineNumbersPreference,
   noteBordersPreference,
+  propertiesPreference,
   NOTE_WIDTHS,
   noteWidthPreference,
   type NoteWidth,
@@ -40,6 +41,7 @@ import {
   type TableSpan,
 } from "./table-edit";
 import { pasteIntoListItem } from "./list-paste";
+import { selectText } from "./live-preview-frontmatter";
 import { drawnImageAt } from "./live-preview-image";
 import { parseImageAlt, withImageFloat, type ImageFloat } from "./image-layout";
 import { useOpenWebLink, webLinkAt, type WebLink } from "./web-link";
@@ -201,6 +203,7 @@ export function EditorContextMenu({
   const openWebLink = useOpenWebLink();
   const width = noteWidthPreference.use();
   const inlineTitle = inlineTitlePreference.use();
+  const properties = propertiesPreference.use();
   const lineNumbers = lineNumbersPreference.use();
   const borders = noteBordersPreference.use();
   /** Whether there were edits to undo and to redo then. */
@@ -371,7 +374,7 @@ export function EditorContextMenu({
 
   function selectAll() {
     const editor = view();
-    if (editor === null) return;
+    if (editor === null || selectText(editor)) return;
     editor.dispatch({
       selection: EditorSelection.range(0, editor.state.doc.length),
     });
@@ -819,6 +822,20 @@ export function EditorContextMenu({
             >
               <MenuItemBody icon="inlineTitle">
                 {t("settings.inlineTitle")}
+              </MenuItemBody>
+              <span className="flex size-4 shrink-0 items-center justify-center">
+                <ContextMenu.CheckboxItemIndicator>
+                  <Check />
+                </ContextMenu.CheckboxItemIndicator>
+              </span>
+            </ContextMenu.CheckboxItem>
+            <ContextMenu.CheckboxItem
+              className={item}
+              checked={properties}
+              onCheckedChange={propertiesPreference.set}
+            >
+              <MenuItemBody icon="properties">
+                {t("editor.properties")}
               </MenuItemBody>
               <span className="flex size-4 shrink-0 items-center justify-center">
                 <ContextMenu.CheckboxItemIndicator>

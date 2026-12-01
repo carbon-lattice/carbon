@@ -34,7 +34,12 @@ import { EditorContextMenu } from "./EditorContextMenu";
 import { heldSelection } from "./held-selection";
 import { codeLinesSelected } from "./code-lines-selected";
 import { markdownInput } from "./markdown-input";
-import { noteTextStats, textStats, type NoteStats } from "./note-stats";
+import {
+  noteProperties,
+  noteTextStats,
+  textStats,
+  type NoteStats,
+} from "./note-stats";
 import { findReplace, openReplace } from "./find-replace";
 import { layoutIndependentKeys } from "./layout-keys";
 import { isMac, keys, useCommands } from "../commands/commands";
@@ -52,6 +57,7 @@ import {
   formatOnSavePreference,
   lineNumbersPreference,
   listGuidesPreference,
+  propertiesPreference,
 } from "../settings/note-style";
 import { codeLanguage } from "./code-languages";
 import {
@@ -84,7 +90,12 @@ import { missingLinks } from "./missing-links";
 import { tablePreview } from "./live-preview-table";
 import { sourceTables } from "./source-table";
 import { embedPreview } from "./live-preview-embed";
-import { addProperty, frontmatterPreview } from "./live-preview-frontmatter";
+import {
+  addProperty,
+  frontmatterPreview,
+  frontmatterSource,
+  propertiesShown,
+} from "./live-preview-frontmatter";
 import {
   outlineHost,
   outlineOf,
@@ -180,6 +191,7 @@ const livePreviewExtensions: Extension = [
 const noPreview: Extension = [
   syntaxHighlighting(sourceHighlight),
   sourceTables,
+  frontmatterSource,
 ];
 
 /** A CodeMirror 6 editor for one Markdown text. */
@@ -219,6 +231,9 @@ export function MarkdownEditor({
   /** Holds the line numbers, while the settings show them. */
   const numbers = useRef(new Compartment());
   const showNumbers = lineNumbersPreference.use();
+  /** Holds whether the block of properties is shown. */
+  const propertiesBlock = useRef(new Compartment());
+  const showProperties = propertiesPreference.use();
   /** Holds which tables take the whole width of the note. */
   const wide = useRef(new Compartment());
   const wideOnes = useWideTables(notePath);
@@ -285,11 +300,13 @@ export function MarkdownEditor({
     // key: a long note would slow typing down. A selection is counted at
     // once, it is short.
     let counted = noteTextStats(latest.current.text);
+    let properties = noteProperties(latest.current.text);
     let counting: ReturnType<typeof setTimeout> | undefined;
     const report = (state: EditorState) => {
       const { from, to, empty } = state.selection.main;
       latest.current.onStats?.({
         text: counted,
+        properties,
         selection: empty ? null : textStats(state.sliceDoc(from, to)),
       });
     };
@@ -324,6 +341,9 @@ export function MarkdownEditor({
       options.current.of(editorOptions(indentPreference.get())),
       guides.current.of(listGuidesPreference.get() ? listGuides : []),
       numbers.current.of(lineNumbersPreference.get() ? lineNumbers : []),
+      propertiesBlock.current.of(
+        propertiesShown.of(propertiesPreference.get()),
+      ),
       wide.current.of(wideTables.of(wideTablesOf(latest.current.notePath))),
       listHangingIndent,
       imageInput,
@@ -440,7 +460,9 @@ export function MarkdownEditor({
         if (update.docChanged) {
           clearTimeout(counting);
           counting = setTimeout(() => {
-            counted = noteTextStats(view.state.doc.toString());
+            const text = view.state.doc.toString();
+            counted = noteTextStats(text);
+            properties = noteProperties(text);
             report(view.state);
           }, STATS_DELAY_MS);
         }
@@ -502,6 +524,8 @@ export function MarkdownEditor({
             // The block that takes it is drawn only in live preview.
             if (view === null || latest.current.sourceMode) return;
             if (latest.current.readOnly) return;
+            // The block opens for it, if it was hidden.
+            propertiesPreference.set(true);
             addProperty(view);
           },
         },
@@ -559,6 +583,20 @@ export function MarkdownEditor({
       effects: numbers.current.reconfigure(showNumbers ? lineNumbers : []),
     });
   }, [showNumbers]);
+
+  useEffect(() => {
+    const view = editor.current;
+    if (view === null) return;
+    // The block comes or goes above the text: the line at the top of the
+    // view stays where it is.
+    keepingPlace(view, () =>
+      view.dispatch({
+        effects: propertiesBlock.current.reconfigure(
+          propertiesShown.of(showProperties),
+        ),
+      }),
+    );
+  }, [showProperties]);
 
   useEffect(() => {
     editor.current?.dispatch({
