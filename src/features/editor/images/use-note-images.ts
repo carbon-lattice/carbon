@@ -2,12 +2,8 @@ import { attachmentLink, type NotePath, type Vault } from "@carbon/core";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { t } from "../../i18n/i18n";
 import { imageEndingOf, imageTypeOf } from "../../image/image-file";
-import {
-  measureImagesOf,
-  type ImageHost,
-  type ImageSizes,
-  type ShownImage,
-} from "./live-preview-image";
+import { measureImagesOf } from "./image-sizes";
+import { type ImageHost, type ImageSizes, type ShownImage } from "./image-host";
 import { errorText } from "../../i18n/error-text";
 
 export interface NoteImages {

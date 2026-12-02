@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { MenuPanel, MenuSeparator } from "../../../ui/menu";
 import { PaneItems, type PaneActions } from "./PaneItems";
 import { scrollParentOf } from "../glide";
-import { heldTableFocus } from "../table/live-preview-table";
+import { heldTableFocus } from "../table/drawn-table";
 import type { NoteName } from "../MarkdownEditor";
 import { EditItems } from "./EditItems";
 import { NoteLookItems } from "./NoteLookItems";

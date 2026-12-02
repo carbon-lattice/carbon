@@ -14,11 +14,8 @@ import { editorTheme, markdownHighlight } from "../editor-theme";
 import { listHangingIndent } from "../live-preview/list-hanging-indent";
 import { livePreview } from "../live-preview/live-preview";
 import { commentPreview } from "../live-preview/live-preview-comment";
-import {
-  imageHost,
-  imagePreview,
-  type ImageHost,
-} from "../images/live-preview-image";
+import { imageHost, type ImageHost } from "../images/image-host";
+import { imagePreview } from "../images/live-preview-image";
 import { tablePreview } from "../table/live-preview-table";
 import { webLinkStyle } from "./web-link";
 

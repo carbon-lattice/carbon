@@ -4,7 +4,7 @@ import { hoverTooltip } from "@codemirror/view";
 import type { SyntaxNode } from "@lezer/common";
 import { footnoteText } from "@carbon/core";
 import { t } from "../../i18n/i18n";
-import { imageHost } from "../images/live-preview-image";
+import { imageHost } from "../images/image-host";
 import { footnotesOf } from "./live-preview-footnote";
 import { readingView } from "../links/reading-view";
 

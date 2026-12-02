@@ -12,10 +12,10 @@ import { insertLink, insertWikiLink } from "../formatting/formatting";
 import { pasteIntoListItem } from "../formatting/list-paste";
 import {
   drawnSpanAt,
-  inDrawnTable,
   releaseDrawnTable,
   selectDrawnSpan,
-} from "../table/live-preview-table";
+} from "../table/drawn-table";
+import { inDrawnTable } from "../table/live-preview-table";
 import {
   spanAfter,
   tableActions,

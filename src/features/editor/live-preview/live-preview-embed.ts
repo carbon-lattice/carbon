@@ -20,7 +20,7 @@ import { holdingChanged, keepsFocus } from "../held-selection";
 import { linkHost, type LinkHost } from "../links/link-completion";
 import type { LinkPreview, PreviewedLink } from "../links/link-preview";
 import { noteSize } from "../editor-theme";
-import { imageHost } from "../images/live-preview-image";
+import { imageHost } from "../images/image-host";
 import { readingView, setReadingText } from "../links/reading-view";
 
 /** An embed alone on its line, as the field keeps it. */

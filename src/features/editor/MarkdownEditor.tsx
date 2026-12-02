@@ -61,12 +61,9 @@ import {
   propertiesPreference,
 } from "../settings/note-style";
 import { codeLanguage } from "./code/code-languages";
-import {
-  imageHost,
-  imageInput,
-  imagePreview,
-  type ImageHost,
-} from "./images/live-preview-image";
+import { imageHost, type ImageHost } from "./images/image-host";
+import { imageInput } from "./images/image-input";
+import { imagePreview } from "./images/live-preview-image";
 import {
   linkCompletion,
   linkHost,

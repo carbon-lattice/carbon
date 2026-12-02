@@ -3,7 +3,7 @@ import type { Link, NotePath } from "@carbon/core";
 import { t } from "../../i18n/i18n";
 import { linkHost } from "./link-completion";
 import { linkAt } from "./link-follow";
-import { imageHost, type ImageHost } from "../images/live-preview-image";
+import { imageHost, type ImageHost } from "../images/image-host";
 import { readingView } from "./reading-view";
 
 /** What a hover over a link shows. */

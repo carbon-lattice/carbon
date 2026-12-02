@@ -1,6 +1,6 @@
 import { useT } from "../../i18n/i18n";
 import { FittedImage } from "../../image/FittedImage";
-import type { ShownImage } from "./live-preview-image";
+import type { ShownImage } from "./image-host";
 import { Tooltip } from "../../../ui/Tooltip";
 import { AppDialog } from "../../../ui/dialog/AppDialog";
 import { imageName } from "./web-images";
