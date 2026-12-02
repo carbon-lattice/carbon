@@ -82,7 +82,7 @@ export function NoteEditor({
 }: NoteEditorProps) {
   const t = useT();
   const readingMode = mode === "reading";
-  const [note, actions] = useNoteDocument(vault, path);
+  const [note, actions, { lead }] = useNoteDocument(vault, path);
   const images = useNoteImages(
     vault,
     path,
@@ -291,6 +291,7 @@ export function NoteEditor({
             label={path}
             notePath={path}
             onChange={actions.edited}
+            peers={actions.connect}
             onSave={actions.saveNow}
             images={images.host}
             sourceMode={mode === "source"}
@@ -299,7 +300,8 @@ export function NoteEditor({
             active={active}
             links={links.host}
             tags={tags}
-            reveal={reveal?.path === path ? reveal : null}
+            // The note may be open in other panes too: only the active one goes.
+            reveal={active && reveal?.path === path ? reveal : null}
             onStats={setStats}
             onCloseTab={onCloseTab}
             title={noteName}
@@ -325,7 +327,8 @@ export function NoteEditor({
       {images.shown !== null && (
         <ImageViewer image={images.shown} onClose={images.closeShown} />
       )}
-      {note.save.status === "conflict" && !postponed && (
+      {/* Asked once, by one of the editors of the note. */}
+      {note.save.status === "conflict" && !postponed && lead && (
         <ConflictDialog
           name={name}
           deletedOnDisk={note.deletedOnDisk}
