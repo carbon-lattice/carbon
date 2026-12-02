@@ -562,6 +562,7 @@ export const ru: Record<keyof typeof en, Message> = {
   "tabs.close": "Закрыть «{name}»",
   "tabs.forward": "Вперёд",
   "tabs.openNotes": "Открытые заметки",
+  "tabs.panes": "Панелей: {count}",
   "tags.empty":
     "Тегов пока нет. Напишите #тег в заметке или добавьте tags: в её frontmatter.",
   "tags.failed": "Теги недоступны: {reason}",
@@ -711,8 +712,10 @@ export const ru: Record<keyof typeof en, Message> = {
   "window.minimize": "Свернуть",
   "window.restore": "Восстановить",
   "workspace.back": "Назад",
+  "workspace.closePane": "Закрыть панель",
   "workspace.closeTab": "Закрыть вкладку",
   "workspace.forward": "Вперёд",
+  "workspace.moveToNewTab": "В отдельную вкладку",
   "workspace.nextTab": "Следующая вкладка",
   "workspace.openBeside": "Открыть заметку в соседней панели",
   "workspace.previousTab": "Предыдущая вкладка",

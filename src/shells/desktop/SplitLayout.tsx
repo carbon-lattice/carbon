@@ -10,7 +10,6 @@ import { useT } from "../../features/i18n/i18n";
 import type { LayoutInfo, PaneInfo } from "../../features/workspace/workspace";
 import { startLayoutMotion } from "./layout-motion";
 import {
-  atEnd,
   atStart,
   dividerAt,
   movedSizes,
@@ -20,35 +19,20 @@ import {
   type SizesOverride,
 } from "./split-layout";
 
-/** Which sides of the note area a pane touches. */
-export interface PanePlace {
-  top: boolean;
-  left: boolean;
-  right: boolean;
-}
-
 interface SplitLayoutProps {
   layout: LayoutInfo;
   /** What a pane shows; it fills the place it is given. */
-  renderPane: (pane: PaneInfo, place: PanePlace) => ReactNode;
+  renderPane: (pane: PaneInfo) => ReactNode;
   /** A line between parts of a split was dragged to new sizes. */
   onResize: (split: number, sizes: readonly number[]) => void;
 }
-
-/**
- * The left edge of a pane at the top, not at the left: a line from below
- * the top row down, so the top row runs on across the window, one
- * header, with no line between the tabs of the panes.
- */
-const TOP_ROW_FREE_EDGE =
-  "before:pointer-events-none before:absolute before:top-bar before:bottom-0 before:left-0 before:z-10 before:border-l before:border-line";
 
 /** The narrowest and the lowest a pane is dragged, in pixels. */
 const PANE_MIN_WIDTH = 240;
 const PANE_MIN_HEIGHT = 120;
 
 /**
- * The panes of the note area, split side by side and one above another as
+ * The panes of a tab, split side by side and one above another as
  * `layout` says, with a line between the parts of each split to drag.
  *
  * Every pane is a child of the area, at the place its splits give it, not
@@ -68,21 +52,12 @@ export function SplitLayout({
   return (
     <div ref={area} className="relative min-h-0 min-w-0 flex-1">
       {panes.map(({ pane, rect }) => {
-        const place: PanePlace = {
-          top: atStart(rect.y),
-          left: atStart(rect.x),
-          right: atEnd(rect.x + rect.w),
-        };
         return (
           <div
             key={pane.id}
             className={`absolute flex min-h-0 min-w-0 flex-col ${
-              place.left
-                ? ""
-                : place.top
-                  ? TOP_ROW_FREE_EDGE
-                  : "border-l border-line"
-            } ${place.top ? "" : "border-t border-line"}`}
+              atStart(rect.x) ? "" : "border-l border-line"
+            } ${atStart(rect.y) ? "" : "border-t border-line"}`}
             style={{
               left: percent(rect.x),
               top: percent(rect.y),
@@ -90,7 +65,7 @@ export function SplitLayout({
               height: percent(rect.h),
             }}
           >
-            {renderPane(pane, place)}
+            {renderPane(pane)}
           </div>
         );
       })}
@@ -157,16 +132,11 @@ function SplitDivider({ divider, area, onMove, onEnd }: SplitDividerProps) {
     onMove(sizes);
   }
 
-  // A line between panes at the top starts below the top row, as their
-  // edge does (`TOP_ROW_FREE_EDGE`).
-  const fromTop = row && atStart(rect.y);
   const position = row
     ? {
         left: percent(rect.x + at * rect.w),
-        top: fromTop ? `var(--spacing-bar)` : percent(rect.y),
-        height: fromTop
-          ? `calc(${percent(rect.h)} - var(--spacing-bar))`
-          : percent(rect.h),
+        top: percent(rect.y),
+        height: percent(rect.h),
       }
     : {
         top: percent(rect.y + at * rect.h),

@@ -2,24 +2,16 @@ import type { NotePath } from "@carbon/core";
 import { isWithin, rebase } from "../vault/paths";
 
 /**
- * One tab: the notes it has shown, oldest first, and which of them it shows
- * now. Going back and forward moves `index`; opening a note from the middle
- * of the history drops what was ahead, like a browser tab.
+ * A pane: one note at a time, with the notes it has shown, oldest first.
+ * Going back and forward moves `index`; opening a note from the middle of
+ * the history drops what was ahead, like a browser tab.
  */
-export interface Tab {
+export interface Pane {
+  kind: "pane";
+  /** Stays while the pane does, wherever it is moved. */
   id: number;
   history: readonly NotePath[];
   index: number;
-}
-
-/** A pane: a row of tabs and the note of one of them. */
-export interface Pane {
-  kind: "pane";
-  /** Stays while the pane does, wherever the layout moves it. */
-  id: number;
-  tabs: readonly Tab[];
-  /** The tab that is shown; `null` only when there are no tabs. */
-  activeId: number | null;
 }
 
 /**
@@ -29,9 +21,9 @@ export interface Pane {
 export type SplitDirection = "row" | "column";
 
 /**
- * Two or more parts of the note area side by side or one above another,
- * each a pane or a split the other way: a split never holds one of its
- * own direction, which would be the same as its parts in it.
+ * Two or more parts of a tab side by side or one above another, each a
+ * pane or a split the other way: a split never holds one of its own
+ * direction, which would be the same as its parts in it.
  */
 export interface Split {
   kind: "split";
@@ -44,59 +36,75 @@ export interface Split {
 
 export type LayoutNode = Pane | Split;
 
-/** A side of a pane, where a tab dropped on it makes a new pane. */
+/** A tab: one note, or several split side by side and one above another. */
+export interface Tab {
+  id: number;
+  root: LayoutNode;
+  /** The pane of the tab that keys and history act on, by its id. */
+  activePane: number;
+}
+
+/** A side of a pane, where something dropped on it makes a new pane. */
 export type Edge = "left" | "right" | "top" | "bottom";
 
 /**
- * The open notes: panes split side by side and one above another, as
- * deep as the user likes. A note may be open in several panes, and in
- * several tabs of one: the editors of one note share its text
- * (`note-sessions.ts`), so they never save over each other.
+ * The open notes: a row of tabs, each a layout of panes, as the tabs of a
+ * terminal that splits. A note may be open in several panes and tabs: the
+ * editors of one note share its text (`note-session.ts`), so they never
+ * save over each other.
  */
 export interface WorkspaceState {
-  /** Only a lone pane may have no tabs. */
-  root: LayoutNode;
-  /** The id of the pane that keys, history and the rest of the app act on. */
-  activePane: number;
+  tabs: readonly Tab[];
+  /** The tab shown, by its id; `null` only when there are no tabs. */
+  activeTab: number | null;
   /** The id the next new tab, pane or split gets. */
   nextId: number;
 }
 
 /** Where `open` shows a note. */
 export type OpenTarget =
-  /** The active tab, as the next step of its history. */
+  /**
+   * The pane that shows it already, in this tab or another, else the
+   * active pane, as the next step of its history.
+   */
   | "here"
-  /** A new tab after the active one, even if a tab of the pane has it. */
+  /** The active pane, as the next step of its history, wherever else the note is. */
+  | "pane"
+  /** A new tab after the active one. */
   | "newTab"
   /**
-   * The pane beside the active one, at its right, else at its left; with
-   * no pane beside, a new one at its right.
+   * The pane beside the active one in its tab, at its right, else at its
+   * left; with no pane beside, a new one at its right.
    */
   | "beside"
-  /** A new pane at the right of the active one. */
+  /** A new pane at the right of the active one, in its tab. */
   | "splitRight"
-  /** A new pane below the active one. */
+  /** A new pane below the active one, in its tab. */
   | "splitDown";
 
-/** Where a tab is moved: into a pane's row of tabs, or to a side of a pane. */
-export type TabDrop =
-  /** Into the row of tabs of `pane`, before the tab at `index` (the end without). */
-  | { pane: number; index?: number }
-  /** A new pane at side `edge` of `pane`. */
+/** Where a dragged tab or pane is dropped. */
+export type DropTarget =
+  /** The row of tabs, before the tab at `index`: a tab of its own there. */
+  | { index: number }
+  /** Side `edge` of pane `pane`, in its tab: a new pane there. */
   | { pane: number; edge: Edge };
 
 export type WorkspaceAction =
   | { type: "open"; path: NotePath; target: OpenTarget }
-  | { type: "activate"; id: number }
-  | { type: "close"; id: number }
+  | { type: "activateTab"; id: number }
+  | { type: "closeTab"; id: number }
+  /** Closes a pane; the last pane of a tab closes the tab. */
+  | { type: "closePane"; id: number }
   | { type: "back" }
   | { type: "forward" }
-  /** The user went to a pane, by its id: clicked or tabbed into it. */
+  /** The user went to a pane: clicked or tabbed into it. */
   | { type: "focusPane"; id: number }
-  /** The note of tab `id` in a new pane at the right of, or below, its own. */
+  /** The note of pane `id` in a new pane at its right, or below it. */
   | { type: "split"; id: number; direction: SplitDirection }
-  /** A tab dragged elsewhere. */
-  | { type: "moveTab"; id: number; to: TabDrop }
+  /** A tab dragged to another place in the row, or into the panes of another. */
+  | { type: "moveTab"; id: number; to: DropTarget }
+  /** A pane dragged to the row of tabs, or beside another pane. */
+  | { type: "movePane"; id: number; to: DropTarget }
   /** The line between the parts of a split was dragged. */
   | { type: "resize"; id: number; sizes: readonly number[] }
   /** A note or folder was renamed or moved. */
@@ -104,30 +112,22 @@ export type WorkspaceAction =
   /** A note or folder was deleted. */
   | { type: "removed"; path: string };
 
-/** A tab does not remember more notes than this. */
+/** A pane does not remember more notes than this. */
 const MAX_HISTORY = 50;
 
 export function initialWorkspace(note: NotePath | null): WorkspaceState {
-  const pane: Pane =
-    note === null
-      ? { kind: "pane", id: 0, tabs: [], activeId: null }
-      : {
-          kind: "pane",
-          id: 0,
-          tabs: [{ id: 1, history: [note], index: 0 }],
-          activeId: 1,
-        };
-  return { root: pane, activePane: 0, nextId: 2 };
+  if (note === null) return { tabs: [], activeTab: null, nextId: 1 };
+  const pane: Pane = { kind: "pane", id: 1, history: [note], index: 0 };
+  return {
+    tabs: [{ id: 2, root: pane, activePane: pane.id }],
+    activeTab: 2,
+    nextId: 3,
+  };
 }
 
-/** The note a tab shows. */
-export function noteOf(tab: Tab): NotePath {
-  return tab.history[tab.index];
-}
-
-/** The tab a pane shows. */
-export function shownTab(pane: Pane): Tab | undefined {
-  return pane.tabs.find((tab) => tab.id === pane.activeId);
+/** The note a pane shows. */
+export function noteOf(pane: Pane): NotePath {
+  return pane.history[pane.index];
 }
 
 /** Every pane, in reading order: left to right, top to bottom. */
@@ -135,15 +135,15 @@ export function panesOf(node: LayoutNode): Pane[] {
   return node.kind === "pane" ? [node] : node.children.flatMap(panesOf);
 }
 
-/** The active pane. */
-export function activePaneOf(state: WorkspaceState): Pane {
-  const panes = panesOf(state.root);
-  return panes.find((pane) => pane.id === state.activePane) ?? panes[0];
+/** The tab shown. */
+export function activeTabOf(state: WorkspaceState): Tab | undefined {
+  return state.tabs.find((tab) => tab.id === state.activeTab);
 }
 
-/** The tab of the active pane. */
-export function activeTab(state: WorkspaceState): Tab | undefined {
-  return shownTab(activePaneOf(state));
+/** The active pane of a tab. */
+export function activePaneOf(tab: Tab): Pane {
+  const panes = panesOf(tab.root);
+  return panes.find((pane) => pane.id === tab.activePane) ?? panes[0];
 }
 
 export function workspaceReducer(
@@ -154,72 +154,77 @@ export function workspaceReducer(
     case "open":
       return open(state, action.path, action.target);
 
-    case "activate": {
-      const pane = paneOfTab(state.root, action.id);
-      if (pane === undefined) return state;
-      return withPane(
-        { ...state, activePane: pane.id },
-        {
-          ...pane,
-          activeId: action.id,
-        },
-      );
-    }
+    case "activateTab":
+      return state.tabs.some((tab) => tab.id === action.id)
+        ? { ...state, activeTab: action.id }
+        : state;
 
-    case "close": {
-      const pane = paneOfTab(state.root, action.id);
-      if (pane === undefined) return state;
-      return withPane(
-        state,
-        withTabs(
-          pane,
-          pane.tabs.filter((tab) => tab.id !== action.id),
-        ),
-      );
+    case "closeTab":
+      return removeTab(state, action.id);
+
+    case "closePane": {
+      const tab = tabOfNode(state, action.id);
+      return tab === undefined ? state : takePane(state, tab, action.id);
     }
 
     case "back":
     case "forward": {
-      const active = activeTab(state);
-      if (active === undefined) return state;
-      const index = active.index + (action.type === "back" ? -1 : 1);
-      if (index < 0 || index >= active.history.length) return state;
-      return replaceTab(state, activePaneOf(state), { ...active, index });
+      const tab = activeTabOf(state);
+      if (tab === undefined) return state;
+      const pane = activePaneOf(tab);
+      const index = pane.index + (action.type === "back" ? -1 : 1);
+      if (index < 0 || index >= pane.history.length) return state;
+      return withNode(state, tab, { ...pane, index });
     }
 
-    case "focusPane":
-      return action.id !== state.activePane &&
-        panesOf(state.root).some((pane) => pane.id === action.id)
-        ? { ...state, activePane: action.id }
-        : state;
+    case "focusPane": {
+      const tab = tabOfNode(state, action.id);
+      if (
+        tab === undefined ||
+        (tab.activePane === action.id && state.activeTab === tab.id)
+      ) {
+        return state;
+      }
+      return withTab(
+        { ...state, activeTab: tab.id },
+        { ...tab, activePane: action.id },
+      );
+    }
 
     case "split": {
-      const pane = paneOfTab(state.root, action.id);
-      const tab = pane?.tabs.find((t) => t.id === action.id);
-      if (pane === undefined || tab === undefined) return state;
-      const edge = action.direction === "row" ? "right" : "bottom";
-      return addPane(state, pane.id, edge, [noteOf(tab)]);
+      const tab = tabOfNode(state, action.id);
+      const pane = tab && panesOf(tab.root).find((p) => p.id === action.id);
+      if (tab === undefined || pane === undefined) return state;
+      return addPane(
+        state,
+        tab,
+        pane.id,
+        action.direction === "row" ? "right" : "bottom",
+        [noteOf(pane)],
+      );
     }
 
     case "moveTab":
       return moveTab(state, action.id, action.to);
 
+    case "movePane":
+      return movePane(state, action.id, action.to);
+
     case "resize": {
-      const split = findSplit(state.root, action.id);
+      const tab = tabOfNode(state, action.id);
+      const split = tab && findSplit(tab.root, action.id);
       if (
+        tab === undefined ||
         split === undefined ||
         action.sizes.length !== split.children.length ||
         action.sizes.some((size) => !(size > 0))
       ) {
         return state;
       }
-      return {
-        ...state,
-        root: mapNode(state.root, split.id, () => ({
-          ...split,
-          sizes: normalSizes(action.sizes),
-        })),
-      };
+      return withNode(state, tab, {
+        ...split,
+        sizes: normalSizes(action.sizes),
+      });
     }
 
     case "moved":
@@ -241,152 +246,203 @@ function open(
   path: NotePath,
   target: OpenTarget,
 ): WorkspaceState {
-  const pane = activePaneOf(state);
+  const tab = activeTabOf(state);
+  if (tab === undefined || target === "newTab") {
+    return newTab(
+      state,
+      { kind: "pane", id: state.nextId, history: [path], index: 0 },
+      1,
+    );
+  }
+  const pane = activePaneOf(tab);
   switch (target) {
     case "here": {
-      // Shown already in a tab of the pane: that tab is the one to show.
-      const tab = pane.tabs.find((t) => noteOf(t) === path);
-      if (tab !== undefined) {
-        return workspaceReducer(state, { type: "activate", id: tab.id });
+      const shown = findShown(state, path);
+      if (shown !== null) {
+        return withTab(
+          { ...state, activeTab: shown.tab.id },
+          { ...shown.tab, activePane: shown.pane.id },
+        );
       }
-      return openInPane(state, pane, path, false);
+      return navigate(state, tab, pane, path);
     }
-    case "newTab":
-      return openInPane(state, pane, path, true);
+    case "pane":
+      return navigate(state, tab, pane, path);
     case "splitRight":
-      return addPane(state, pane.id, "right", [path]);
+      return addPane(state, tab, pane.id, "right", [path]);
     case "splitDown":
-      return addPane(state, pane.id, "bottom", [path]);
+      return addPane(state, tab, pane.id, "bottom", [path]);
     case "beside": {
-      const other = paneBeside(state.root, pane.id);
-      if (other === undefined) return addPane(state, pane.id, "right", [path]);
-      // Shown there already: its tab. Else the note takes the place of its
-      // shown note, as a step of that tab's history.
-      const next = { ...state, activePane: other.id };
-      const tab = other.tabs.find((t) => noteOf(t) === path);
-      return tab !== undefined
-        ? workspaceReducer(next, { type: "activate", id: tab.id })
-        : openInPane(next, other, path, false);
+      const other = paneBeside(tab.root, pane.id);
+      if (other === undefined)
+        return addPane(state, tab, pane.id, "right", [path]);
+      return navigate(state, { ...tab, activePane: other.id }, other, path);
     }
   }
 }
 
-/** Opens `path` in `pane`, which becomes the active pane. */
-function openInPane(
+/**
+ * The pane that shows `path`: the active pane, else another of the active
+ * tab, else the first of another tab; `null` if none does.
+ */
+function findShown(
   state: WorkspaceState,
+  path: NotePath,
+): { tab: Tab; pane: Pane } | null {
+  const active = activeTabOf(state);
+  const order = active
+    ? [active, ...state.tabs.filter((tab) => tab !== active)]
+    : state.tabs;
+  for (const tab of order) {
+    const panes = panesOf(tab.root);
+    const first = tab === active ? activePaneOf(tab) : undefined;
+    const pane = [...(first ? [first] : []), ...panes].find(
+      (p) => noteOf(p) === path,
+    );
+    if (pane !== undefined) return { tab, pane };
+  }
+  return null;
+}
+
+/** Opens `path` in `pane` of `tab`, as the next step of its history; both become active. */
+function navigate(
+  state: WorkspaceState,
+  tab: Tab,
   pane: Pane,
   path: NotePath,
-  newTab: boolean,
 ): WorkspaceState {
-  const active = shownTab(pane);
-  const next = { ...state, activePane: pane.id };
-  if (newTab || active === undefined) {
-    const tab = { id: state.nextId, history: [path], index: 0 };
-    const at = active ? pane.tabs.indexOf(active) + 1 : pane.tabs.length;
-    return withPane(
-      { ...next, nextId: state.nextId + 1 },
-      {
-        ...pane,
-        tabs: [...pane.tabs.slice(0, at), tab, ...pane.tabs.slice(at)],
-        activeId: tab.id,
-      },
-    );
-  }
-  const history = [...active.history.slice(0, active.index + 1), path].slice(
+  const next = { ...state, activeTab: tab.id };
+  const focused = { ...tab, activePane: pane.id };
+  if (noteOf(pane) === path) return withTab(next, focused);
+  const history = [...pane.history.slice(0, pane.index + 1), path].slice(
     -MAX_HISTORY,
   );
-  return replaceTab(next, pane, {
-    ...active,
+  return withNode(next, focused, {
+    ...pane,
     history,
     index: history.length - 1,
   });
 }
 
 /**
- * A new pane at side `edge` of pane `target`, with one tab of `history`
- * that shows its last note. The new pane is the active one.
+ * A new tab of `root`, after the active one, or before the tab at `at` of
+ * the row; it is the active tab. `used` ids of `nextId` on are taken by
+ * `root` already.
+ */
+function newTab(
+  state: WorkspaceState,
+  root: LayoutNode,
+  used: number,
+  at?: number,
+  activePane?: number,
+): WorkspaceState {
+  const id = state.nextId + used;
+  const tab: Tab = {
+    id,
+    root,
+    activePane: activePane ?? panesOf(root)[0].id,
+  };
+  const after = state.tabs.findIndex((t) => t.id === state.activeTab) + 1;
+  const index = Math.max(
+    0,
+    Math.min(at ?? (after > 0 ? after : state.tabs.length), state.tabs.length),
+  );
+  const tabs = [...state.tabs];
+  tabs.splice(index, 0, tab);
+  return { tabs, activeTab: id, nextId: id + 1 };
+}
+
+/**
+ * A new pane at side `edge` of pane `target` of `tab`, with `history`,
+ * showing its last note. The new pane and its tab are the active ones.
  */
 function addPane(
   state: WorkspaceState,
+  tab: Tab,
   target: number,
   edge: Edge,
   history: readonly NotePath[],
-  tabId?: number,
 ): WorkspaceState {
-  let nextId = state.nextId;
-  const tab: Tab = {
-    id: tabId ?? nextId++,
+  const pane: Pane = {
+    kind: "pane",
+    id: state.nextId,
     history,
     index: history.length - 1,
   };
-  const pane: Pane = {
-    kind: "pane",
-    id: nextId++,
-    tabs: [tab],
-    activeId: tab.id,
-  };
-  const splitId = nextId++;
-  return {
-    root: insertBeside(state.root, target, pane, edge, splitId),
-    activePane: pane.id,
-    nextId,
-  };
+  const root = insertBeside(tab.root, target, pane, edge, state.nextId + 1);
+  return withTab(
+    { ...state, activeTab: tab.id, nextId: state.nextId + 2 },
+    { ...tab, root, activePane: pane.id },
+  );
 }
 
 function moveTab(
   state: WorkspaceState,
   id: number,
-  to: TabDrop,
+  to: DropTarget,
 ): WorkspaceState {
-  const from = paneOfTab(state.root, id);
-  const tab = from?.tabs.find((t) => t.id === id);
-  const target = panesOf(state.root).find((pane) => pane.id === to.pane);
-  if (from === undefined || tab === undefined || target === undefined) {
-    return state;
-  }
-
-  if ("edge" in to) {
-    // The only tab of a pane beside itself: the same as it was.
-    if (from.id === target.id && from.tabs.length === 1) return state;
-    // Taken out first: the pane it leaves may go, and its split with it.
-    const left = withPane(
-      state,
-      withTabs(
-        from,
-        from.tabs.filter((t) => t !== tab),
-      ),
-    );
-    return addPane(left, target.id, to.edge, tab.history, tab.id);
-  }
-
-  const index = to.index ?? target.tabs.length;
-  if (from.id === target.id) {
-    // A new place in its own row of tabs.
-    const at = from.tabs.indexOf(tab);
-    const tabs = from.tabs.filter((t) => t !== tab);
-    const place = index > at ? index - 1 : index;
+  const tab = state.tabs.find((t) => t.id === id);
+  if (tab === undefined) return state;
+  if ("index" in to) {
+    const at = state.tabs.indexOf(tab);
+    const tabs = state.tabs.filter((t) => t !== tab);
+    const place = to.index > at ? to.index - 1 : to.index;
     tabs.splice(Math.max(0, Math.min(place, tabs.length)), 0, tab);
-    return withPane(
-      { ...state, activePane: from.id },
-      { ...from, tabs, activeId: tab.id },
-    );
+    return { ...state, tabs, activeTab: id };
   }
-  const tabs = [...target.tabs];
-  tabs.splice(Math.max(0, Math.min(index, tabs.length)), 0, tab);
-  const moved = withPane(
-    { ...state, activePane: target.id },
-    { ...target, tabs, activeId: tab.id },
+  // Its panes go beside a pane of another tab, its active pane active.
+  const target = tabOfNode(state, to.pane);
+  if (target === undefined || target.id === id) return state;
+  const root = insertBeside(
+    target.root,
+    to.pane,
+    tab.root,
+    to.edge,
+    state.nextId,
   );
-  const source = panesOf(moved.root).find((pane) => pane.id === from.id);
-  if (source === undefined) return moved;
-  const next = withPane(
-    moved,
-    withTabs(
-      source,
-      source.tabs.filter((t) => t.id !== id),
-    ),
+  const merged = withTab(
+    { ...state, activeTab: target.id, nextId: state.nextId + 1 },
+    { ...target, root, activePane: tab.activePane },
   );
-  return { ...next, activePane: target.id };
+  return {
+    ...merged,
+    tabs: merged.tabs.filter((t) => t.id !== id),
+  };
+}
+
+function movePane(
+  state: WorkspaceState,
+  id: number,
+  to: DropTarget,
+): WorkspaceState {
+  const source = tabOfNode(state, id);
+  const pane = source && panesOf(source.root).find((p) => p.id === id);
+  if (source === undefined || pane === undefined) return state;
+
+  if ("index" in to) {
+    // A tab of its own, at that place in the row. Made first, so the place
+    // counts the tabs as they were, then the pane leaves its old tab.
+    const made = newTab(state, pane, 0, to.index, pane.id);
+    const left = takePane(
+      made,
+      made.tabs.find((t) => t.id === source.id) ?? source,
+      id,
+    );
+    return { ...left, activeTab: made.activeTab };
+  }
+
+  if (to.pane === id) return state;
+  if (tabOfNode(state, to.pane) === undefined) return state;
+  // Taken out first: its split may go with it. The pane it goes beside
+  // stays, so its tab is there still.
+  const left = takePane(state, source, id);
+  const target = tabOfNode(left, to.pane);
+  if (target === undefined) return state;
+  const root = insertBeside(target.root, to.pane, pane, to.edge, left.nextId);
+  return withTab(
+    { ...left, activeTab: target.id, nextId: left.nextId + 1 },
+    { ...target, root, activePane: id },
+  );
 }
 
 /**
@@ -400,8 +456,7 @@ function paneBeside(root: LayoutNode, id: number): Pane | undefined {
     for (let depth = path.length - 1; depth >= 0; depth--) {
       const { split, index } = path[depth];
       if (split.direction !== "row") continue;
-      const next = index + (after ? 1 : -1);
-      const node = split.children[next];
+      const node = split.children[index + (after ? 1 : -1)];
       if (node === undefined) continue;
       const panes = panesOf(node);
       return after ? panes[0] : panes[panes.length - 1];
@@ -424,8 +479,9 @@ function pathTo(
   return null;
 }
 
-function paneOfTab(root: LayoutNode, id: number): Pane | undefined {
-  return panesOf(root).find((pane) => pane.tabs.some((t) => t.id === id));
+/** The tab that holds node `id`, a pane or a split. */
+function tabOfNode(state: WorkspaceState, id: number): Tab | undefined {
+  return state.tabs.find((tab) => pathTo(tab.root, id) !== null);
 }
 
 function findSplit(node: LayoutNode, id: number): Split | undefined {
@@ -456,15 +512,15 @@ function mapNode(
 }
 
 /**
- * Puts `pane` at side `edge` of node `target`. In a split of that
- * direction it becomes a part of it beside the target, taking half the
- * target's room; else the target becomes a new split, `splitId`, of the
- * two.
+ * Puts `node`, a pane or a whole layout, at side `edge` of node `target`.
+ * In a split of that direction it becomes a part of it beside the target,
+ * taking half the target's room; else the target becomes a new split,
+ * `splitId`, of the two.
  */
 function insertBeside(
   root: LayoutNode,
   target: number,
-  pane: Pane,
+  node: LayoutNode,
   edge: Edge,
   splitId: number,
 ): LayoutNode {
@@ -479,18 +535,46 @@ function insertBeside(
     const half = split.sizes[index] / 2;
     const at = before ? index : index + 1;
     const children = [...split.children];
-    children.splice(at, 0, pane);
+    children.splice(at, 0, node);
     const sizes = split.sizes.map((size, i) => (i === index ? half : size));
     sizes.splice(at, 0, half);
-    return mapNode(root, split.id, () => ({ ...split, children, sizes }));
+    return normalize(
+      mapNode(root, split.id, () => ({ ...split, children, sizes })),
+    );
   }
-  return mapNode(root, target, (node) => ({
-    kind: "split",
-    id: splitId,
-    direction,
-    children: before ? [pane, node] : [node, pane],
-    sizes: [0.5, 0.5],
-  }));
+  return normalize(
+    mapNode(root, target, (old) => ({
+      kind: "split",
+      id: splitId,
+      direction,
+      children: before ? [node, old] : [old, node],
+      sizes: [0.5, 0.5],
+    })),
+  );
+}
+
+/**
+ * The layout with each split that holds one of its own direction given
+ * its parts, in its room, and each split of one part replaced by it.
+ */
+function normalize(node: LayoutNode): LayoutNode {
+  if (node.kind === "pane") return node;
+  const children: LayoutNode[] = [];
+  const sizes: number[] = [];
+  node.children.forEach((child, i) => {
+    const part = normalize(child);
+    if (part.kind === "split" && part.direction === node.direction) {
+      part.children.forEach((inner, j) => {
+        children.push(inner);
+        sizes.push(node.sizes[i] * part.sizes[j]);
+      });
+    } else {
+      children.push(part);
+      sizes.push(node.sizes[i]);
+    }
+  });
+  if (children.length === 1) return children[0];
+  return { ...node, children, sizes: normalSizes(sizes) };
 }
 
 /** Sizes that add up to 1, in the same proportions. */
@@ -499,11 +583,7 @@ function normalSizes(sizes: readonly number[]): number[] {
   return sizes.map((size) => size / total);
 }
 
-/**
- * The layout without pane `id`. A split left with one part is replaced by
- * that part; one left inside a split of its own direction gives its parts
- * to it, in its room.
- */
+/** The layout without node `id`; `null` if nothing is left. */
 function removeNode(node: LayoutNode, id: number): LayoutNode | null {
   if (node.id === id) return null;
   if (node.kind === "pane") return node;
@@ -514,95 +594,98 @@ function removeNode(node: LayoutNode, id: number): LayoutNode | null {
     const next = removeNode(child, id);
     if (next !== child) changed = true;
     if (next === null) return;
-    if (next.kind === "split" && next.direction === node.direction) {
-      // Flattened into this split, each part in its share of the room.
-      next.children.forEach((part, j) => {
-        children.push(part);
-        sizes.push(node.sizes[i] * next.sizes[j]);
-      });
-    } else {
-      children.push(next);
-      sizes.push(node.sizes[i]);
-    }
+    children.push(next);
+    sizes.push(node.sizes[i]);
   });
   if (!changed) return node;
   if (children.length === 0) return null;
-  if (children.length === 1) return children[0];
-  return { ...node, children, sizes: normalSizes(sizes) };
+  return normalize({ ...node, children, sizes: normalSizes(sizes) });
 }
 
-function replaceTab(
+/** The state with a tab replaced, by its id. */
+function withTab(state: WorkspaceState, tab: Tab): WorkspaceState {
+  return {
+    ...state,
+    tabs: state.tabs.map((t) => (t.id === tab.id ? tab : t)),
+  };
+}
+
+/** The state with a node of `tab` replaced, by its id. */
+function withNode(
   state: WorkspaceState,
-  pane: Pane,
   tab: Tab,
+  node: LayoutNode,
 ): WorkspaceState {
-  return withPane(state, {
-    ...pane,
-    tabs: pane.tabs.map((other) => (other.id === tab.id ? tab : other)),
+  return withTab(state, {
+    ...tab,
+    root: mapNode(tab.root, node.id, () => node),
   });
 }
 
 /**
- * The state with a pane replaced, by its id. A pane left without tabs
- * goes away, unless it is the only one; if it was the active one, the
- * pane that takes its place in reading order is active then.
+ * The state without pane `id` of `tab`. A tab left without panes goes;
+ * if the pane was the active one, the pane that takes its place in
+ * reading order is active then.
  */
-function withPane(state: WorkspaceState, pane: Pane): WorkspaceState {
-  if (pane.tabs.length > 0 || state.root.kind === "pane") {
-    return { ...state, root: mapNode(state.root, pane.id, () => pane) };
-  }
-  const before = panesOf(state.root);
-  const root = removeNode(state.root, pane.id) ?? state.root;
-  if (state.activePane !== pane.id) return { ...state, root };
+function takePane(state: WorkspaceState, tab: Tab, id: number): WorkspaceState {
+  const root = removeNode(tab.root, id);
+  if (root === null) return removeTab(state, tab.id);
+  if (tab.activePane !== id) return withTab(state, { ...tab, root });
+  const before = panesOf(tab.root);
   const after = panesOf(root);
-  const at = before.findIndex((p) => p.id === pane.id);
-  return {
-    ...state,
+  const at = before.findIndex((p) => p.id === id);
+  return withTab(state, {
+    ...tab,
     root,
     activePane: after[Math.min(at, after.length - 1)].id,
-  };
+  });
 }
 
 /**
- * The pane with another list of tabs. If its shown tab is no longer in it,
- * the tab that took its place is shown, else the one before.
+ * The state without tab `id`. If it was shown, the tab that takes its
+ * place is shown, else the one before.
  */
-function withTabs(pane: Pane, tabs: readonly Tab[]): Pane {
-  if (tabs.some((tab) => tab.id === pane.activeId)) return { ...pane, tabs };
-  const was = pane.tabs.findIndex((tab) => tab.id === pane.activeId);
-  const before = pane.tabs.slice(0, was).filter((tab) => tabs.includes(tab));
-  const next = tabs[before.length] ?? tabs[before.length - 1];
-  return { ...pane, tabs, activeId: next?.id ?? null };
+function removeTab(state: WorkspaceState, id: number): WorkspaceState {
+  const at = state.tabs.findIndex((tab) => tab.id === id);
+  if (at === -1) return state;
+  const tabs = state.tabs.filter((tab) => tab.id !== id);
+  if (state.activeTab !== id) return { ...state, tabs };
+  const next = tabs[at] ?? tabs[at - 1];
+  return { ...state, tabs, activeTab: next?.id ?? null };
 }
 
 /**
  * Applies `change` to every note in every history; `null` drops the note.
- * A tab whose current note is dropped shows the one before it, and a tab
- * left without notes is closed, as is a pane left without tabs.
+ * A pane whose current note is dropped shows the one before it, and a pane
+ * left without notes is closed, as is a tab left without panes.
  */
 function rewrite(
   state: WorkspaceState,
   change: (note: NotePath) => NotePath | null,
 ): WorkspaceState {
   let next = state;
-  for (const pane of panesOf(state.root)) {
-    let changed = false;
-    const tabs: Tab[] = [];
-    for (const tab of pane.tabs) {
+  for (const tab of state.tabs) {
+    for (const pane of panesOf(tab.root)) {
+      let changed = false;
       const history: NotePath[] = [];
       let index = 0;
-      tab.history.forEach((note, i) => {
+      pane.history.forEach((note, i) => {
         const moved = change(note);
         if (moved !== note) changed = true;
         // Going back must never land on the note it started from.
         if (moved !== null && history[history.length - 1] !== moved) {
           history.push(moved);
         }
-        if (i === tab.index) index = Math.max(0, history.length - 1);
+        if (i === pane.index) index = Math.max(0, history.length - 1);
       });
-      if (history.length > 0) tabs.push({ ...tab, history, index });
+      if (!changed) continue;
+      const current = next.tabs.find((t) => t.id === tab.id);
+      if (current === undefined) continue;
+      next =
+        history.length === 0
+          ? takePane(next, current, pane.id)
+          : withNode(next, current, { ...pane, history, index });
     }
-    if (changed) next = withPane(next, withTabs(pane, tabs));
   }
   return next;
 }
@@ -612,23 +695,30 @@ function rewrite(
  * `null` if it is not one: saved by an older version, or damaged.
  */
 export function parseWorkspace(value: unknown): WorkspaceState | null {
-  if (!isRecord(value)) return null;
-  const { root, activePane, nextId } = value;
-  if (typeof activePane !== "number" || typeof nextId !== "number") {
-    return null;
-  }
+  if (!isRecord(value) || !Array.isArray(value.tabs)) return null;
+  const { activeTab, nextId } = value;
+  if (typeof nextId !== "number") return null;
   const ids = new Set<number>();
-  const node = parseNode(root, ids, 0);
-  if (node === null || [...ids].some((id) => id >= nextId)) return null;
-  const panes = panesOf(node);
-  if (panes.length > 1 && panes.some((pane) => pane.tabs.length === 0)) {
-    return null;
+  const tabs: Tab[] = [];
+  for (const raw of value.tabs as unknown[]) {
+    if (!isRecord(raw) || !isFreshId(raw.id, ids)) return null;
+    const root = parseNode(raw.root, ids, 0);
+    if (root === null) return null;
+    const panes = panesOf(root);
+    tabs.push({
+      id: raw.id as number,
+      root,
+      activePane: panes.some((pane) => pane.id === raw.activePane)
+        ? (raw.activePane as number)
+        : panes[0].id,
+    });
   }
+  if ([...ids].some((id) => id >= nextId)) return null;
   return {
-    root: node,
-    activePane: panes.some((pane) => pane.id === activePane)
-      ? activePane
-      : panes[0].id,
+    tabs,
+    activeTab: tabs.some((tab) => tab.id === activeTab)
+      ? (activeTab as number)
+      : (tabs[0]?.id ?? null),
     nextId,
   };
 }
@@ -642,17 +732,25 @@ function parseNode(
     return null;
   }
   if (value.kind === "pane") {
-    if (!Array.isArray(value.tabs)) return null;
-    const tabs: Tab[] = [];
-    for (const raw of value.tabs as unknown[]) {
-      const tab = parseTab(raw, ids);
-      if (tab === null) return null;
-      tabs.push(tab);
+    const { history, index } = value;
+    if (
+      !Array.isArray(history) ||
+      history.length === 0 ||
+      history.some((note) => typeof note !== "string" || note === "") ||
+      typeof index !== "number" ||
+      !Number.isInteger(index) ||
+      index < 0 ||
+      index >= history.length
+    ) {
+      return null;
     }
-    const activeId = tabs.some((tab) => tab.id === value.activeId)
-      ? (value.activeId as number)
-      : (tabs[0]?.id ?? null);
-    return { kind: "pane", id: value.id as number, tabs, activeId };
+    const dropped = Math.max(0, history.length - MAX_HISTORY);
+    return {
+      kind: "pane",
+      id: value.id as number,
+      history: (history as string[]).slice(dropped),
+      index: Math.max(0, index - dropped),
+    };
   }
   if (value.kind !== "split") return null;
   const { direction, children, sizes } = value;
@@ -683,27 +781,6 @@ function parseNode(
     direction,
     children: parts,
     sizes: normalSizes(sizes as number[]),
-  };
-}
-
-function parseTab(value: unknown, ids: Set<number>): Tab | null {
-  if (!isRecord(value) || !isFreshId(value.id, ids)) return null;
-  const { history, index } = value;
-  if (
-    !Array.isArray(history) ||
-    history.length === 0 ||
-    history.some((note) => typeof note !== "string" || note === "") ||
-    typeof index !== "number" ||
-    !Number.isInteger(index) ||
-    index < 0 ||
-    index >= history.length
-  ) {
-    return null;
-  }
-  return {
-    id: value.id as number,
-    history: (history as string[]).slice(-MAX_HISTORY),
-    index: Math.max(0, index - Math.max(0, history.length - MAX_HISTORY)),
   };
 }
 

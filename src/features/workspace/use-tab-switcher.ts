@@ -12,8 +12,8 @@ const NOTE_LIMIT = 8;
 
 /** A row of the tab switcher. */
 export type TabSwitcherRow =
-  /** An open tab, of the pane at `pane`. */
-  | { kind: "tab"; tab: TabInfo; pane: number; shown: boolean }
+  /** An open tab; `shown` for the one on the screen. */
+  | { kind: "tab"; tab: TabInfo; shown: boolean }
   /** A note not open in any tab, to open in a new one. */
   | { kind: "note"; hit: TitleHit };
 
@@ -24,8 +24,6 @@ export interface TabSwitcher {
   setQuery(query: string): void;
   /** The tabs that match, then the notes to open in a new tab. */
   rows: readonly TabSwitcherRow[];
-  /** Whether there are several panes: the tabs say which pane they are in. */
-  split: boolean;
   selected: number;
   select(index: number): void;
   /** Goes to the row: shows the tab, or opens the note in a new tab. */
@@ -34,9 +32,12 @@ export interface TabSwitcher {
   closeRow(index: number): void;
 }
 
-/** Whether every word of `query` is in the name or the path of `tab`. */
+/** Whether every word of `query` is in the name or the path of a note of `tab`. */
 function tabMatches(tab: TabInfo, words: readonly string[]): boolean {
-  const text = `${entryLabel(tab.path)} ${tab.path}`.toLowerCase();
+  const text = tab.notes
+    .map((note) => `${entryLabel(note)} ${note}`)
+    .join(" ")
+    .toLowerCase();
   return words.every((word) => text.includes(word));
 }
 
@@ -50,7 +51,7 @@ export function useTabSwitcher(vault: Vault): TabSwitcher {
   const t = useT();
   const [isOpen, setOpen] = useDialog("tabs");
   const shortcut = useShortcutLabel("tabs.open");
-  const { panes, activePane, open, activateTab, closeTab } = useWorkspace();
+  const { tabs, activeTabId, open, activateTab, closeTab } = useWorkspace();
   const [query, setQueryState] = useState("");
   const [answer, setAnswer] = useState<{
     query: string;
@@ -119,33 +120,20 @@ export function useTabSwitcher(vault: Vault): TabSwitcher {
 
   const rows = useMemo<TabSwitcherRow[]>(() => {
     const words = trimmed.toLowerCase().split(/\s+/).filter(Boolean);
-    // The pane worked in first.
-    const order = panes
-      .map((pane, index) => ({ pane, index }))
-      .sort((a, b) =>
-        a.index === activePane ? -1 : b.index === activePane ? 1 : 0,
-      );
-    const tabs: TabSwitcherRow[] = order.flatMap(({ pane, index }) =>
-      pane.tabs
-        .filter((tab) => tabMatches(tab, words))
-        .map((tab) => ({
-          kind: "tab" as const,
-          tab,
-          pane: index,
-          shown: tab.id === pane.activeTabId,
-        })),
-    );
+    const rows: TabSwitcherRow[] = tabs
+      .filter((tab) => tabMatches(tab, words))
+      .map((tab) => ({ kind: "tab", tab, shown: tab.id === activeTabId }));
     // Until the notes for this query come, none: not those of an older one.
-    if (trimmed === "" || answer.query !== trimmed) return tabs;
+    if (trimmed === "" || answer.query !== trimmed) return rows;
     const opened = new Set(
-      panes.flatMap((pane) => pane.tabs.map((tab) => tab.path.toLowerCase())),
+      tabs.flatMap((tab) => tab.notes.map((note) => note.toLowerCase())),
     );
     const notes: TabSwitcherRow[] = answer.hits
       .filter((hit) => !opened.has(hit.path.toLowerCase()))
       .slice(0, NOTE_LIMIT)
       .map((hit) => ({ kind: "note" as const, hit }));
-    return [...tabs, ...notes];
-  }, [panes, activePane, trimmed, answer]);
+    return [...rows, ...notes];
+  }, [tabs, activeTabId, trimmed, answer]);
 
   // A row closed or gone: the selection stays on the rows there are.
   const chosen = Math.max(0, Math.min(selected, rows.length - 1));
@@ -175,7 +163,6 @@ export function useTabSwitcher(vault: Vault): TabSwitcher {
     query,
     setQuery,
     rows,
-    split: panes.length > 1,
     selected: chosen,
     select,
     activate,

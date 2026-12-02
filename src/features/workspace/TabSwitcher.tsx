@@ -21,7 +21,7 @@ export function TabSwitcher({ switcher }: { switcher: Switcher }) {
   const t = useT();
   const field = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLUListElement>(null);
-  const { query, setQuery, rows, split, selected, select } = switcher;
+  const { query, setQuery, rows, selected, select } = switcher;
 
   useEffect(() => {
     list.current
@@ -100,7 +100,6 @@ export function TabSwitcher({ switcher }: { switcher: Switcher }) {
                 row={row}
                 index={index}
                 selected={index === selected}
-                split={split}
                 heading={
                   index === firstNote ? t("tabSwitcher.notes") : undefined
                 }
@@ -110,8 +109,8 @@ export function TabSwitcher({ switcher }: { switcher: Switcher }) {
                     : ""
                 }
                 paneLabel={
-                  row.kind === "tab"
-                    ? t("shell.pane", { number: row.pane + 1 })
+                  row.kind === "tab" && row.tab.notes.length > 1
+                    ? t("tabs.panes", { count: row.tab.notes.length })
                     : ""
                 }
                 onSelect={() => select(index)}
@@ -161,7 +160,6 @@ function Row({
   row,
   index,
   selected,
-  split,
   heading,
   closeLabel,
   paneLabel,
@@ -172,10 +170,10 @@ function Row({
   row: TabSwitcherRow;
   index: number;
   selected: boolean;
-  split: boolean;
   /** A heading above the row: the first of the notes not open. */
   heading?: string;
   closeLabel: string;
+  /** How many panes a split tab has; empty for one. */
   paneLabel: string;
   onSelect: () => void;
   onActivate: () => void;
@@ -209,7 +207,7 @@ function Row({
             >
               {entryLabel(row.tab.path)}
             </span>
-            {split && (
+            {paneLabel !== "" && (
               <span className="shrink-0 text-small text-faint">
                 {paneLabel}
               </span>

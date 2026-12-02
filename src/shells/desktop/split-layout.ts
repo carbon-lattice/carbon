@@ -124,8 +124,7 @@ export function percent(share: number): string {
 }
 
 /**
- * Whether a share of the area is at its start, or reaches its end: a
- * little room for the sums of shares, which are not exact.
+ * Whether a share of the area is at its start: a little room for the sums
+ * of shares, which are not exact.
  */
 export const atStart = (share: number) => share < 1e-6;
-export const atEnd = (share: number) => share > 1 - 1e-6;

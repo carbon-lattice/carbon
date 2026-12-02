@@ -528,6 +528,7 @@ export const en = {
   "tabs.close": "Close {name}",
   "tabs.forward": "Forward",
   "tabs.openNotes": "Open notes",
+  "tabs.panes": "Panes: {count}",
   "tags.empty":
     "No tags yet. Write #tag in a note, or add tags: to its frontmatter.",
   "tags.failed": "Tags are not available: {reason}",
@@ -659,8 +660,10 @@ export const en = {
   "window.minimize": "Minimize",
   "window.restore": "Restore",
   "workspace.back": "Go back",
+  "workspace.closePane": "Close pane",
   "workspace.closeTab": "Close tab",
   "workspace.forward": "Go forward",
+  "workspace.moveToNewTab": "Move to new tab",
   "workspace.nextTab": "Next tab",
   "workspace.openBeside": "Open note in the pane beside",
   "workspace.previousTab": "Previous tab",

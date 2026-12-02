@@ -15,13 +15,14 @@ import {
   type LayoutInfo,
   type PaneInfo,
   type Reveal,
+  type TabInfo,
   type Workspace,
 } from "./workspace";
 import {
+  activePaneOf,
   initialWorkspace,
   noteOf,
   panesOf,
-  shownTab,
   workspaceReducer,
   type LayoutNode,
   type Pane,
@@ -38,8 +39,11 @@ interface WorkspaceProviderProps {
   children: ReactNode;
 }
 
+/** How long the layout waits before it is remembered, as a line is dragged. */
+const SAVE_DELAY_MS = 300;
+
 /**
- * Keeps the panes and tabs of one vault, and remembers them for the next
+ * Keeps the tabs and panes of one vault, and remembers them for the next
  * start (`workspace-store.ts`), and the shown note in the app settings.
  * Mount it with `key={vault.root}`, so each vault starts fresh.
  */
@@ -55,33 +59,48 @@ export function WorkspaceProvider({
   );
   const [state, dispatch] = useReducer(workspaceReducer, first);
 
-  const { panes, layout } = useMemo(() => {
+  const tabs = useMemo<TabInfo[]>(
+    () =>
+      state.tabs.map((tab) => ({
+        id: tab.id,
+        path: noteOf(activePaneOf(tab)),
+        pane: activePaneOf(tab).id,
+        notes: panesOf(tab.root).map(noteOf),
+      })),
+    [state.tabs],
+  );
+  const { tabs: stateTabs, activeTab } = state;
+  const { panes, layout, activePaneId } = useMemo(() => {
+    const tab = stateTabs.find((t) => t.id === activeTab);
+    if (tab === undefined) {
+      return { panes: [], layout: null, activePaneId: null };
+    }
     const infos = new Map<Pane, PaneInfo>();
-    for (const pane of panesOf(state.root)) infos.set(pane, paneInfo(pane));
+    for (const pane of panesOf(tab.root)) infos.set(pane, paneInfo(pane));
     return {
       panes: [...infos.values()],
-      layout: layoutInfo(state.root, infos),
+      layout: layoutInfo(tab.root, infos),
+      activePaneId: activePaneOf(tab).id,
     };
-  }, [state.root]);
-  const activeIndex = Math.max(
-    0,
-    panes.findIndex((pane) => pane.id === state.activePane),
-  );
-  const { path } = panes[activeIndex];
+  }, [stateTabs, activeTab]);
+  const active = panes.find((pane) => pane.id === activePaneId) ?? null;
+  const path = active?.path ?? null;
 
   useEffect(() => {
     void setLastOpenedNote(vault.root, path);
   }, [vault, path, setLastOpenedNote]);
 
   useEffect(() => {
-    saveWorkspace(vault.root, state);
+    const timer = setTimeout(
+      () => saveWorkspace(vault.root, state),
+      SAVE_DELAY_MS,
+    );
+    return () => clearTimeout(timer);
   }, [vault, state]);
 
   useEffect(() => {
     const notes = new Set(
-      panesOf(first.root).flatMap((pane) =>
-        pane.tabs.flatMap((tab) => tab.history),
-      ),
+      first.tabs.flatMap((t) => panesOf(t.root).flatMap((p) => p.history)),
     );
     if (notes.size === 0) return;
     let cancelled = false;
@@ -118,14 +137,13 @@ export function WorkspaceProvider({
     Omit<
       Workspace,
       | "path"
-      | "tabs"
-      | "activeTabId"
       | "canGoBack"
       | "canGoForward"
-      | "panes"
-      | "activePane"
-      | "activePaneId"
+      | "tabs"
+      | "activeTabId"
       | "layout"
+      | "panes"
+      | "activePaneId"
       | "reveal"
     >
   >(
@@ -147,11 +165,15 @@ export function WorkspaceProvider({
       activateTab: (id) => {
         leaveHome();
         setReveal(null);
-        dispatch({ type: "activate", id });
+        dispatch({ type: "activateTab", id });
       },
       closeTab: (id) => {
         setReveal(null);
-        dispatch({ type: "close", id });
+        dispatch({ type: "closeTab", id });
+      },
+      closePane: (id) => {
+        setReveal(null);
+        dispatch({ type: "closePane", id });
       },
       back: () => {
         leaveHome();
@@ -171,6 +193,10 @@ export function WorkspaceProvider({
       moveTab: (id, to) => {
         setReveal(null);
         dispatch({ type: "moveTab", id, to });
+      },
+      movePane: (id, to) => {
+        setReveal(null);
+        dispatch({ type: "movePane", id, to });
       },
       resizeSplit: (id, sizes) => dispatch({ type: "resize", id, sizes }),
       moved: (from, to) => {
@@ -195,23 +221,32 @@ export function WorkspaceProvider({
   // An update closes the app: the edits not saved yet are written first.
   useBeforeUpdate(actions.flush);
 
-  const workspace = useMemo<Workspace>(() => {
-    const pane = panes[activeIndex];
-    return {
+  const workspace = useMemo<Workspace>(
+    () => ({
       ...actions,
-      path: pane.path,
-      tabs: pane.tabs,
-      activeTabId: pane.activeTabId,
-      canGoBack: pane.canGoBack,
-      canGoForward: pane.canGoForward,
-      panes,
-      activePane: activeIndex,
-      activePaneId: pane.id,
+      path,
+      canGoBack: active?.canGoBack ?? false,
+      canGoForward: active?.canGoForward ?? false,
+      tabs,
+      activeTabId: state.activeTab,
       layout,
+      panes,
+      activePaneId,
       // For the editor of the active pane, which `open` shows the note in.
-      reveal: reveal !== null && pane.path === reveal.path ? reveal : null,
-    };
-  }, [actions, panes, layout, activeIndex, reveal]);
+      reveal: reveal !== null && path === reveal.path ? reveal : null,
+    }),
+    [
+      actions,
+      path,
+      active,
+      tabs,
+      state.activeTab,
+      layout,
+      panes,
+      activePaneId,
+      reveal,
+    ],
+  );
 
   return <WorkspaceContext value={workspace}>{children}</WorkspaceContext>;
 }
@@ -235,13 +270,10 @@ function layoutInfo(
 }
 
 function paneInfo(pane: Pane): PaneInfo {
-  const shown = shownTab(pane);
   return {
     id: pane.id,
-    tabs: pane.tabs.map((tab) => ({ id: tab.id, path: noteOf(tab) })),
-    activeTabId: pane.activeId,
-    path: shown ? noteOf(shown) : null,
-    canGoBack: shown !== undefined && shown.index > 0,
-    canGoForward: shown !== undefined && shown.index < shown.history.length - 1,
+    path: noteOf(pane),
+    canGoBack: pane.index > 0,
+    canGoForward: pane.index < pane.history.length - 1,
   };
 }

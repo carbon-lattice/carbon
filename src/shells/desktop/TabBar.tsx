@@ -5,10 +5,11 @@ import { MenuItemBody } from "../../features/ui/MenuItemBody";
 import { APP_MARK_ROOM, WINDOW_CONTROLS_ROOM } from "./layout";
 import { Tooltip } from "../../features/ui/Tooltip";
 import {
-  draggedTab,
-  startTabDrag,
-  useDraggedTab,
-} from "../../features/workspace/tab-drag";
+  draggedItem,
+  startDrag,
+  useDraggedItem,
+  type DraggedItem,
+} from "../../features/workspace/workspace-drag";
 import type { SplitDirection } from "../../features/workspace/workspace";
 
 export interface TabBarTab {
@@ -17,6 +18,8 @@ export interface TabBarTab {
   label: string;
   /** Shown on hover: the full path of the note. */
   title: string;
+  /** How many panes the tab is split into; a badge tells it from 2 on. */
+  panes?: number;
 }
 
 interface TabBarProps {
@@ -25,53 +28,44 @@ interface TabBarProps {
   onActivate: (id: number) => void;
   onClose: (id: number) => void;
   /**
-   * The tabs can be dragged, to another place in a row of tabs or to a
-   * side of a pane, and a tab dropped on this row goes before the tab at
-   * `index`. Without it, they stay where they are.
+   * The tabs can be dragged, to another place in the row or into the
+   * panes of the tab shown, and a tab or a pane dropped on the row goes
+   * before the tab at `index`. Without it, they stay where they are.
    */
-  onDropTab?: (id: number, index: number) => void;
-  /** Opens the note of a tab in a new pane, from the menu of the tab. */
+  onDrop?: (item: DraggedItem, index: number) => void;
+  /** Splits the active pane of a tab, from the menu of the tab. */
   onSplit?: (id: number, direction: SplitDirection) => void;
   /** The bar is at the top right: it leaves the window buttons room. */
   leaveRoom?: boolean;
   /** The bar is at the top left: it leaves the mark of the app room. */
   leaveRoomStart?: boolean;
-  /** The bar is at the top of the window: its empty space drags it. */
-  dragsWindow?: boolean;
-  /**
-   * The pane is not the one worked in: its tabs are dimmed, not the bar,
-   * which runs on as one with the bars beside it.
-   */
-  dimmed?: boolean;
 }
 
 const menuItem =
   "flex h-7 cursor-default items-center gap-2 rounded-sm px-2 outline-none select-none data-highlighted:bg-raise";
 
 /**
- * The row of tabs above the note. Layout only. At the top of the window
- * its empty space drags the window, which has no system title bar. Each
- * tab is a rounded button as wide as its name, a little apart from the
- * next; it can be dragged to another place, and its menu splits the pane.
+ * The row of tabs at the top of the window. Layout only. Its empty space
+ * drags the window, which has no system title bar. Each tab is a rounded
+ * button as wide as its name, a little apart from the next, with the
+ * number of its panes when it is split; it can be dragged to another
+ * place, and its menu splits it.
  */
 export function TabBar({
   tabs,
   activeId,
   onActivate,
   onClose,
-  onDropTab,
+  onDrop,
   onSplit,
   leaveRoom = false,
   leaveRoomStart = false,
-  dragsWindow = true,
-  dimmed = false,
 }: TabBarProps) {
   const t = useT();
-  const dragging = useDraggedTab();
-  /** Where a tab dragged over the row would go: before the tab at it. */
+  const dragging = useDraggedItem();
+  /** Where a tab or pane dragged over the row would go: before the tab at it. */
   const [dropAt, setDropAt] = useState<number | null>(null);
   if (dragging === null && dropAt !== null) setDropAt(null);
-  const dragRegion = dragsWindow ? { "data-tauri-drag-region": true } : {};
 
   /** The place in the row under the pointer: before the first tab whose middle is past it. */
   function placeAt(event: DragEvent<HTMLDivElement>): number {
@@ -86,20 +80,18 @@ export function TabBar({
 
   return (
     <div
-      {...dragRegion}
+      data-tauri-drag-region
       className={`flex h-bar shrink-0 items-stretch border-b border-line bg-panel ${
         leaveRoom ? WINDOW_CONTROLS_ROOM : ""
       } ${leaveRoomStart ? APP_MARK_ROOM : ""}`}
     >
       <div
-        {...dragRegion}
+        data-tauri-drag-region
         role="tablist"
         aria-label={t("tabs.openNotes")}
-        className={`relative flex min-w-0 flex-1 items-center gap-1 overflow-x-auto px-1.5 ${
-          dimmed ? "opacity-60" : ""
-        }`}
+        className="relative flex min-w-0 flex-1 items-center gap-1 overflow-x-auto px-1.5"
         onDragOver={(event) => {
-          if (onDropTab === undefined || draggedTab() === null) return;
+          if (onDrop === undefined || draggedItem() === null) return;
           event.preventDefault();
           event.dataTransfer.dropEffect = "move";
           setDropAt(placeAt(event));
@@ -112,11 +104,11 @@ export function TabBar({
           }
         }}
         onDrop={(event) => {
-          const id = draggedTab();
+          const item = draggedItem();
           setDropAt(null);
-          if (onDropTab === undefined || id === null) return;
+          if (onDrop === undefined || item === null) return;
           event.preventDefault();
-          onDropTab(id, placeAt(event));
+          onDrop(item, placeAt(event));
         }}
       >
         {tabs.map((tab, index) => {
@@ -132,9 +124,15 @@ export function TabBar({
                   active
                     ? "border-line-strong bg-bg text-fg shadow-xs"
                     : "border-line bg-raise text-muted hover:bg-selected hover:text-fg"
-                } ${dragging === tab.id ? "opacity-50" : ""}`}
-                draggable={onDropTab !== undefined}
-                onDragStart={(event) => startTabDrag(event, tab.id)}
+                } ${
+                  dragging?.kind === "tab" && dragging.id === tab.id
+                    ? "opacity-50"
+                    : ""
+                }`}
+                draggable={onDrop !== undefined}
+                onDragStart={(event) =>
+                  startDrag(event, { kind: "tab", id: tab.id })
+                }
                 // The middle button closes a tab, as in a browser.
                 onAuxClick={(event) => {
                   if (event.button === 1) onClose(tab.id);
@@ -152,6 +150,7 @@ export function TabBar({
                     {tab.label}
                   </button>
                 </Tooltip>
+                {(tab.panes ?? 1) > 1 && <PaneCount count={tab.panes ?? 1} />}
                 <button
                   type="button"
                   aria-label={t("tabs.close", { name: tab.label })}
@@ -213,6 +212,30 @@ export function TabBar({
         })}
       </div>
     </div>
+  );
+}
+
+/** The number of panes of a split tab: a small frame cut in two and the count. */
+function PaneCount({ count }: { count: number }) {
+  const t = useT();
+  return (
+    <span
+      aria-label={t("tabs.panes", { count })}
+      className="mr-0.5 flex shrink-0 items-center gap-0.5 rounded-sm border border-line px-1 text-small text-faint tabular-nums"
+    >
+      <svg
+        viewBox="0 0 16 16"
+        aria-hidden="true"
+        className="size-3"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+      >
+        <rect x="1.5" y="2.5" width="13" height="11" rx="1.5" />
+        <path d="M8 2.5v11" />
+      </svg>
+      {count}
+    </span>
   );
 }
 

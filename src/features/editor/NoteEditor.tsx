@@ -5,6 +5,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type DragEvent,
   type ReactNode,
 } from "react";
 import { useT } from "../i18n/i18n";
@@ -65,6 +66,17 @@ interface NoteEditorProps {
   onCloseTab?: () => void;
   /** Opens the note in a new pane, from the menu of the editor. */
   onSplit?: (direction: SplitDirection) => void;
+  /** Closes the pane of the note, in a split tab, from the menu of the editor. */
+  onClosePane?: () => void;
+  /** Takes the pane out to a tab of its own, from the menu of the editor. */
+  onMoveToNewTab?: () => void;
+  /**
+   * The pane can be dragged by its bar, by the room its buttons and name
+   * leave: called as the drag starts.
+   */
+  onDragPane?: (event: DragEvent) => void;
+  /** The pane is not the one worked in: the bar above the note is dimmed. */
+  dimmed?: boolean;
 }
 
 /**
@@ -82,6 +94,10 @@ export function NoteEditor({
   active = false,
   onCloseTab,
   onSplit,
+  onClosePane,
+  onMoveToNewTab,
+  onDragPane,
+  dimmed = false,
 }: NoteEditorProps) {
   const t = useT();
   const readingMode = mode === "reading";
@@ -167,8 +183,21 @@ export function NoteEditor({
       <ContextMenu.Root>
         <ContextMenu.Trigger
           render={
-            <header className="flex h-11 shrink-0 items-center gap-1 border-b border-line px-1.5" />
+            <header
+              className={`flex h-11 shrink-0 items-center gap-1 border-b border-line px-1.5 ${
+                dimmed ? "*:opacity-60" : ""
+              }`}
+            />
           }
+          // Dragged by the room between its buttons and its name, not by
+          // them: the name is typed in, the buttons pressed.
+          onPointerDown={(event) => {
+            event.currentTarget.draggable =
+              onDragPane !== undefined &&
+              event.target instanceof Element &&
+              event.target.closest("button, input, textarea, a") === null;
+          }}
+          onDragStart={(event) => onDragPane?.(event)}
         >
           {shows("history") && history}
           <NoteNameField
@@ -310,6 +339,8 @@ export function NoteEditor({
             onStats={setStats}
             onCloseTab={onCloseTab}
             onSplit={onSplit}
+            onClosePane={onClosePane}
+            onMoveToNewTab={onMoveToNewTab}
             title={noteName}
             onView={(view) => {
               editorView.current = view;

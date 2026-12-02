@@ -71,6 +71,10 @@ interface EditorContextMenuProps {
    * menu has no "Split right" and "Split down".
    */
   onSplit?: (direction: SplitDirection) => void;
+  /** Closes the pane of the note, in a split tab: "Close pane" in place of "Close tab". */
+  onClosePane?: () => void;
+  /** Takes the pane of the note out to a tab of its own. */
+  onMoveToNewTab?: () => void;
   /**
    * The name of the note: on its first heading the menu gives the note
    * the heading as its name, or the heading the name.
@@ -180,6 +184,8 @@ export function EditorContextMenu({
   notePath,
   onCloseTab,
   onSplit,
+  onClosePane,
+  onMoveToNewTab,
   title,
   children,
 }: EditorContextMenuProps) {
@@ -878,7 +884,9 @@ export function EditorContextMenu({
                 </ContextMenu.CheckboxItemIndicator>
               </span>
             </ContextMenu.CheckboxItem>
-            {(onSplit !== undefined || onCloseTab !== undefined) && (
+            {(onSplit !== undefined ||
+              onCloseTab !== undefined ||
+              onClosePane !== undefined) && (
               <ContextMenu.Separator className={separator} />
             )}
             {onSplit !== undefined && (
@@ -901,14 +909,26 @@ export function EditorContextMenu({
                 </ContextMenu.Item>
               </>
             )}
+            {onMoveToNewTab !== undefined && (
+              <ContextMenu.Item className={item} onClick={onMoveToNewTab}>
+                <MenuItemBody icon="newTab">
+                  {t("workspace.moveToNewTab")}
+                </MenuItemBody>
+              </ContextMenu.Item>
+            )}
+            {onClosePane !== undefined && (
+              <ContextMenu.Item className={item} onClick={onClosePane}>
+                <MenuItemBody icon="closeTab" keys={closeTabShortcut}>
+                  {t("workspace.closePane")}
+                </MenuItemBody>
+              </ContextMenu.Item>
+            )}
             {onCloseTab !== undefined && (
-              <>
-                <ContextMenu.Item className={item} onClick={onCloseTab}>
-                  <MenuItemBody icon="closeTab" keys={closeTabShortcut}>
-                    {t("workspace.closeTab")}
-                  </MenuItemBody>
-                </ContextMenu.Item>
-              </>
+              <ContextMenu.Item className={item} onClick={onCloseTab}>
+                <MenuItemBody icon="closeTab" keys={closeTabShortcut}>
+                  {t("workspace.closeTab")}
+                </MenuItemBody>
+              </ContextMenu.Item>
             )}
           </ContextMenu.Popup>
         </ContextMenu.Positioner>

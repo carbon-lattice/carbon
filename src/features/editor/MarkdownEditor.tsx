@@ -166,6 +166,10 @@ interface MarkdownEditorProps {
   onCloseTab?: () => void;
   /** Opens the note in a new pane: "Split right" and "Split down" in the menu. */
   onSplit?: (direction: SplitDirection) => void;
+  /** Closes the pane of the note: "Close pane" in the menu, when given. */
+  onClosePane?: () => void;
+  /** Takes the note out to a tab of its own: in the menu, when given. */
+  onMoveToNewTab?: () => void;
   /**
    * The name of the note, and how to rename it: the first heading offers
    * to take the name or give it in the menu, and the name follows the
@@ -225,6 +229,8 @@ export function MarkdownEditor({
   onView,
   onCloseTab,
   onSplit,
+  onClosePane,
+  onMoveToNewTab,
   title,
 }: MarkdownEditorProps) {
   const t = useT();
@@ -707,6 +713,8 @@ export function MarkdownEditor({
       notePath={notePath}
       onCloseTab={onCloseTab}
       onSplit={onSplit}
+      onClosePane={onClosePane}
+      onMoveToNewTab={onMoveToNewTab}
       title={title}
     >
       <div ref={host} className="flex flex-1 flex-col" />

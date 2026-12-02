@@ -6,9 +6,7 @@ const pane = (id: number): LayoutInfo => ({
   kind: "pane",
   pane: {
     id,
-    tabs: [],
-    activeTabId: null,
-    path: null,
+    path: `${id}.md`,
     canGoBack: false,
     canGoForward: false,
   } satisfies PaneInfo,

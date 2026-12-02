@@ -1,34 +1,36 @@
 import type { NotePath } from "@carbon/core";
 import { createContext, useContext } from "react";
-import type { OpenTarget, SplitDirection, TabDrop } from "./workspace-state";
+import type { DropTarget, OpenTarget, SplitDirection } from "./workspace-state";
 
 export type {
+  DropTarget,
   Edge,
   OpenTarget,
   SplitDirection,
-  TabDrop,
 } from "./workspace-state";
 
-/** A tab as the UI shows it. */
-export interface TabInfo {
-  id: number;
-  /** The note the tab shows. */
-  path: NotePath;
-}
-
-/** A pane as the UI shows it. */
+/** A pane as the UI shows it: one note. */
 export interface PaneInfo {
   /** Stays while the pane does: a key for it. */
   id: number;
-  tabs: readonly TabInfo[];
-  activeTabId: number | null;
-  /** The note the pane shows, `null` if it has no tabs. */
-  path: NotePath | null;
+  /** The note the pane shows. */
+  path: NotePath;
   canGoBack: boolean;
   canGoForward: boolean;
 }
 
-/** The panes as they are laid out: a pane, or a split of parts. */
+/** A tab as the UI shows it. */
+export interface TabInfo {
+  id: number;
+  /** The note of its active pane: what the tab is called by. */
+  path: NotePath;
+  /** Its active pane, by its id. */
+  pane: number;
+  /** The notes of its panes, in reading order: one, or several split. */
+  notes: readonly NotePath[];
+}
+
+/** The panes of a tab as they are laid out: a pane, or a split of parts. */
 export type LayoutInfo =
   | { kind: "pane"; pane: PaneInfo }
   | {
@@ -51,26 +53,23 @@ export interface Reveal {
 }
 
 /**
- * The notes that are open in a vault: panes of tabs, split side by side
- * and one above another, each tab with its own back and forward history.
- * One pane is active: the one the user works in.
+ * The notes that are open in a vault: a row of tabs, each one note or
+ * several split side by side and one above another, as the tabs of a
+ * terminal that splits. Each pane has its own back and forward history.
+ * One tab is shown, and in it one pane is active: the one the user works in.
  */
 export interface Workspace {
   /** The note of the active pane. `null` if none. */
   path: NotePath | null;
-  /** The tabs of the active pane. */
-  tabs: readonly TabInfo[];
-  activeTabId: number | null;
   canGoBack: boolean;
   canGoForward: boolean;
-  /** Every pane, in reading order: left to right, top to bottom. */
+  tabs: readonly TabInfo[];
+  activeTabId: number | null;
+  /** The panes of the shown tab as they are laid out; `null` with no tab. */
+  layout: LayoutInfo | null;
+  /** The panes of the shown tab, in reading order. */
   panes: readonly PaneInfo[];
-  /** The place of the active pane in `panes`. */
-  activePane: number;
-  /** The id of the active pane. */
-  activePaneId: number;
-  /** How the panes are laid out. */
-  layout: LayoutInfo;
+  activePaneId: number | null;
   /**
    * Where the editor of a note should go, asked for by the last `open`.
    * Any other step through the tabs drops it.
@@ -78,25 +77,30 @@ export interface Workspace {
   reveal: Reveal | null;
 
   /**
-   * Shows a note: in the active tab, where it becomes the next step of the
-   * tab's history (`here`, the default; a tab of the pane that shows the
-   * note already is activated instead), in a new tab of the active pane
-   * (`newTab`), in the pane beside, made if needed (`beside`), or in a new
-   * pane at the right or below (`splitRight`, `splitDown`). With `at`, the
-   * editor goes to that offset of the text.
+   * Shows a note (`OpenTarget`): by default (`here`) in the pane that shows
+   * it already, in this tab or another, else in the active pane as the next
+   * step of its history; `pane` there in any case. `newTab` in a new tab,
+   * `beside` in the pane beside, made if needed, `splitRight` and
+   * `splitDown` in a new pane of the tab. With `at`, the editor goes to
+   * that offset of the text.
    */
   open(path: NotePath, options?: { target?: OpenTarget; at?: number }): void;
   activateTab(id: number): void;
+  /** Closes a tab with all its panes. */
   closeTab(id: number): void;
-  /** Moves the active tab of the active pane one step through its history. */
+  /** Closes a pane; the last one of a tab closes the tab. */
+  closePane(id: number): void;
+  /** Moves the active pane one step through its history. */
   back(): void;
   forward(): void;
-  /** Makes a pane the active one, by its id. */
+  /** Makes a pane the active one, by its id; its tab is shown. */
   focusPane(id: number): void;
-  /** Opens the note of tab `id` in a new pane at its right or below it. */
+  /** Opens the note of pane `id` in a new pane at its right or below it. */
   split(id: number, direction: SplitDirection): void;
-  /** Moves tab `id` to another place in a row of tabs, or to a new pane. */
-  moveTab(id: number, to: TabDrop): void;
+  /** Moves tab `id` to another place in the row, or into the panes of the shown tab. */
+  moveTab(id: number, to: DropTarget): void;
+  /** Moves pane `id` to a tab of its own, or beside another pane. */
+  movePane(id: number, to: DropTarget): void;
   /** Sets the shares of the parts of split `id`. */
   resizeSplit(id: number, sizes: readonly number[]): void;
 
