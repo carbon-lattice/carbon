@@ -19,6 +19,7 @@ import { t } from "../i18n/i18n";
 import { holdingChanged, keepsFocus } from "./held-selection";
 import { linkHost, type LinkHost } from "./link-completion";
 import type { LinkPreview, PreviewedLink } from "./link-preview";
+import { noteSize } from "./editor-theme";
 import { imageHost } from "./live-preview-image";
 import { readingView, setReadingText } from "./reading-view";
 
@@ -157,6 +158,14 @@ function embedLines() {
 }
 
 /**
+ * The text of the bar of an embed, its name or its Markdown being edited:
+ * between the text of the interface and that of the note, following the
+ * text size of the note. Its line is as high in either, whatever the font.
+ */
+const BAR_SIZE = noteSize(14);
+const BAR_LINE = `calc(${BAR_SIZE} * 1.5)`;
+
+/**
  * Embeds: `![[Note]]` shows that note in place, `![[Note#Heading]]` the
  * section of that heading, drawn as reading mode draws it, under a bar
  * with the name of the note and of the heading: a click on the name opens
@@ -201,6 +210,10 @@ export const embedPreview = [
     ".cm-line.cm-embed-bar": {
       marginTop: "4px",
       padding: "5px 12px",
+      // As the bar it takes the place of (`.cm-embed-title`): the same
+      // size and height, so the box does not jump as the cursor comes in.
+      fontSize: BAR_SIZE,
+      lineHeight: BAR_LINE,
       border: "1px solid var(--cb-line-strong)",
       borderBottomColor: "var(--cb-line)",
       borderRadius: "6px 6px 0 0",
@@ -228,9 +241,9 @@ export const embedPreview = [
       borderBottom: "1px solid var(--cb-line)",
       color: "var(--cb-muted)",
       fontFamily: "var(--cb-ui-font)",
-      fontSize: "12px",
+      fontSize: BAR_SIZE,
       fontWeight: "600",
-      lineHeight: "1.5",
+      lineHeight: BAR_LINE,
     },
     ".cm-embed-name": {
       overflow: "hidden",
