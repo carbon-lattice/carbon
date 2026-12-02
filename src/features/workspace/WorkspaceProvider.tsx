@@ -21,13 +21,10 @@ import {
 import {
   activePaneOf,
   initialWorkspace,
-  noteOf,
-  panesOf,
   workspaceReducer,
-  type LayoutNode,
-  type Pane,
   type WorkspaceState,
 } from "./workspace-state";
+import { noteOf, panesOf, type LayoutNode, type Pane } from "./layout-tree";
 import { loadWorkspace, saveWorkspace } from "./workspace-store";
 import { log } from "../log/log";
 import { useBeforeUpdate } from "../updates/update-state";

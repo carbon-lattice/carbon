@@ -1,13 +1,10 @@
 import type { NotePath } from "@carbon/core";
 import { createContext, useContext } from "react";
-import type { DropTarget, OpenTarget, SplitDirection } from "./workspace-state";
+import type { DropTarget, OpenTarget } from "./workspace-state";
+import type { SplitDirection } from "./layout-tree";
 
-export type {
-  DropTarget,
-  Edge,
-  OpenTarget,
-  SplitDirection,
-} from "./workspace-state";
+export type { DropTarget, OpenTarget } from "./workspace-state";
+export type { Edge, SplitDirection } from "./layout-tree";
 
 /** A pane as the UI shows it: one note. */
 export interface PaneInfo {

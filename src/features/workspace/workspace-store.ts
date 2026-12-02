@@ -1,5 +1,6 @@
 import { log } from "../log/log";
-import { parseWorkspace, type WorkspaceState } from "./workspace-state";
+import { parseWorkspace } from "./workspace-parse";
+import { type WorkspaceState } from "./workspace-state";
 
 /**
  * The panes and tabs of each vault, remembered on this device between

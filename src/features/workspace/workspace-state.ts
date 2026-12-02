@@ -1,40 +1,20 @@
 import type { NotePath } from "@carbon/core";
 import { isWithin, rebase } from "../vault/paths";
-
-/**
- * A pane: one note at a time, with the notes it has shown, oldest first.
- * Going back and forward moves `index`; opening a note from the middle of
- * the history drops what was ahead, like a browser tab.
- */
-export interface Pane {
-  kind: "pane";
-  /** Stays while the pane does, wherever it is moved. */
-  id: number;
-  history: readonly NotePath[];
-  index: number;
-}
-
-/**
- * How a split lays out its parts: `row` side by side, left to right;
- * `column` one above another, top to bottom.
- */
-export type SplitDirection = "row" | "column";
-
-/**
- * Two or more parts of a tab side by side or one above another, each a
- * pane or a split the other way: a split never holds one of its own
- * direction, which would be the same as its parts in it.
- */
-export interface Split {
-  kind: "split";
-  id: number;
-  direction: SplitDirection;
-  children: readonly LayoutNode[];
-  /** How much of the split each part takes, in order; they add up to 1. */
-  sizes: readonly number[];
-}
-
-export type LayoutNode = Pane | Split;
+import {
+  Edge,
+  LayoutNode,
+  Pane,
+  SplitDirection,
+  findSplit,
+  insertBeside,
+  mapNode,
+  normalSizes,
+  noteOf,
+  paneBeside,
+  panesOf,
+  pathTo,
+  removeNode,
+} from "./layout-tree";
 
 /** A tab: one note, or several split side by side and one above another. */
 export interface Tab {
@@ -43,9 +23,6 @@ export interface Tab {
   /** The pane of the tab that keys and history act on, by its id. */
   activePane: number;
 }
-
-/** A side of a pane, where something dropped on it makes a new pane. */
-export type Edge = "left" | "right" | "top" | "bottom";
 
 /**
  * The open notes: a row of tabs, each a layout of panes, as the tabs of a
@@ -113,7 +90,7 @@ export type WorkspaceAction =
   | { type: "removed"; path: string };
 
 /** A pane does not remember more notes than this. */
-const MAX_HISTORY = 50;
+export const MAX_HISTORY = 50;
 
 export function initialWorkspace(note: NotePath | null): WorkspaceState {
   if (note === null) return { tabs: [], activeTab: null, nextId: 1 };
@@ -123,16 +100,6 @@ export function initialWorkspace(note: NotePath | null): WorkspaceState {
     activeTab: 2,
     nextId: 3,
   };
-}
-
-/** The note a pane shows. */
-export function noteOf(pane: Pane): NotePath {
-  return pane.history[pane.index];
-}
-
-/** Every pane, in reading order: left to right, top to bottom. */
-export function panesOf(node: LayoutNode): Pane[] {
-  return node.kind === "pane" ? [node] : node.children.flatMap(panesOf);
 }
 
 /** The tab shown. */
@@ -445,161 +412,9 @@ function movePane(
   );
 }
 
-/**
- * The pane beside pane `id`: at its right, the nearest one there, else
- * at its left; `undefined` if no pane stands beside it.
- */
-function paneBeside(root: LayoutNode, id: number): Pane | undefined {
-  const path = pathTo(root, id);
-  if (path === null) return undefined;
-  for (const after of [true, false]) {
-    for (let depth = path.length - 1; depth >= 0; depth--) {
-      const { split, index } = path[depth];
-      if (split.direction !== "row") continue;
-      const node = split.children[index + (after ? 1 : -1)];
-      if (node === undefined) continue;
-      const panes = panesOf(node);
-      return after ? panes[0] : panes[panes.length - 1];
-    }
-  }
-  return undefined;
-}
-
-/** The splits from the root down to node `id`, with the place taken in each. */
-function pathTo(
-  node: LayoutNode,
-  id: number,
-): { split: Split; index: number }[] | null {
-  if (node.id === id) return [];
-  if (node.kind === "pane") return null;
-  for (let i = 0; i < node.children.length; i++) {
-    const below = pathTo(node.children[i], id);
-    if (below !== null) return [{ split: node, index: i }, ...below];
-  }
-  return null;
-}
-
 /** The tab that holds node `id`, a pane or a split. */
 function tabOfNode(state: WorkspaceState, id: number): Tab | undefined {
   return state.tabs.find((tab) => pathTo(tab.root, id) !== null);
-}
-
-function findSplit(node: LayoutNode, id: number): Split | undefined {
-  if (node.kind === "pane") return undefined;
-  if (node.id === id) return node;
-  for (const child of node.children) {
-    const found = findSplit(child, id);
-    if (found !== undefined) return found;
-  }
-  return undefined;
-}
-
-/** The layout with node `id` replaced by what `change` makes of it. */
-function mapNode(
-  node: LayoutNode,
-  id: number,
-  change: (node: LayoutNode) => LayoutNode,
-): LayoutNode {
-  if (node.id === id) return change(node);
-  if (node.kind === "pane") return node;
-  let changed = false;
-  const children = node.children.map((child) => {
-    const next = mapNode(child, id, change);
-    if (next !== child) changed = true;
-    return next;
-  });
-  return changed ? { ...node, children } : node;
-}
-
-/**
- * Puts `node`, a pane or a whole layout, at side `edge` of node `target`.
- * In a split of that direction it becomes a part of it beside the target,
- * taking half the target's room; else the target becomes a new split,
- * `splitId`, of the two.
- */
-function insertBeside(
-  root: LayoutNode,
-  target: number,
-  node: LayoutNode,
-  edge: Edge,
-  splitId: number,
-): LayoutNode {
-  const direction: SplitDirection =
-    edge === "left" || edge === "right" ? "row" : "column";
-  const before = edge === "left" || edge === "top";
-  const path = pathTo(root, target);
-  if (path === null) return root;
-  const parent = path[path.length - 1];
-  if (parent !== undefined && parent.split.direction === direction) {
-    const { split, index } = parent;
-    const half = split.sizes[index] / 2;
-    const at = before ? index : index + 1;
-    const children = [...split.children];
-    children.splice(at, 0, node);
-    const sizes = split.sizes.map((size, i) => (i === index ? half : size));
-    sizes.splice(at, 0, half);
-    return normalize(
-      mapNode(root, split.id, () => ({ ...split, children, sizes })),
-    );
-  }
-  return normalize(
-    mapNode(root, target, (old) => ({
-      kind: "split",
-      id: splitId,
-      direction,
-      children: before ? [node, old] : [old, node],
-      sizes: [0.5, 0.5],
-    })),
-  );
-}
-
-/**
- * The layout with each split that holds one of its own direction given
- * its parts, in its room, and each split of one part replaced by it.
- */
-function normalize(node: LayoutNode): LayoutNode {
-  if (node.kind === "pane") return node;
-  const children: LayoutNode[] = [];
-  const sizes: number[] = [];
-  node.children.forEach((child, i) => {
-    const part = normalize(child);
-    if (part.kind === "split" && part.direction === node.direction) {
-      part.children.forEach((inner, j) => {
-        children.push(inner);
-        sizes.push(node.sizes[i] * part.sizes[j]);
-      });
-    } else {
-      children.push(part);
-      sizes.push(node.sizes[i]);
-    }
-  });
-  if (children.length === 1) return children[0];
-  return { ...node, children, sizes: normalSizes(sizes) };
-}
-
-/** Sizes that add up to 1, in the same proportions. */
-function normalSizes(sizes: readonly number[]): number[] {
-  const total = sizes.reduce((sum, size) => sum + size, 0);
-  return sizes.map((size) => size / total);
-}
-
-/** The layout without node `id`; `null` if nothing is left. */
-function removeNode(node: LayoutNode, id: number): LayoutNode | null {
-  if (node.id === id) return null;
-  if (node.kind === "pane") return node;
-  const children: LayoutNode[] = [];
-  const sizes: number[] = [];
-  let changed = false;
-  node.children.forEach((child, i) => {
-    const next = removeNode(child, id);
-    if (next !== child) changed = true;
-    if (next === null) return;
-    children.push(next);
-    sizes.push(node.sizes[i]);
-  });
-  if (!changed) return node;
-  if (children.length === 0) return null;
-  return normalize({ ...node, children, sizes: normalSizes(sizes) });
 }
 
 /** The state with a tab replaced, by its id. */
@@ -688,110 +503,4 @@ function rewrite(
     }
   }
   return next;
-}
-
-/**
- * The workspace read back from what `JSON.stringify` made of it, or
- * `null` if it is not one: saved by an older version, or damaged.
- */
-export function parseWorkspace(value: unknown): WorkspaceState | null {
-  if (!isRecord(value) || !Array.isArray(value.tabs)) return null;
-  const { activeTab, nextId } = value;
-  if (typeof nextId !== "number") return null;
-  const ids = new Set<number>();
-  const tabs: Tab[] = [];
-  for (const raw of value.tabs as unknown[]) {
-    if (!isRecord(raw) || !isFreshId(raw.id, ids)) return null;
-    const root = parseNode(raw.root, ids, 0);
-    if (root === null) return null;
-    const panes = panesOf(root);
-    tabs.push({
-      id: raw.id as number,
-      root,
-      activePane: panes.some((pane) => pane.id === raw.activePane)
-        ? (raw.activePane as number)
-        : panes[0].id,
-    });
-  }
-  if ([...ids].some((id) => id >= nextId)) return null;
-  return {
-    tabs,
-    activeTab: tabs.some((tab) => tab.id === activeTab)
-      ? (activeTab as number)
-      : (tabs[0]?.id ?? null),
-    nextId,
-  };
-}
-
-function parseNode(
-  value: unknown,
-  ids: Set<number>,
-  depth: number,
-): LayoutNode | null {
-  if (!isRecord(value) || depth > 32 || !isFreshId(value.id, ids)) {
-    return null;
-  }
-  if (value.kind === "pane") {
-    const { history, index } = value;
-    if (
-      !Array.isArray(history) ||
-      history.length === 0 ||
-      history.some((note) => typeof note !== "string" || note === "") ||
-      typeof index !== "number" ||
-      !Number.isInteger(index) ||
-      index < 0 ||
-      index >= history.length
-    ) {
-      return null;
-    }
-    const dropped = Math.max(0, history.length - MAX_HISTORY);
-    return {
-      kind: "pane",
-      id: value.id as number,
-      history: (history as string[]).slice(dropped),
-      index: Math.max(0, index - dropped),
-    };
-  }
-  if (value.kind !== "split") return null;
-  const { direction, children, sizes } = value;
-  if (
-    (direction !== "row" && direction !== "column") ||
-    !Array.isArray(children) ||
-    !Array.isArray(sizes) ||
-    children.length < 2 ||
-    sizes.length !== children.length ||
-    sizes.some((size) => typeof size !== "number" || !(size > 0))
-  ) {
-    return null;
-  }
-  const parts: LayoutNode[] = [];
-  for (const child of children as unknown[]) {
-    const part = parseNode(child, ids, depth + 1);
-    if (
-      part === null ||
-      (part.kind === "split" && part.direction === direction)
-    ) {
-      return null;
-    }
-    parts.push(part);
-  }
-  return {
-    kind: "split",
-    id: value.id as number,
-    direction,
-    children: parts,
-    sizes: normalSizes(sizes as number[]),
-  };
-}
-
-/** Whether `id` is a whole number not met yet; it is noted as met. */
-function isFreshId(id: unknown, ids: Set<number>): boolean {
-  if (typeof id !== "number" || !Number.isInteger(id) || id < 0) return false;
-  if (ids.has(id)) return false;
-  ids.add(id);
-  return true;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
