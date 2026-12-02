@@ -447,13 +447,13 @@ Before writing markup in a feature, look in `src/ui/` for the part: a button wit
 
 **Features (`src/features/<name>/`).** The logic of one thing the app does (hooks, state, loading from the core) and the components that show it, shared by any shell. A large feature is split into folders by what they are about; the editor is the largest:
 
-- `editor/`: `NoteEditor` (one open note), `MarkdownEditor` (the CodeMirror setup), `use-note-document.ts`, and helpers shared by the parts below.
+- `editor/`: `NoteEditor` (one open note), `MarkdownEditor` (the React component of CodeMirror), with `editor-setup.ts` (the extensions of a note in their order, the hosts that reach the note), `use-editor-compartments.ts` (options switched in place) and `editor-text.ts` (a new text shown, the place in the view kept); `note-session.ts` and `use-note-document.ts`, and helpers shared by the parts below.
 - `editor/header/`: the bar above a note (`NoteHeader`, the name and title fields, the mode menu, the menu of more, the menu of its parts). `editor/stats/`: the bar below it and the save indicator.
 - `editor/context-menu/`: the menu of the right button: `useEditorMenu` (what it was opened on, what its items do), `TargetItems` (heading, link, image, table, code), `EditItems`, `NoteLookItems`, `PaneItems` (split, close the pane or the tab).
 - `editor/formatting/`: the formatting commands, the formatting bar (`FormatBar`, `FormatBarMenu`, `HeadingMenu`, `format-buttons.ts`), tidying a note, list input.
-- `editor/live-preview/`, `editor/code/`, `editor/table/`, `editor/images/`, `editor/links/`: the decorations of live preview and the code, tables, images, links and tags they draw.
+- `editor/live-preview/`, `editor/code/`, `editor/table/`, `editor/images/`, `editor/links/`: the decorations of live preview and the code, tables, images, links and tags they draw. A large preview is split by layer, the decorations on top: `images/` has `live-preview-image.ts` over `image-widgets.ts`, `image-reveal.ts`, `image-sizes.ts` and `image-host.ts`, with `image-input.ts` apart; `table/` has `live-preview-table.ts` over `drawn-table.ts`, `table-model.ts` and `table-places.ts`.
 
-Other large features follow the same rule: `settings/groups/` holds one file per group of the settings dialog with the rows they share (`SettingsRows`); `graph/` parts the canvas (`GraphCanvas`) from the views that use it (`GraphView`, `LocalGraphView`); `emoji/` parts where an emoji goes (`emoji-target.ts`) from the panel and the grid; `file-tree/` has its menu and notices beside the tree. What two features share and no base component should know (it opens notes) goes in a feature of its own: `facets/` holds what the tags and the properties panels share, the rename menu of a list (`RenameContextMenu`) and the notes of the key picked (`FacetNotes`).
+Other large features follow the same rule: `settings/groups/` holds one file per group of the settings dialog with the rows they share (`SettingsRows`); `graph/` parts the canvas (`GraphCanvas`, with `use-graph-pointer.ts` and the pure `graph-highlight.ts`) from the views that use it (`GraphView`, `LocalGraphView`); `emoji/` parts where an emoji goes (`emoji-target.ts`) from the panel and the grid; `file-tree/` has its menu and notices beside the tree, and its hook (`use-file-tree.ts`) over the pure `tree-rows.ts` and `tree-history.ts` (undo and redo) and `use-tree-listing.ts`; `workspace/` has the reducer of the tabs (`workspace-state.ts`) over the tree of splits (`layout-tree.ts`), and reading it back (`workspace-parse.ts`). What two features share and no base component should know (it opens notes) goes in a feature of its own: `facets/` holds what the tags and the properties panels share, the rename menu of a list (`RenameContextMenu`) and the notes of the key picked (`FacetNotes`).
 
 **Shells (`src/shells/<form factor>/`).** Where the features are mounted and how the panels are arranged, nothing more. The desktop shell:
 
@@ -465,6 +465,7 @@ Rules that keep this layout easy to work in:
 1. A component file holds one main component and the small parts only it uses; once it passes about 300 lines or does two things, its parts go to files beside it, and its logic to a `use-*.ts` hook.
 2. Duplicated markup becomes a base component, duplicated classes a constant in a `*-styles.ts` file: Tailwind needs whole class names, so a style is a string, not built from pieces.
 3. No icon is drawn inline: an `<svg>` in a feature or a shell is a bug, but for the logo (`brand/`).
+4. Logic that needs no React or DOM goes in a plain module beside the hook or the widget that uses it (`tree-rows.ts`, `layout-tree.ts`, `graph-highlight.ts`, `table-places.ts`), with a test of its own. A module split by layer imports downwards only: no two modules import each other.
 
 ### Shells
 
