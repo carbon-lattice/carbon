@@ -2,6 +2,7 @@ import { ContextMenu } from "@base-ui/react/context-menu";
 import type { ReactNode } from "react";
 import { useT, type MessageKey } from "../../i18n/i18n";
 import { Tooltip } from "../../../ui/Tooltip";
+import { propertiesPreference } from "../../settings/note-style";
 import { readingMinutes, type NoteStats } from "./note-stats";
 import { BarPartsMenu } from "../header/BarPartsMenu";
 import {
@@ -30,6 +31,9 @@ const PARTS: Record<StatsPart, { label: MessageKey; icon: IconComponent }> = {
  * long it takes to read, or while text is selected, how much of it that
  * is. The tooltip adds the characters without spaces and the lines. The
  * counts come once the editor has counted (`stats` is `null` until then).
+ * While the properties of the note are hidden (`propertiesPreference`),
+ * the bar tells how many it has, and their keys in its tooltip, so tags
+ * in the YAML are not forgotten.
  * The right button opens a menu that shows or hides each part
  * (`hiddenStatsPreference`); `status` hides itself.
  */
@@ -42,6 +46,7 @@ export function NoteStatsBar({
 }) {
   const t = useT();
   const hidden = hiddenStatsPreference.use();
+  const showProperties = propertiesPreference.use();
   return (
     <ContextMenu.Root>
       <ContextMenu.Trigger
@@ -54,6 +59,18 @@ export function NoteStatsBar({
         }
       >
         {status}
+        {stats !== null && !showProperties && stats.properties.length > 0 && (
+          <Tooltip
+            label={t("stats.hiddenProperties", {
+              keys: stats.properties.join(", "),
+            })}
+            side="top"
+          >
+            <span className="tabular-nums">
+              {t("stats.properties", { count: stats.properties.length })}
+            </span>
+          </Tooltip>
+        )}
         {stats !== null && <Counts stats={stats} hidden={hidden} />}
       </ContextMenu.Trigger>
       <BarPartsMenu

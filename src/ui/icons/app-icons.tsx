@@ -38,6 +38,15 @@ export const TagsIcon = createIcon(
   </>,
 );
 
+/** A card of keys and values, as the frontmatter of a note. */
+export const PropertiesIcon = createIcon(
+  "PropertiesIcon",
+  <>
+    <rect x="2" y="2.5" width="12" height="11" rx="1.5" />
+    <path d="M4.75 6h1.5M8.5 6h2.75M4.75 10h1.5M8.5 10h2.75" />
+  </>,
+);
+
 export const BookmarkIcon = createIcon("BookmarkIcon", <path d={BOOKMARK} />);
 
 /**

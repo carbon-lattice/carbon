@@ -28,7 +28,9 @@ const BLANK = /^[ \t]*$/;
  * The changes that tidy up the layout of a note, smallest first to last,
  * none if it is tidy already:
  *
- * - No blank lines at its start, nor right below the frontmatter.
+ * - No blank lines at its start; one between the frontmatter and the
+ *   text below it, which the editor does not show (the block of
+ *   properties stands apart on its own).
  * - One blank line between any two blocks of the note: paragraphs,
  *   headings, lists, tables, quotes (callouts too), code blocks, block
  *   comments. Where there are more they become one; where there is none,
@@ -162,9 +164,14 @@ export function formatNote(text: string): TextChange[] {
   const first = lines.findIndex((line) => !BLANK.test(line.text));
   let last = lines.length - 1;
   while (BLANK.test(lines[last].text)) last--;
-  if (first > 0) {
-    // Blank lines at the start go.
-    changes.push({ from: start, to: start + lines[first].from, insert: "" });
+  // Blank lines at the start go; below the frontmatter, one stays.
+  const leading = frontmatter === null ? 0 : 1;
+  if (first !== leading) {
+    changes.push({
+      from: start,
+      to: start + lines[first].from,
+      insert: lineBreak.repeat(leading),
+    });
   }
   // Between the first and the last line with text: each run of blank
   // lines, or the place where one is missing.

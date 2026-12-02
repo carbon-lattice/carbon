@@ -1,15 +1,8 @@
 import { ContextMenu } from "@base-ui/react/context-menu";
 import type { EditorView } from "@codemirror/view";
 import type { ReactNode } from "react";
-import { useT } from "../../i18n/i18n";
-import { useShortcutLabel } from "../../shortcuts/shortcuts";
-import { CloseTabIcon } from "../../../ui/icons";
-import {
-  MenuItem,
-  MenuItemBody,
-  MenuPanel,
-  MenuSeparator,
-} from "../../../ui/menu";
+import { MenuPanel, MenuSeparator } from "../../../ui/menu";
+import { PaneItems, type PaneActions } from "./PaneItems";
 import { scrollParentOf } from "../glide";
 import { heldTableFocus } from "../table/live-preview-table";
 import type { NoteName } from "../MarkdownEditor";
@@ -24,15 +17,13 @@ import {
 } from "./TargetItems";
 import { useEditorMenu } from "./use-editor-menu";
 
-interface EditorContextMenuProps {
+interface EditorContextMenuProps extends PaneActions {
   /** The editor the menu acts on, once it is made. */
   view: () => EditorView | null;
   /** Read only: nothing can be cut or pasted. */
   readOnly: boolean;
   /** The path of the note, to remember which of its tables are wide. */
   notePath?: string;
-  /** Closes the tab of the note; without it, the menu has no "Close tab". */
-  onCloseTab?: () => void;
   /**
    * The name of the note: on its first heading the menu gives the note
    * the heading as its name, or the heading the name.
@@ -46,7 +37,7 @@ interface EditorContextMenuProps {
  * The menu of the right button in a note. First what depends on where it
  * was opened (`TargetItems`): the first heading, a web link or an email
  * address, a drawn image, a table, code. Then the text (`EditItems`), the
- * look of notes (`NoteLookItems`) and closing the tab. It takes the place
+ * look of notes (`NoteLookItems`) and the pane and the tab (`PaneItems`). It takes the place
  * of the menu of the WebView, which the app shuts (`useContextMenuGuard`).
  * What it was opened on and what its items do is in `useEditorMenu`.
  */
@@ -54,13 +45,11 @@ export function EditorContextMenu({
   view,
   readOnly,
   notePath,
-  onCloseTab,
   title,
   children,
+  ...pane
 }: EditorContextMenuProps) {
-  const t = useT();
   const menu = useEditorMenu({ view, readOnly, title });
-  const closeTabShortcut = useShortcutLabel("workspace.closeTab");
 
   return (
     <ContextMenu.Root
@@ -98,16 +87,7 @@ export function EditorContextMenu({
         <EditItems menu={menu} readOnly={readOnly} />
         <MenuSeparator />
         <NoteLookItems />
-        {onCloseTab !== undefined && (
-          <>
-            <MenuSeparator />
-            <MenuItem onClick={onCloseTab}>
-              <MenuItemBody icon={CloseTabIcon} keys={closeTabShortcut}>
-                {t("workspace.closeTab")}
-              </MenuItemBody>
-            </MenuItem>
-          </>
-        )}
+        <PaneItems {...pane} />
       </MenuPanel>
     </ContextMenu.Root>
   );

@@ -493,12 +493,12 @@ export function FileTree({
           finalFocus={() =>
             pendingEdit.current !== null ? false : viewportRef.current
           }
-          onOpenInNewTab={
+          onOpen={
             menuTarget !== null &&
             !tree.picked.has(menuTarget.path) &&
             (menuTarget.kind === "note" ||
               imageTypeOf(menuTarget.path) !== null)
-              ? () => tree.activate(menuTarget, true)
+              ? (target) => tree.openAt(menuTarget, target)
               : undefined
           }
           onNewNote={() => editLater(() => tree.startNew("note"))}

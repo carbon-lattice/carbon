@@ -5,10 +5,11 @@ import {
   useMemo,
   useRef,
   useState,
+  type DragEvent,
   type ReactNode,
 } from "react";
 import { useT } from "../i18n/i18n";
-import { useWorkspace } from "../workspace/workspace";
+import { useWorkspace, type SplitDirection } from "../workspace/workspace";
 import { ConflictDialog } from "./ConflictDialog";
 import { MarkdownEditor, type NoteName } from "./MarkdownEditor";
 import { NoteTitleField } from "./header/NoteTitleField";
@@ -38,6 +39,7 @@ import { useInsertFootnote } from "./formatting/use-insert-footnote";
 import { NoteHeader } from "./header/NoteHeader";
 import { SaveIndicator } from "./stats/SaveIndicator";
 import { ErrorBanner } from "../../ui/ErrorBanner";
+import { useDeleteNote } from "./header/use-delete-note";
 
 interface NoteEditorProps {
   vault: Vault;
@@ -53,6 +55,19 @@ interface NoteEditorProps {
   active?: boolean;
   /** Closes the tab the note is open in, from the menu of the editor. */
   onCloseTab?: () => void;
+  /** Opens the note in a new pane, from the menu of the editor. */
+  onSplit?: (direction: SplitDirection) => void;
+  /** Closes the pane of the note, in a split tab, from the menu of the editor. */
+  onClosePane?: () => void;
+  /** Takes the pane out to a tab of its own, from the menu of the editor. */
+  onMoveToNewTab?: () => void;
+  /**
+   * The pane can be dragged by its bar, by the room its buttons and name
+   * leave: called as the drag starts.
+   */
+  onDragPane?: (event: DragEvent) => void;
+  /** The pane is not the one worked in: the bar above the note is dimmed. */
+  dimmed?: boolean;
 }
 
 /**
@@ -69,10 +84,15 @@ export function NoteEditor({
   outline,
   active = false,
   onCloseTab,
+  onSplit,
+  onClosePane,
+  onMoveToNewTab,
+  onDragPane,
+  dimmed = false,
 }: NoteEditorProps) {
   const t = useT();
   const readingMode = mode === "reading";
-  const [note, actions] = useNoteDocument(vault, path);
+  const [note, actions, { lead }] = useNoteDocument(vault, path);
   const images = useNoteImages(
     vault,
     path,
@@ -80,6 +100,7 @@ export function NoteEditor({
   );
   const links = useNoteLinks(vault, path);
   const tags = useNoteTags(vault, path);
+  const deleteNote = useDeleteNote(vault, path);
   /** The CodeMirror view, for the formatting bar and the rename. */
   const editorView = useRef<EditorView | null>(null);
   const getView = useCallback(() => editorView.current, []);
@@ -154,12 +175,21 @@ export function NoteEditor({
         mode={mode}
         onModeChange={onModeChange}
         formatNote={formatNote}
+        onDelete={deleteNote.run}
+        onDragPane={onDragPane}
+        dimmed={dimmed}
       />
       {images.error !== null && (
         <ErrorBanner message={images.error} onDismiss={images.dismissError} />
       )}
       {links.error !== null && (
         <ErrorBanner message={links.error} onDismiss={links.dismissError} />
+      )}
+      {deleteNote.error !== null && (
+        <ErrorBanner
+          message={t("editor.deleteFailed", { reason: deleteNote.error })}
+          onDismiss={deleteNote.dismissError}
+        />
       )}
       {/* The title above the text tells it itself, when it is shown. */}
       {title.error !== null && !inlineTitle && (
@@ -177,6 +207,8 @@ export function NoteEditor({
       <div className="relative flex min-h-0 flex-1 flex-col">
         <ScrollArea
           ref={scroll}
+          // Seen while the note scrolls, then gone: the text stands alone.
+          autoHide
           rootClassName="flex-1"
           // The name and the editor fill the height: a click below the text
           // still puts the cursor in it. Grown by the text, never held to
@@ -214,6 +246,7 @@ export function NoteEditor({
             label={path}
             notePath={path}
             onChange={actions.edited}
+            peers={actions.connect}
             onSave={actions.saveNow}
             images={images.host}
             sourceMode={mode === "source"}
@@ -222,9 +255,13 @@ export function NoteEditor({
             active={active}
             links={links.host}
             tags={tags}
-            reveal={reveal?.path === path ? reveal : null}
+            // The note may be open in other panes too: only the active one goes.
+            reveal={active && reveal?.path === path ? reveal : null}
             onStats={setStats}
             onCloseTab={onCloseTab}
+            onSplit={onSplit}
+            onClosePane={onClosePane}
+            onMoveToNewTab={onMoveToNewTab}
             title={noteName}
             onView={(view) => {
               editorView.current = view;
@@ -248,7 +285,8 @@ export function NoteEditor({
       {images.shown !== null && (
         <ImageViewer image={images.shown} onClose={images.closeShown} />
       )}
-      {note.save.status === "conflict" && !postponed && (
+      {/* Asked once, by one of the editors of the note. */}
+      {note.save.status === "conflict" && !postponed && lead && (
         <ConflictDialog
           name={name}
           deletedOnDisk={note.deletedOnDisk}

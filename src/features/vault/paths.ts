@@ -13,6 +13,11 @@ export function nameOf(path: string): string {
   return path.slice(path.lastIndexOf("/") + 1);
 }
 
+/** The name of a note without its folder and `.md`, as it is shown. */
+export function titleOf(path: string): string {
+  return nameOf(path).replace(/\.md$/i, "");
+}
+
 export function joinPath(folder: string, name: string): string {
   return folder === "" ? name : `${folder}/${name}`;
 }

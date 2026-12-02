@@ -9,6 +9,9 @@ import { TreeFoldButton } from "../../../features/file-tree/TreeFoldButton";
 import { TreeNewButtons } from "../../../features/file-tree/TreeNewButtons";
 import type { TreeScope } from "../../../features/file-tree/use-file-tree";
 import { TagsPanel } from "../../../features/tags/TagsPanel";
+import { PropertiesPanel } from "../../../features/properties/PropertiesPanel";
+import { PropertySortMenu } from "../../../features/properties/PropertySortMenu";
+import { useProperties } from "../../../features/properties/use-properties";
 import { TrashPanel } from "../../../features/trash/TrashPanel";
 import { TabsPanel } from "../../../features/workspace/TabsPanel";
 import { BookmarksPanel } from "../../../features/bookmarks/BookmarksPanel";
@@ -26,7 +29,7 @@ import { VaultStatus } from "./VaultStatus";
 
 /**
  * The views of the sidebar, one at a time: the tabs, the files, the
- * bookmarks, the tags, the drafts and the trash. Each is shown by its button of the
+ * bookmarks, the tags, the properties, the drafts and the trash. Each is shown by its button of the
  * toolbar or from the palette. They stay
  * mounted: switching keeps the open folders and the open tags. Search is
  * a dialog of its own (`SearchHost`).
@@ -45,6 +48,7 @@ export function SidebarContent({
 }) {
   const t = useT();
   const tags = useTags(vault, view === "tags");
+  const properties = useProperties(vault, view === "properties");
   const trash = useTrash(vault, view === "trash");
   const bookmarks = useBookmarks(vault);
   useBookmarkCommand(bookmarks);
@@ -70,6 +74,9 @@ export function SidebarContent({
       )}
       {view === "tags" && (
         <SidebarToolRow groups={[<TagSortMenu key="sort" />]} />
+      )}
+      {view === "properties" && (
+        <SidebarToolRow groups={[<PropertySortMenu key="sort" />]} />
       )}
       {view === "trash" && (
         <SidebarToolRow groups={[<TrashSortMenu key="sort" />]} />
@@ -114,6 +121,18 @@ export function SidebarContent({
       >
         <TagsPanel
           tags={tags}
+          onOpen={(path, newTab) =>
+            open(path, { target: newTab ? "newTab" : "here" })
+          }
+        />
+      </div>
+      <div
+        role="region"
+        aria-label={t("shell.properties")}
+        className={view === "properties" ? "min-h-0 flex-1" : "hidden"}
+      >
+        <PropertiesPanel
+          properties={properties}
           onOpen={(path, newTab) =>
             open(path, { target: newTab ? "newTab" : "here" })
           }

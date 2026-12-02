@@ -5,7 +5,7 @@ import { useCallback, useState } from "react";
  * the open notes among them. Search is a dialog of its own.
  */
 export type SidebarView =
-  "tabs" | "files" | "bookmarks" | "tags" | "drafts" | "trash";
+  "tabs" | "files" | "bookmarks" | "tags" | "properties" | "drafts" | "trash";
 
 export interface SidebarViewState {
   view: SidebarView;

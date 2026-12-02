@@ -83,10 +83,32 @@ export const ExitIcon = createIcon(
   <path d="M9.5 2.5h-5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h5M7 8h6.5M11 5.5 13.5 8 11 10.5" />,
 );
 
-/** A bell: the notifications. */
+/**
+ * A bell: the notifications. Lucide's "bell" (ISC license), on its own 24
+ * by 24 grid: its line as thick as those of the 16 by 16 icons.
+ */
 export const BellIcon = createIcon(
   "BellIcon",
-  <path d="M4 11.5V7a4 4 0 0 1 8 0v4.5M2.75 11.5h10.5M6.75 13.75a1.4 1.4 0 0 0 2.5 0" />,
+  <>
+    <path d="M10.268 21a2 2 0 0 0 3.464 0" />
+    <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" />
+  </>,
+  { viewBox: "0 0 24 24", strokeWidth: 1.875 },
+);
+
+/**
+ * A calendar with its days. Lucide's "calendar-days" (ISC license), on its
+ * own 24 by 24 grid: its line as thick as those of the 16 by 16 icons.
+ */
+export const CalendarIcon = createIcon(
+  "CalendarIcon",
+  <>
+    <path d="M8 2v3M16 2v3" />
+    <rect x="3" y="3" width="18" height="18" rx="2" />
+    <path d="M3 9h18" />
+    <path d="M8 13h.01M12 13h.01M16 13h.01M8 17h.01M12 17h.01M16 17h.01" />
+  </>,
+  { viewBox: "0 0 24 24", strokeWidth: 1.875 },
 );
 
 /**
@@ -130,4 +152,15 @@ export const StopwatchIcon = createIcon(
     <circle cx="8" cy="9" r="5" />
     <path d="M8 9V6.5M6.5 2.5h3M8 2.5V4M12 4.5l1-1" />
   </>,
+);
+
+/** Three dots one above another: more. */
+export const MoreIcon = createIcon(
+  "MoreIcon",
+  <>
+    <circle cx="8" cy="3.5" r="1.1" />
+    <circle cx="8" cy="8" r="1.1" />
+    <circle cx="8" cy="12.5" r="1.1" />
+  </>,
+  { fill: "currentColor", stroke: "none" },
 );

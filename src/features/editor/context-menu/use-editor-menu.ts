@@ -27,6 +27,7 @@ import {
 } from "../table/table-edit";
 import { tableKey } from "../table/wide-tables";
 import { drawnImageAt } from "../images/live-preview-image";
+import { selectText } from "../live-preview/live-preview-frontmatter";
 import { withImageFloat, type ImageFloat } from "../images/image-layout";
 import { webLinkAt, type WebLink } from "../links/web-link";
 import { firstHeading, type FirstHeading } from "../outline";
@@ -295,7 +296,8 @@ export function useEditorMenu({
 
   function selectAll() {
     const editor = view();
-    if (editor === null) return;
+    // In the properties block: its field alone.
+    if (editor === null || selectText(editor)) return;
     editor.dispatch({
       selection: EditorSelection.range(0, editor.state.doc.length),
     });

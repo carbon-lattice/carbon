@@ -14,6 +14,8 @@ import {
   PasteIcon,
   RedoIcon,
   RenameIcon,
+  SplitDownIcon,
+  SplitRightIcon,
   TrashIcon,
   UndoIcon,
 } from "../../ui/icons";
@@ -34,8 +36,11 @@ export interface TreeMenuProps {
    */
   count: number;
   finalFocus: () => HTMLElement | false | null;
-  /** Offered for a row that opens in a tab: a note or an image. */
-  onOpenInNewTab?: () => void;
+  /**
+   * Offered for a row that opens in a tab, a note or an image: in a new
+   * tab, or in a new pane of the tab shown, at the right or below.
+   */
+  onOpen?: (target: "newTab" | "splitRight" | "splitDown") => void;
   onNewNote: () => void;
   onNewFolder: () => void;
   onRename: () => void;
@@ -72,7 +77,7 @@ export function TreeMenu({
   target,
   count,
   finalFocus,
-  onOpenInNewTab,
+  onOpen,
   onNewNote,
   onNewFolder,
   onRename,
@@ -103,11 +108,21 @@ export function TreeMenu({
           <MenuSeparator />
         </>
       )}
-      {onOpenInNewTab !== undefined && (
+      {onOpen !== undefined && (
         <>
-          <MenuItem onClick={onOpenInNewTab}>
+          <MenuItem onClick={() => onOpen("newTab")}>
             <MenuItemBody icon={NewTabIcon}>
               {t("tree.openInNewTab")}
+            </MenuItemBody>
+          </MenuItem>
+          <MenuItem onClick={() => onOpen("splitRight")}>
+            <MenuItemBody icon={SplitRightIcon}>
+              {t("tree.openToRight")}
+            </MenuItemBody>
+          </MenuItem>
+          <MenuItem onClick={() => onOpen("splitDown")}>
+            <MenuItemBody icon={SplitDownIcon}>
+              {t("tree.openBelow")}
             </MenuItemBody>
           </MenuItem>
           <MenuSeparator />

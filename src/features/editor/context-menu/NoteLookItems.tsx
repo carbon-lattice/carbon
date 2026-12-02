@@ -5,23 +5,27 @@ import {
   noteBordersPreference,
   NOTE_WIDTHS,
   noteWidthPreference,
+  propertiesPreference,
 } from "../../settings/note-style";
 import {
   InlineTitleIcon,
   LineNumbersIcon,
   NoteBordersIcon,
+  NotePropertiesIcon,
   NoteWidthIcon,
 } from "../../../ui/icons";
 import { MenuRadioGroup, MenuSubmenu, MenuToggle } from "../../../ui/menu";
 
 /**
  * The items of the menu of a note that set the look of all notes: the
- * width of their content, the inline title, line numbers and borders.
+ * width of their content, the inline title, the properties, line numbers
+ * and borders.
  */
 export function NoteLookItems() {
   const t = useT();
   const width = noteWidthPreference.use();
   const inlineTitle = inlineTitlePreference.use();
+  const properties = propertiesPreference.use();
   const lineNumbers = lineNumbersPreference.use();
   const borders = noteBordersPreference.use();
   return (
@@ -43,6 +47,13 @@ export function NoteLookItems() {
         onChange={inlineTitlePreference.set}
       >
         {t("settings.inlineTitle")}
+      </MenuToggle>
+      <MenuToggle
+        icon={NotePropertiesIcon}
+        checked={properties}
+        onChange={propertiesPreference.set}
+      >
+        {t("editor.properties")}
       </MenuToggle>
       <MenuToggle
         icon={LineNumbersIcon}

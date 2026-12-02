@@ -13,6 +13,7 @@ import { useWorkspace } from "../../workspace/workspace";
 import type { LinkHost } from "./link-completion";
 import { previewMarkdown } from "./link-preview";
 import { errorText } from "../../i18n/error-text";
+import { titleOf } from "../../vault/paths";
 
 export interface NoteLinks {
   host: LinkHost;
@@ -144,8 +145,4 @@ function notesIn(tree: readonly TreeNode[]): NotePath[] {
   };
   walk(tree);
   return notes;
-}
-
-function titleOf(path: NotePath): string {
-  return path.slice(path.lastIndexOf("/") + 1).replace(/\.md$/i, "");
 }

@@ -1,5 +1,6 @@
 import {
   isMap,
+  isNode,
   isScalar,
   isSeq,
   parse,
@@ -28,7 +29,8 @@ export interface TextChange {
  * YAML between the fences is written anew, so the rest of the note stays
  * as it is. Comments and the order of keys are kept; the layout of the
  * YAML may be made regular, such as the indent of lists. A note without
- * frontmatter gets one for a `set`.
+ * frontmatter gets one for a `set`. Removing the last key removes the whole
+ * block, comments and all: a note has no empty frontmatter.
  *
  * `null` when the edit cannot be made: YAML that does not parse or is no
  * mapping, a key that is not there to rename or remove, or a rename onto
@@ -64,9 +66,20 @@ export function editFrontmatter(
     if (doc.has(edit.to)) return null;
     const pair = map.items.find((item) => keyOf(item.key) === edit.from);
     if (pair === undefined) return null;
-    pair.key = doc.createNode(edit.to);
+    // The comment above the key, or after it, stays with the new one.
+    const key = doc.createNode(edit.to);
+    if (isNode(pair.key)) {
+      key.commentBefore = pair.key.commentBefore;
+      key.spaceBefore = pair.key.spaceBefore;
+      key.comment = pair.key.comment;
+    }
+    pair.key = key;
   } else {
     if (!doc.delete(edit.key)) return null;
+    // No properties left, no block: an empty one is not written.
+    if (map.items.length === 0) {
+      return { from: 0, to: found.block.length, insert: "" };
+    }
   }
 
   // Between the opening fence and the closing one.

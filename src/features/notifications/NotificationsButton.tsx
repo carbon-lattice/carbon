@@ -13,14 +13,15 @@ import {
 import { BellIcon, CloseIcon } from "../../ui/icons";
 import { secondaryButton, textButton } from "../../ui/button-styles";
 import { DialogHeader } from "../../ui/dialog/DialogHeader";
-import { ToolbarIconButton } from "../../ui/ToolbarIconButton";
+import { TopRowButton } from "../../ui/TopRowButton";
 
 /**
- * A bell at the foot of the toolbar that opens the notifications in a
- * dialog over the blurred window, as the settings: news that need not
- * interrupt, such as a slow start. A dot on the bell tells of one not yet
- * seen; opening the dialog takes it away. Shown with nothing in it too,
- * so the buttons beside it keep their places.
+ * A bell in the top row of the window, beside the graph and the calendar,
+ * that opens the notifications in a dialog over the blurred window, as
+ * the settings: news that need not interrupt, such as a slow start. A dot
+ * on the bell tells of one not yet seen; opening the dialog takes it
+ * away. Shown with nothing in it too, so the buttons beside it keep
+ * their places.
  */
 export function NotificationsButton() {
   const t = useT();
@@ -30,8 +31,8 @@ export function NotificationsButton() {
 
   return (
     <>
-      <Tooltip label={label} side="right">
-        <ToolbarIconButton
+      <Tooltip label={label}>
+        <TopRowButton
           label={label}
           icon={BellIcon}
           pressed={open}
@@ -44,7 +45,7 @@ export function NotificationsButton() {
           {unread && (
             <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-link ring-2 ring-panel" />
           )}
-        </ToolbarIconButton>
+        </TopRowButton>
       </Tooltip>
       <AppDialog
         open={open}

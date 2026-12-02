@@ -1,5 +1,5 @@
 import type { NotePath } from "@carbon/core";
-import { type ReactNode } from "react";
+import type { DragEvent, ReactNode } from "react";
 import { useT } from "../../i18n/i18n";
 import { NoteNameField } from "./NoteNameField";
 import { Tooltip } from "../../../ui/Tooltip";
@@ -24,10 +24,12 @@ import {
   NoteNameIcon,
 } from "../../../ui/icons";
 import type { NoteTitle } from "./use-note-title";
+import { NoteMoreMenu } from "./NoteMoreMenu";
 
 /**
  * The bar above a note: back and forward, its folder and name, the
- * buttons that tidy it up and show the formatting bar, and its mode. The
+ * buttons that tidy it up and show the formatting bar, its mode and the
+ * menu of more. The
  * right button shows or hides each part but the name (`BarPartsMenu`).
  */
 export function NoteHeader({
@@ -37,6 +39,9 @@ export function NoteHeader({
   mode,
   onModeChange,
   formatNote,
+  onDelete,
+  onDragPane,
+  dimmed = false,
 }: {
   path: NotePath;
   title: NoteTitle;
@@ -44,6 +49,15 @@ export function NoteHeader({
   mode: NoteMode;
   onModeChange: (mode: NoteMode) => void;
   formatNote: { run: () => void; shortcut?: string };
+  /** Moves the note to the trash, from the menu of more. */
+  onDelete: () => void;
+  /**
+   * The pane can be dragged by its bar, by the room its buttons and name
+   * leave: called as the drag starts.
+   */
+  onDragPane?: (event: DragEvent) => void;
+  /** The pane is not the one worked in: the bar is dimmed. */
+  dimmed?: boolean;
 }) {
   const t = useT();
   const readingMode = mode === "reading";
@@ -54,8 +68,21 @@ export function NoteHeader({
     <ContextMenu.Root>
       <ContextMenu.Trigger
         render={
-          <header className="flex h-11 shrink-0 items-center gap-1 border-b border-line px-1.5" />
+          <header
+            className={`flex h-11 shrink-0 items-center gap-1 border-b border-line px-1.5 ${
+              dimmed ? "*:opacity-60" : ""
+            }`}
+          />
         }
+        // Dragged by the room between its buttons and its name, not by
+        // them: the name is typed in, the buttons pressed.
+        onPointerDown={(event) => {
+          event.currentTarget.draggable =
+            onDragPane !== undefined &&
+            event.target instanceof Element &&
+            event.target.closest("button, input, textarea, a") === null;
+        }}
+        onDragStart={(event) => onDragPane?.(event)}
       >
         {shows("history") && history}
         <NoteNameField
@@ -100,6 +127,8 @@ export function NoteHeader({
           </Tooltip>
         )}
         {shows("mode") && <NoteModeMenu mode={mode} onChange={onModeChange} />}
+        {/* Always there, at the right end: what else the note offers. */}
+        <NoteMoreMenu onDelete={onDelete} />
       </ContextMenu.Trigger>
       <BarPartsMenu
         parts={HEADER_PARTS}

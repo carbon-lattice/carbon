@@ -2,7 +2,6 @@ import { useCommandList } from "../../../features/commands/commands";
 import { OPEN_PALETTE } from "../../../features/commands/use-command-palette";
 import { TOGGLE_HOME, useStartShown } from "../../../features/workspace/home";
 import { OPEN_RANDOM_NOTE } from "../../../features/random-note/use-random-note";
-import { TOGGLE_GRAPH } from "../../../features/graph/use-graph-view";
 import { useT } from "../../../features/i18n/i18n";
 import {
   hiddenToolsPreference,
@@ -12,7 +11,6 @@ import {
   toolOrderPreference,
   useToolOrder,
 } from "../../../features/settings/toolbar";
-import { NotificationsButton } from "../../../features/notifications/NotificationsButton";
 import { VaultMenu } from "./VaultMenu";
 import { Toolbar } from "./Toolbar";
 import type { ToolbarItem } from "./toolbar-item";
@@ -22,9 +20,9 @@ import {
   CommandsIcon,
   DraftsIcon,
   FolderIcon,
-  GraphIcon,
   HomeIcon,
   NoteIcon,
+  PropertiesIcon,
   RandomNoteIcon,
   SlidersIcon,
   TabsIcon,
@@ -35,7 +33,7 @@ import type { IconComponent } from "../../../ui/icons";
 
 /**
  * The toolbar at the left edge: the views of the sidebar (the tabs, the
- * files, the bookmarks, the tags, the drafts and the trash), which show in the
+ * files, the bookmarks, the tags, the properties, the drafts and the trash), which show in the
  * sidebar and hide it when it shows them already, and a few commands,
  * each of which can be hidden (`hiddenToolsPreference`). The search of
  * the text has no button: Ctrl+Shift+F and the palette open it. At the
@@ -111,11 +109,11 @@ export function ToolbarHost({
     filesItem,
     sidebarItem("bookmarks", t("shell.bookmarks"), BookmarkIcon),
     sidebarItem("tags", t("shell.tags"), TagsIcon),
+    sidebarItem("properties", t("shell.properties"), PropertiesIcon),
     sidebarItem("drafts", t("shell.drafts"), DraftsIcon),
     sidebarItem("trash", t("shell.trash"), TrashIcon),
     ...command("switcher.open", NoteIcon),
     ...command(OPEN_RANDOM_NOTE, RandomNoteIcon),
-    ...command(TOGGLE_GRAPH, GraphIcon),
     ...command(OPEN_PALETTE, CommandsIcon),
   ];
   // In the order the user put them in; a tool without a command yet stays
@@ -130,7 +128,6 @@ export function ToolbarHost({
       reordered={order.some((id, index) => id !== TOOLBAR_TOOLS[index]?.id)}
       onResetOrder={() => toolOrderPreference.reset()}
       items={items}
-      footerStart={<NotificationsButton />}
       footer={[...command("settings.open", SlidersIcon)]}
       footerEnd={<VaultMenu />}
     />

@@ -26,6 +26,7 @@ import {
   suggestCodeLanguages,
   suggestFromLanguage,
 } from "../formatting/markdown-completion";
+import { titleOf } from "../../vault/paths";
 
 /** What the editor needs to suggest notes to link to, and to follow links. */
 export interface LinkHost {
@@ -365,8 +366,4 @@ function partEnd(
   while (end < line.to && !partEnds.test(state.sliceDoc(end, end + 1))) end++;
   const closed = closing.test(state.sliceDoc(end, end + 2));
   return { to: closed ? end : pos, closed };
-}
-
-function titleOf(path: NotePath): string {
-  return path.slice(path.lastIndexOf("/") + 1).replace(/\.md$/i, "");
 }

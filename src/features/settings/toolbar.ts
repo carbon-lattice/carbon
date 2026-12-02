@@ -29,11 +29,11 @@ export const TOOLBAR_TOOLS: readonly { id: string; label: MessageKey }[] = [
   { id: "sidebar.explorer", label: "shell.files" },
   { id: "sidebar.bookmarks", label: "shell.bookmarks" },
   { id: "sidebar.tags", label: "shell.tags" },
+  { id: "sidebar.properties", label: "shell.properties" },
   { id: "sidebar.drafts", label: "shell.drafts" },
   { id: "sidebar.trash", label: "shell.trash" },
   { id: "switcher.open", label: "switcher.open" },
   { id: "randomNote.open", label: "randomNote.open" },
-  { id: "graph.toggle", label: "graph.toggle" },
   { id: "palette.open", label: "palette.open" },
 ];
 

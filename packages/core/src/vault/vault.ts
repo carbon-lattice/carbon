@@ -8,6 +8,7 @@ import { LinkRewriter } from "../links/rename";
 import { inlineParser } from "../parser/parse-files";
 import { Search } from "../search/search";
 import { Tags } from "../tags/tags";
+import { Properties } from "../properties/properties";
 import { Attachments } from "./attachments";
 import type { Platform } from "../platform";
 import type { NotePath } from "../types";
@@ -138,6 +139,7 @@ export class Vault {
   readonly links: Links;
   readonly search: Search;
   readonly tags: Tags;
+  readonly properties: Properties;
   readonly graph: Graph;
   /** Deleted notes, files and folders, until restored or emptied. */
   readonly trash: VaultTrash;
@@ -235,6 +237,12 @@ export class Vault {
       tree: () => this.tree(),
     });
     this.tags = new Tags({
+      index,
+      caughtUp,
+      read: (path) => this.notes.read(path),
+      write: rewrite,
+    });
+    this.properties = new Properties({
       index,
       caughtUp,
       read: (path) => this.notes.read(path),

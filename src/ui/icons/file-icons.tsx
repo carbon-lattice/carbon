@@ -78,3 +78,37 @@ export const NoteNameIcon = createIcon(
   "NoteNameIcon",
   <path d="M4 1.5h5.5L13 5v8.5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-11a1 1 0 0 1 1-1zM5.5 7.5h5M5.5 10h3" />,
 );
+
+/** A frame cut in two side by side, the right part new. */
+export const SplitRightIcon = createIcon(
+  "SplitRightIcon",
+  <>
+    <rect x="1.5" y="2.5" width="13" height="11" rx="1.5" />
+    <path d="M8 2.5v11M11.25 6.5v3M9.75 8h3" />
+  </>,
+);
+
+/** A frame cut in two one above another, the lower part new. */
+export const SplitDownIcon = createIcon(
+  "SplitDownIcon",
+  <>
+    <rect x="1.5" y="2.5" width="13" height="11" rx="1.5" />
+    <path d="M1.5 8h13M8 9.5v2.5M6.75 10.75h2.5" />
+  </>,
+);
+
+/** A frame cut in two: a tab split into panes. */
+export const PanesIcon = createIcon(
+  "PanesIcon",
+  <>
+    <rect x="1.5" y="2.5" width="13" height="11" rx="1.5" />
+    <path d="M8 2.5v11" />
+  </>,
+  { strokeWidth: 1.5 },
+);
+
+/** A page with an arrow down out of it: export. */
+export const ExportIcon = createIcon(
+  "ExportIcon",
+  <path d="M9 1.5H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V5.5zM9 1.5v4h4M8 7.5v4.5M6 10l2 2 2-2" />,
+);

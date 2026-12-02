@@ -104,6 +104,19 @@ export const inlineTitlePreference = preference<boolean>(
 );
 
 /**
+ * Whether the properties of a note (its frontmatter) are shown as a block
+ * above its text in live preview and reading mode. When hidden, the whole
+ * block goes, and the bar below the note tells how many there are. Source
+ * mode always shows the YAML: it shows the file as it is.
+ */
+export const propertiesPreference = preference<boolean>(
+  "carbon.note.properties",
+  true,
+  (stored) =>
+    stored === "true" ? true : stored === "false" ? false : undefined,
+);
+
+/**
  * Whether lines run down both sides of the column of the note, the whole
  * height of the note (`NoteEditor`). On until turned off, from the menu
  * of the right button in a note.

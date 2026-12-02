@@ -6,20 +6,16 @@ import type { ToolbarItem } from "./toolbar-item";
 /** A group of buttons of the toolbar, one above the other. */
 export function ToolbarGroup({
   items,
-  start,
   end,
   className = "",
 }: {
   items: readonly ToolbarItem[];
-  /** What stands before the buttons, such as one that opens a popup. */
-  start?: ReactNode;
   /** What stands after them, such as a button with a menu. */
   end?: ReactNode;
   className?: string;
 }) {
   return (
     <div className={`flex shrink-0 flex-col py-1.5 ${className}`}>
-      {start}
       {items.map((item) => (
         <ToolbarButton key={item.id} item={item} />
       ))}

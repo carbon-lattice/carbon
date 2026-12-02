@@ -1,3 +1,4 @@
+import type { SplitDirection } from "../workspace/workspace";
 import {
   defaultKeymap,
   history,
@@ -34,7 +35,12 @@ import { EditorContextMenu } from "./context-menu/EditorContextMenu";
 import { heldSelection } from "./held-selection";
 import { codeLinesSelected } from "./code/code-lines-selected";
 import { markdownInput } from "./markdown-input";
-import { noteTextStats, textStats, type NoteStats } from "./stats/note-stats";
+import {
+  noteProperties,
+  noteTextStats,
+  textStats,
+  type NoteStats,
+} from "./stats/note-stats";
 import { findReplace, openReplace } from "./find-replace";
 import { layoutIndependentKeys } from "./layout-keys";
 import { isMac, keys, useCommands } from "../commands/commands";
@@ -52,6 +58,7 @@ import {
   formatOnSavePreference,
   lineNumbersPreference,
   listGuidesPreference,
+  propertiesPreference,
 } from "../settings/note-style";
 import { codeLanguage } from "./code/code-languages";
 import {
@@ -91,6 +98,8 @@ import { embedPreview } from "./live-preview/live-preview-embed";
 import {
   addProperty,
   frontmatterPreview,
+  frontmatterSource,
+  propertiesShown,
 } from "./live-preview/live-preview-frontmatter";
 import {
   outlineHost,
@@ -115,6 +124,13 @@ interface MarkdownEditorProps {
   notePath?: string;
   /** Called with the whole text after every edit the user makes. */
   onChange?: (text: string) => void;
+  /**
+   * Connects the editor to the other editors of the note, in other panes:
+   * the whole text after each edit made in one of them is shown here as
+   * it is, not as an edit of this editor, to save or to undo. Returns how
+   * to disconnect.
+   */
+  peers?: (apply: (text: string) => void) => () => void;
   /** Called when the user asks to save: Ctrl+S, or Cmd+S on a Mac. */
   onSave?: () => void;
   /** Shows the images of the note and saves pasted and dropped ones. */
@@ -152,6 +168,12 @@ interface MarkdownEditorProps {
   onView?: (view: EditorView | null) => void;
   /** Closes the tab of the note: "Close tab" in the menu, when given. */
   onCloseTab?: () => void;
+  /** Opens the note in a new pane: "Split right" and "Split down" in the menu. */
+  onSplit?: (direction: SplitDirection) => void;
+  /** Closes the pane of the note: "Close pane" in the menu, when given. */
+  onClosePane?: () => void;
+  /** Takes the note out to a tab of its own: in the menu, when given. */
+  onMoveToNewTab?: () => void;
   /**
    * The name of the note, and how to rename it: the first heading offers
    * to take the name or give it in the menu, and the name follows the
@@ -187,6 +209,7 @@ const livePreviewExtensions: Extension = [
 const noPreview: Extension = [
   syntaxHighlighting(sourceHighlight),
   sourceTables,
+  frontmatterSource,
 ];
 
 /** A CodeMirror 6 editor for one Markdown text. */
@@ -196,6 +219,7 @@ export function MarkdownEditor({
   label,
   notePath,
   onChange,
+  peers,
   onSave,
   images,
   sourceMode = false,
@@ -208,6 +232,9 @@ export function MarkdownEditor({
   onStats,
   onView,
   onCloseTab,
+  onSplit,
+  onClosePane,
+  onMoveToNewTab,
   title,
 }: MarkdownEditorProps) {
   const t = useT();
@@ -226,6 +253,9 @@ export function MarkdownEditor({
   /** Holds the line numbers, while the settings show them. */
   const numbers = useRef(new Compartment());
   const showNumbers = lineNumbersPreference.use();
+  /** Holds whether the block of properties is shown. */
+  const propertiesBlock = useRef(new Compartment());
+  const showProperties = propertiesPreference.use();
   /** Holds which tables take the whole width of the note. */
   const wide = useRef(new Compartment());
   const wideOnes = useWideTables(notePath);
@@ -292,11 +322,13 @@ export function MarkdownEditor({
     // key: a long note would slow typing down. A selection is counted at
     // once, it is short.
     let counted = noteTextStats(latest.current.text);
+    let properties = noteProperties(latest.current.text);
     let counting: ReturnType<typeof setTimeout> | undefined;
     const report = (state: EditorState) => {
       const { from, to, empty } = state.selection.main;
       latest.current.onStats?.({
         text: counted,
+        properties,
         selection: empty ? null : textStats(state.sliceDoc(from, to)),
       });
     };
@@ -331,6 +363,9 @@ export function MarkdownEditor({
       options.current.of(editorOptions(indentPreference.get())),
       guides.current.of(listGuidesPreference.get() ? listGuides : []),
       numbers.current.of(lineNumbersPreference.get() ? lineNumbers : []),
+      propertiesBlock.current.of(
+        propertiesShown.of(propertiesPreference.get()),
+      ),
       wide.current.of(wideTables.of(wideTablesOf(latest.current.notePath))),
       listHangingIndent,
       imageInput,
@@ -447,7 +482,9 @@ export function MarkdownEditor({
         if (update.docChanged) {
           clearTimeout(counting);
           counting = setTimeout(() => {
-            counted = noteTextStats(view.state.doc.toString());
+            const text = view.state.doc.toString();
+            counted = noteTextStats(text);
+            properties = noteProperties(text);
             report(view.state);
           }, STATS_DELAY_MS);
         }
@@ -509,6 +546,8 @@ export function MarkdownEditor({
             // The block that takes it is drawn only in live preview.
             if (view === null || latest.current.sourceMode) return;
             if (latest.current.readOnly) return;
+            // The block opens for it, if it was hidden.
+            propertiesPreference.set(true);
             addProperty(view);
           },
         },
@@ -566,6 +605,20 @@ export function MarkdownEditor({
       effects: numbers.current.reconfigure(showNumbers ? lineNumbers : []),
     });
   }, [showNumbers]);
+
+  useEffect(() => {
+    const view = editor.current;
+    if (view === null) return;
+    // The block comes or goes above the text: the line at the top of the
+    // view stays where it is.
+    keepingPlace(view, () =>
+      view.dispatch({
+        effects: propertiesBlock.current.reconfigure(
+          propertiesShown.of(showProperties),
+        ),
+      }),
+    );
+  }, [showProperties]);
 
   useEffect(() => {
     editor.current?.dispatch({
@@ -644,18 +697,17 @@ export function MarkdownEditor({
   // A new revision: show `text` in place of what the editor holds.
   useEffect(() => {
     const view = editor.current;
-    if (view === null) return;
-    const change = difference(view.state.doc.toString(), text);
-    if (change === null) return;
-    view.dispatch({
-      changes: change,
-      annotations: [
-        Transaction.remote.of(true),
-        // Undo must not bring back a version that is no longer on disk.
-        Transaction.addToHistory.of(false),
-      ],
-    });
+    if (view !== null) showText(view, text);
   }, [text, revision]);
+
+  // An edit in another editor of the note: shown here as it is.
+  useEffect(() => {
+    if (peers === undefined) return;
+    return peers((next) => {
+      const view = editor.current;
+      if (view !== null) showText(view, next);
+    });
+  }, [peers]);
 
   // Fills the space below the note name, and grows with a longer text.
   return (
@@ -664,11 +716,32 @@ export function MarkdownEditor({
       readOnly={readOnly}
       notePath={notePath}
       onCloseTab={onCloseTab}
+      onSplit={onSplit}
+      onClosePane={onClosePane}
+      onMoveToNewTab={onMoveToNewTab}
       title={title}
     >
       <div ref={host} className="flex flex-1 flex-col" />
     </EditorContextMenu>
   );
+}
+
+/**
+ * Shows `text` in place of what `view` holds, changing only the part that
+ * differs. It is not an edit of this editor: not saved, and not undone,
+ * since undo must not bring back a version that is no longer on disk or
+ * that another editor of the note replaced.
+ */
+function showText(view: EditorView, text: string): void {
+  const change = difference(view.state.doc.toString(), text);
+  if (change === null) return;
+  view.dispatch({
+    changes: change,
+    annotations: [
+      Transaction.remote.of(true),
+      Transaction.addToHistory.of(false),
+    ],
+  });
 }
 
 /**

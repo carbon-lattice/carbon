@@ -31,8 +31,6 @@ interface ToolbarProps {
    * by a line across the whole toolbar.
    */
   footer: readonly ToolbarItem[];
-  /** What stands above them in that group: the notifications. */
-  footerStart?: ReactNode;
   /** What stands below them in that group, at the very foot: the vault. */
   footerEnd?: ReactNode;
 }
@@ -58,7 +56,6 @@ export function Toolbar({
   reordered,
   onResetOrder,
   footer,
-  footerStart,
   footerEnd,
 }: ToolbarProps) {
   const t = useT();
@@ -88,7 +85,6 @@ export function Toolbar({
         </ContextMenu.Root>
         <ToolbarGroup
           items={footer}
-          start={footerStart}
           end={footerEnd}
           className="border-t border-line"
         />

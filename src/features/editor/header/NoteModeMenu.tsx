@@ -3,7 +3,9 @@ import { Shortcut } from "../../../ui/Shortcut";
 import { useT, type MessageKey } from "../../i18n/i18n";
 import { useShortcutLabel } from "../../shortcuts/shortcuts";
 import { Tooltip } from "../../../ui/Tooltip";
+import { barButton } from "../../../ui/button-styles";
 import {
+  InteractiveModeIcon,
   LiveModeIcon,
   ReadingModeIcon,
   SourceModeIcon,
@@ -34,7 +36,9 @@ function ModeIcon({ mode, className }: { mode: NoteMode; className: string }) {
 
 /**
  * The mode of the note, in the bar above it: a button with the icon of
- * the mode it is in, and a menu of the three to choose another.
+ * the mode it is in, and a menu of the three to choose another (and
+ * interactive mode, greyed out until it is made: ARCHITECTURE.md §8,
+ * Editor).
  */
 export function NoteModeMenu({
   mode,
@@ -55,7 +59,7 @@ export function NoteModeMenu({
       <Tooltip label={t("editor.mode")}>
         <Menu.Trigger
           aria-label={`${t("editor.mode")}: ${t(labels[mode])}`}
-          className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted transition-colors duration-100 hover:bg-selected hover:text-fg data-popup-open:bg-selected data-popup-open:text-fg"
+          className={barButton}
         >
           <ModeIcon mode={mode} className="size-5" />
         </Menu.Trigger>
@@ -86,6 +90,11 @@ export function NoteModeMenu({
               <MenuRadioMark />
             </MenuRadioItem>
           ))}
+          <MenuRadioItem value="interactive" disabled>
+            <InteractiveModeIcon className="size-4.5 shrink-0" />
+            <span className="flex-1">{t("editor.interactive")}</span>
+            <span className="size-4 shrink-0" />
+          </MenuRadioItem>
         </Menu.RadioGroup>
       </MenuPanel>
     </Menu.Root>

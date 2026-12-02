@@ -13,11 +13,12 @@ import {
  * same actions as commands of the palette:
  *
  * - Alt+Left / Alt+Right, and the back / forward mouse buttons: history
- * - Ctrl+W, or the keys the settings give it: close the tab
+ * - Ctrl+W, or the keys the settings give it: close the active pane, or
+ *   the tab when the pane is alone in it
  * - Ctrl+Tab / Ctrl+Shift+Tab: the next / previous tab
  *
  * On a Mac, Cmd takes the place of Ctrl for closing a tab. The palette
- * also opens the note in the other pane.
+ * also opens the note in the pane beside, and splits the active pane.
  */
 export function useWorkspaceShortcuts(): void {
   const t = useT();
@@ -31,11 +32,18 @@ export function useWorkspaceShortcuts(): void {
     back,
     forward,
     open,
+    split,
+    panes,
+    activePaneId,
+    closePane,
+    movePane,
   } = useWorkspace();
+  const splitTab = panes.length > 1;
 
   const closeActiveTab = useCallback(() => {
-    if (activeTabId !== null) closeTab(activeTabId);
-  }, [activeTabId, closeTab]);
+    if (splitTab && activePaneId !== null) closePane(activePaneId);
+    else if (activeTabId !== null) closeTab(activeTabId);
+  }, [splitTab, activePaneId, activeTabId, closePane, closeTab]);
 
   /** Activates the tab `step` places on, round the ends. */
   const stepTab = useCallback(
@@ -95,12 +103,12 @@ export function useWorkspaceShortcuts(): void {
           run: forward,
         },
       ];
-      if (activeTabId === null) return commands;
+      if (activeTabId === null || activePaneId === null) return commands;
       return [
         ...commands,
         {
           id: "workspace.closeTab",
-          title: t("workspace.closeTab"),
+          title: t(splitTab ? "workspace.closePane" : "workspace.closeTab"),
           shortcut: closeTabShortcut,
           run: closeActiveTab,
         },
@@ -116,6 +124,25 @@ export function useWorkspaceShortcuts(): void {
           shortcut: "Ctrl+Shift+Tab",
           run: () => stepTab(-1),
         },
+        {
+          id: "workspace.splitRight",
+          title: t("workspace.splitRight"),
+          run: () => split(activePaneId, "row"),
+        },
+        {
+          id: "workspace.splitDown",
+          title: t("workspace.splitDown"),
+          run: () => split(activePaneId, "column"),
+        },
+        ...(splitTab
+          ? [
+              {
+                id: "workspace.moveToNewTab",
+                title: t("workspace.moveToNewTab"),
+                run: () => movePane(activePaneId, { index: tabs.length }),
+              },
+            ]
+          : []),
         ...(path === null
           ? []
           : [
@@ -135,6 +162,11 @@ export function useWorkspaceShortcuts(): void {
       closeActiveTab,
       stepTab,
       open,
+      split,
+      splitTab,
+      activePaneId,
+      movePane,
+      tabs.length,
       closeTabShortcut,
     ]),
   );

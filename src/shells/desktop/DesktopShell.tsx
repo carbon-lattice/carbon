@@ -11,6 +11,7 @@ import { hiddenPanelButtonsPreference } from "../../features/settings/panel-butt
 import { StartScreen } from "../../features/start/StartScreen";
 import { timing } from "../../features/vault/timing";
 import { StartupHost } from "../../features/startup/StartupHost";
+import { NotificationsButton } from "../../features/notifications/NotificationsButton";
 import { useVaultSession } from "../../features/vault/vault-session";
 import { SandboxButton } from "../../features/sandbox/SandboxButton";
 import { WorkspaceProvider } from "../../features/workspace/WorkspaceProvider";
@@ -25,6 +26,8 @@ import { useReadyToShow } from "./guards/use-ready-to-show";
 import { useFileDropGuard } from "./guards/use-file-drop-guard";
 import { AppMark } from "./top-row/AppMark";
 import { PanelToggle } from "./top-row/PanelToggle";
+import { GraphButton } from "./top-row/GraphButton";
+import { CalendarButton } from "./top-row/CalendarButton";
 import {
   noteMinFraction,
   panelWidth,
@@ -230,6 +233,14 @@ export function DesktopShell({
           },
         },
         {
+          id: "shell.properties",
+          title: t("shell.showProperties"),
+          run: () => {
+            revealSidebar();
+            showSidebarView("properties");
+          },
+        },
+        {
           id: "shell.drafts",
           title: t("shell.showDrafts"),
           run: () => {
@@ -281,6 +292,16 @@ export function DesktopShell({
             <Suspense fallback={null}>
               <DevButton vault={vault} />
             </Suspense>
+          ) : undefined
+        }
+        tools={
+          vault !== null ? (
+            <>
+              <GraphButton />
+              {/* Planned: greyed out until the calendar is there. */}
+              <CalendarButton />
+              <NotificationsButton />
+            </>
           ) : undefined
         }
         panels={

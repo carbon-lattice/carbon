@@ -11,6 +11,13 @@
 export const toolButton =
   "flex size-8 shrink-0 items-center justify-center rounded-md text-muted outline-none transition-colors duration-100 hover:bg-selected hover:text-fg focus-visible:ring-1 focus-visible:ring-line-strong disabled:pointer-events-none disabled:opacity-40";
 
+/**
+ * A square with an icon in a bar, as the one above a note: lit while its
+ * menu is open, faint while it cannot be used.
+ */
+export const barButton =
+  "flex size-8 shrink-0 items-center justify-center rounded-md text-muted transition-colors duration-100 hover:bg-selected hover:text-fg data-popup-open:bg-selected data-popup-open:text-fg disabled:pointer-events-none disabled:opacity-40";
+
 /** A button with a frame, in a dialog or a card: "Retry", "Copy". */
 export const secondaryButton =
   "h-7 shrink-0 rounded-md border border-line-strong bg-panel px-3 outline-none hover:bg-raise focus-visible:ring-1 focus-visible:ring-line-strong disabled:opacity-50 disabled:hover:bg-panel";
