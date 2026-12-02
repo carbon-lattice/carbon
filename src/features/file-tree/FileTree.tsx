@@ -492,12 +492,12 @@ export function FileTree({
           finalFocus={() =>
             pendingEdit.current !== null ? false : viewportRef.current
           }
-          onOpenInNewTab={
+          onOpen={
             menuTarget !== null &&
             !tree.picked.has(menuTarget.path) &&
             (menuTarget.kind === "note" ||
               imageTypeOf(menuTarget.path) !== null)
-              ? () => tree.activate(menuTarget, true)
+              ? (target) => tree.openAt(menuTarget, target)
               : undefined
           }
           onNewNote={() => editLater(() => tree.startNew("note"))}
@@ -561,8 +561,11 @@ interface TreeMenuProps {
    */
   count: number;
   finalFocus: () => HTMLElement | false | null;
-  /** Offered for a row that opens in a tab: a note or an image. */
-  onOpenInNewTab?: () => void;
+  /**
+   * Offered for a row that opens in a tab, a note or an image: in a new
+   * tab, or in a new pane of the tab shown, at the right or below.
+   */
+  onOpen?: (target: "newTab" | "splitRight" | "splitDown") => void;
   onNewNote: () => void;
   onNewFolder: () => void;
   onRename: () => void;
@@ -604,7 +607,7 @@ function TreeMenu({
   target,
   count,
   finalFocus,
-  onOpenInNewTab,
+  onOpen,
   onNewNote,
   onNewFolder,
   onRename,
@@ -640,11 +643,30 @@ function TreeMenu({
               <ContextMenu.Separator className={separator} />
             </>
           )}
-          {onOpenInNewTab !== undefined && (
+          {onOpen !== undefined && (
             <>
-              <ContextMenu.Item className={menuItem} onClick={onOpenInNewTab}>
+              <ContextMenu.Item
+                className={menuItem}
+                onClick={() => onOpen("newTab")}
+              >
                 <MenuItemBody icon="newTab">
                   {t("tree.openInNewTab")}
+                </MenuItemBody>
+              </ContextMenu.Item>
+              <ContextMenu.Item
+                className={menuItem}
+                onClick={() => onOpen("splitRight")}
+              >
+                <MenuItemBody icon="splitRight">
+                  {t("tree.openToRight")}
+                </MenuItemBody>
+              </ContextMenu.Item>
+              <ContextMenu.Item
+                className={menuItem}
+                onClick={() => onOpen("splitDown")}
+              >
+                <MenuItemBody icon="splitDown">
+                  {t("tree.openBelow")}
                 </MenuItemBody>
               </ContextMenu.Item>
               <ContextMenu.Separator className={separator} />

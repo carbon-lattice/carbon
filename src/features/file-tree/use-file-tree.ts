@@ -107,6 +107,11 @@ export interface FileTree {
    */
   activate(node: TreeNode, newTab?: boolean): void;
   /**
+   * Opens a note or an image in a new tab, or in a new pane of the tab
+   * shown, at the right or below, from the menu of the row.
+   */
+  openAt(node: TreeNode, target: "newTab" | "splitRight" | "splitDown"): void;
+  /**
    * Moves the selection up (-1) or down (1) the visible rows; with
    * `extend`, as Shift and an arrow, picks the rows on the way.
    */
@@ -652,6 +657,10 @@ export function useFileTree(
         if (expanded.has(node.path)) collapse(node.path);
         else expand(node.path);
       }
+    },
+    openAt(node, target) {
+      selectOnly(node.path);
+      active.open(node.path, { target });
     },
     step(delta, extend = false) {
       const nodes = rows.filter((row) => row.kind === "node");

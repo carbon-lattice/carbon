@@ -606,7 +606,9 @@ export const en = {
   "tree.newName": "New name of {name}",
   "tree.newNote": "New note",
   "tree.newNoteName": "Name of the new note",
+  "tree.openBelow": "Open below",
   "tree.openInNewTab": "Open in new tab",
+  "tree.openToRight": "Open to the right",
   "tree.paste": "Paste",
   "tree.pickedCount": {
     one: "{count} item selected",

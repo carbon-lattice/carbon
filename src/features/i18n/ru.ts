@@ -656,7 +656,9 @@ export const ru: Record<keyof typeof en, Message> = {
   "tree.newName": "Новое название для «{name}»",
   "tree.newNote": "Новая заметка",
   "tree.newNoteName": "Название новой заметки",
+  "tree.openBelow": "Открыть снизу",
   "tree.openInNewTab": "Открыть в новой вкладке",
+  "tree.openToRight": "Открыть справа",
   "tree.paste": "Вставить",
   "tree.pickedCount": {
     one: "Выбран {count} элемент",
