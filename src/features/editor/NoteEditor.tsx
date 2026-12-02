@@ -257,6 +257,8 @@ export function NoteEditor({
       <div className="relative flex min-h-0 flex-1 flex-col">
         <ScrollArea
           ref={scroll}
+          // Seen while the note scrolls, then gone: the text stands alone.
+          autoHide
           rootClassName="flex-1"
           // The name and the editor fill the height: a click below the text
           // still puts the cursor in it. Grown by the text, never held to

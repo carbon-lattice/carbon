@@ -32,13 +32,20 @@ interface ScrollAreaProps extends Omit<ComponentProps<"div">, "children"> {
    * miss the content growing inside it.
    */
   contentClassName?: string;
+  /**
+   * The scrollbar shows only while the area scrolls, and while the pointer
+   * is over it, then fades: for a note, whose text should stand alone.
+   * Without it, it is always shown while there is something to scroll.
+   */
+  autoHide?: boolean;
   children: ReactNode;
 }
 
 /**
  * A scrolling area with a scrollbar of our own (ADR-024): thin, in the
  * colors of the theme, always shown while there is something to scroll,
- * so it says at a glance that the list goes on. The scrollbar of the
+ * so it says at a glance that the list goes on; with `autoHide`, only
+ * while it scrolls. The scrollbar of the
  * system is hidden; in WebKitGTK it is drawn over the content and grows
  * when the pointer comes near it.
  * Scrolls by the wheel, the keys and the thumb, as any other element.
@@ -48,6 +55,7 @@ export function ScrollArea({
   rootClassName = "",
   scrollbarClassName = "",
   contentClassName = "",
+  autoHide = false,
   children,
   ref,
   ...viewport
@@ -92,7 +100,7 @@ export function ScrollArea({
         orientation="vertical"
         className={`flex w-3 justify-center p-0.5 ${
           scrolls ? "" : "hidden"
-        } ${scrollbarClassName}`}
+        } ${autoHide ? AUTO_HIDE : ""} ${scrollbarClassName}`}
       >
         {/* While the content changes size, the thumb glides to its new
             size and place (useSettling); a scroll moves it at once. */}
@@ -101,6 +109,15 @@ export function ScrollArea({
     </Base.Root>
   );
 }
+
+/**
+ * A scrollbar that is not seen until the area scrolls (`data-scrolling`,
+ * which Base UI keeps half a second after the last scroll, a drag of the
+ * thumb included) or the pointer is over it: it shows at once, and fades
+ * a moment after.
+ */
+const AUTO_HIDE =
+  "opacity-0 transition-opacity delay-300 duration-300 hover:opacity-100 hover:delay-0 hover:duration-100 data-scrolling:opacity-100 data-scrolling:delay-0 data-scrolling:duration-100 motion-reduce:transition-none";
 
 /**
  * Whether there is something to scroll: the content taller than the area
