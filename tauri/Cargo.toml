@@ -44,7 +44,7 @@ fontdb = "0.24"
 # The version Tauri draws its window with: the window tells the page that
 # the pointer left it, which WebKitGTK does not on Wayland (lib.rs).
 [target.'cfg(target_os = "linux")'.dependencies]
-gtk = "0.18"
+gtk = "0.19"
 
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
