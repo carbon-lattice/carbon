@@ -77,6 +77,7 @@ export const en = {
   "editor.copyEmail": "Copy email address",
   "editor.copyLink": "Copy link",
   "editor.cut": "Cut",
+  "editor.deleteFailed": "Could not move the note to the trash: {reason}",
   "editor.editYaml": "Edit YAML",
   "editor.exportPdf": "Export to PDF",
   "editor.footnote": "Footnote {number}",

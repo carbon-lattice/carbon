@@ -47,6 +47,7 @@ import type { EditorView } from "@codemirror/view";
 import { FormatBar, FormatBarIcon } from "./FormatBar";
 import { NoteModeMenu } from "./NoteModeMenu";
 import { NoteMoreMenu } from "./NoteMoreMenu";
+import { useDeleteNote } from "./use-delete-note";
 import type { NoteMode } from "./use-note-mode";
 import { useFormatNote } from "./use-format-note";
 import { useInsertFootnote } from "./use-insert-footnote";
@@ -110,6 +111,7 @@ export function NoteEditor({
   );
   const links = useNoteLinks(vault, path);
   const tags = useNoteTags(vault, path);
+  const deleteNote = useDeleteNote(vault, path);
   /** The CodeMirror view, for the formatting bar and the rename. */
   const editorView = useRef<EditorView | null>(null);
   const getView = useCallback(() => editorView.current, []);
@@ -259,7 +261,7 @@ export function NoteEditor({
             <NoteModeMenu mode={mode} onChange={onModeChange} />
           )}
           {/* Always there, at the right end: what else the note offers. */}
-          <NoteMoreMenu />
+          <NoteMoreMenu onDelete={deleteNote.run} />
         </ContextMenu.Trigger>
         <BarPartsMenu
           parts={HEADER_PARTS}
@@ -272,6 +274,12 @@ export function NoteEditor({
       )}
       {links.error !== null && (
         <EditorAlert message={links.error} onDismiss={links.dismissError} />
+      )}
+      {deleteNote.error !== null && (
+        <EditorAlert
+          message={t("editor.deleteFailed", { reason: deleteNote.error })}
+          onDismiss={deleteNote.dismissError}
+        />
       )}
       {/* The title above the text tells it itself, when it is shown. */}
       {title.error !== null && !inlineTitle && (
