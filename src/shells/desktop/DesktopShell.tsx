@@ -1069,6 +1069,13 @@ function NoteArea({
                     ? undefined
                     : () => workspace.closeTab(pane.activeTabId as number)
                 }
+                // "Split right" and "Split down": the note of that tab.
+                onSplit={
+                  pane.activeTabId === null
+                    ? undefined
+                    : (direction) =>
+                        workspace.split(pane.activeTabId as number, direction)
+                }
               />
             </div>
           )}

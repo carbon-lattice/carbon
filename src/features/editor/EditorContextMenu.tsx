@@ -55,6 +55,7 @@ import type { MenuIcon } from "../ui/menu-icons";
 import { firstHeading, type FirstHeading } from "./outline";
 import { noteNameFromHeading } from "./heading-name";
 import type { NoteName } from "./MarkdownEditor";
+import type { SplitDirection } from "../workspace/workspace";
 
 interface EditorContextMenuProps {
   /** The editor the menu acts on, once it is made. */
@@ -65,6 +66,11 @@ interface EditorContextMenuProps {
   notePath?: string;
   /** Closes the tab of the note; without it, the menu has no "Close tab". */
   onCloseTab?: () => void;
+  /**
+   * Opens the note in a new pane at the right or below; without it, the
+   * menu has no "Split right" and "Split down".
+   */
+  onSplit?: (direction: SplitDirection) => void;
   /**
    * The name of the note: on its first heading the menu gives the note
    * the heading as its name, or the heading the name.
@@ -173,6 +179,7 @@ export function EditorContextMenu({
   readOnly,
   notePath,
   onCloseTab,
+  onSplit,
   title,
   children,
 }: EditorContextMenuProps) {
@@ -871,9 +878,31 @@ export function EditorContextMenu({
                 </ContextMenu.CheckboxItemIndicator>
               </span>
             </ContextMenu.CheckboxItem>
+            {(onSplit !== undefined || onCloseTab !== undefined) && (
+              <ContextMenu.Separator className={separator} />
+            )}
+            {onSplit !== undefined && (
+              <>
+                <ContextMenu.Item
+                  className={item}
+                  onClick={() => onSplit("row")}
+                >
+                  <MenuItemBody icon="splitRight">
+                    {t("workspace.splitRight")}
+                  </MenuItemBody>
+                </ContextMenu.Item>
+                <ContextMenu.Item
+                  className={item}
+                  onClick={() => onSplit("column")}
+                >
+                  <MenuItemBody icon="splitDown">
+                    {t("workspace.splitDown")}
+                  </MenuItemBody>
+                </ContextMenu.Item>
+              </>
+            )}
             {onCloseTab !== undefined && (
               <>
-                <ContextMenu.Separator className={separator} />
                 <ContextMenu.Item className={item} onClick={onCloseTab}>
                   <MenuItemBody icon="closeTab" keys={closeTabShortcut}>
                     {t("workspace.closeTab")}

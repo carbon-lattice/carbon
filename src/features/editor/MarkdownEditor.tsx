@@ -1,3 +1,4 @@
+import type { SplitDirection } from "../workspace/workspace";
 import {
   defaultKeymap,
   history,
@@ -163,6 +164,8 @@ interface MarkdownEditorProps {
   onView?: (view: EditorView | null) => void;
   /** Closes the tab of the note: "Close tab" in the menu, when given. */
   onCloseTab?: () => void;
+  /** Opens the note in a new pane: "Split right" and "Split down" in the menu. */
+  onSplit?: (direction: SplitDirection) => void;
   /**
    * The name of the note, and how to rename it: the first heading offers
    * to take the name or give it in the menu, and the name follows the
@@ -221,6 +224,7 @@ export function MarkdownEditor({
   onStats,
   onView,
   onCloseTab,
+  onSplit,
   title,
 }: MarkdownEditorProps) {
   const t = useT();
@@ -702,6 +706,7 @@ export function MarkdownEditor({
       readOnly={readOnly}
       notePath={notePath}
       onCloseTab={onCloseTab}
+      onSplit={onSplit}
       title={title}
     >
       <div ref={host} className="flex flex-1 flex-col" />

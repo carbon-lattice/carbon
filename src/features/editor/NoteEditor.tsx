@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { useT } from "../i18n/i18n";
-import { useWorkspace } from "../workspace/workspace";
+import { useWorkspace, type SplitDirection } from "../workspace/workspace";
 import { ConflictDialog } from "./ConflictDialog";
 import { MarkdownEditor, type NoteName } from "./MarkdownEditor";
 import { NoteNameField } from "./NoteNameField";
@@ -63,6 +63,8 @@ interface NoteEditorProps {
   active?: boolean;
   /** Closes the tab the note is open in, from the menu of the editor. */
   onCloseTab?: () => void;
+  /** Opens the note in a new pane, from the menu of the editor. */
+  onSplit?: (direction: SplitDirection) => void;
 }
 
 /**
@@ -79,6 +81,7 @@ export function NoteEditor({
   outline,
   active = false,
   onCloseTab,
+  onSplit,
 }: NoteEditorProps) {
   const t = useT();
   const readingMode = mode === "reading";
@@ -304,6 +307,7 @@ export function NoteEditor({
             reveal={active && reveal?.path === path ? reveal : null}
             onStats={setStats}
             onCloseTab={onCloseTab}
+            onSplit={onSplit}
             title={noteName}
             onView={(view) => {
               editorView.current = view;
