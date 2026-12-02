@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import type { TreeRow } from "./use-file-tree";
+import type { TreeRow } from "./tree-rows";
 
 /**
  * A folder of the tree opening or closing, drawn as its rows sliding out

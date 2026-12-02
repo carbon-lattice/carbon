@@ -7,7 +7,7 @@ import { TagSortMenu } from "../../../features/tags/TagSortMenu";
 import { TrashSortMenu } from "../../../features/trash/TrashSortMenu";
 import { TreeFoldButton } from "../../../features/file-tree/TreeFoldButton";
 import { TreeNewButtons } from "../../../features/file-tree/TreeNewButtons";
-import type { TreeScope } from "../../../features/file-tree/use-file-tree";
+import type { TreeScope } from "../../../features/file-tree/tree-rows";
 import { TagsPanel } from "../../../features/tags/TagsPanel";
 import { PropertiesPanel } from "../../../features/properties/PropertiesPanel";
 import { PropertySortMenu } from "../../../features/properties/PropertySortMenu";

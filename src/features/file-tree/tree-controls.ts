@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import type { TreeScope } from "./use-file-tree";
+import type { TreeScope } from "./tree-rows";
 
 /** What the buttons above a tree show of it. */
 export interface TreeState {

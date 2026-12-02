@@ -12,12 +12,8 @@ import {
   type MouseEvent,
 } from "react";
 import { isWithin, joinPath, nameOf, parentOf } from "../vault/paths";
-import {
-  labelOf,
-  useFileTree,
-  type TreeRow,
-  type TreeScope,
-} from "./use-file-tree";
+import { labelOf, type TreeRow, type TreeScope } from "./tree-rows";
+import { useFileTree } from "./use-file-tree";
 import { useVirtualRows } from "./use-virtual-rows";
 import { useTreeMotion } from "./use-tree-motion";
 import { ScrollArea } from "../../ui/ScrollArea";

@@ -2,7 +2,7 @@ import { useT } from "../i18n/i18n";
 import { IconButton } from "../../ui/IconButton";
 import { NewFolderIcon, NewNoteIcon } from "../../ui/icons";
 import { treeControls } from "./tree-controls";
-import type { TreeScope } from "./use-file-tree";
+import type { TreeScope } from "./tree-rows";
 
 /**
  * The buttons above a tree that make a new note and a new folder, next to

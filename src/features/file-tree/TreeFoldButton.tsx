@@ -2,7 +2,7 @@ import { useT } from "../i18n/i18n";
 import { IconButton } from "../../ui/IconButton";
 import { ChevronsApartIcon, ChevronsTogetherIcon } from "../../ui/icons";
 import { treeControls } from "./tree-controls";
-import type { TreeScope } from "./use-file-tree";
+import type { TreeScope } from "./tree-rows";
 
 /**
  * The button beside the sort of a tree that closes all its folders when
