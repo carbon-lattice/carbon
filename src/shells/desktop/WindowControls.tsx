@@ -24,7 +24,7 @@ export function WindowControls({
   sandbox?: ReactNode;
   /** The dev tools, in a group of their own before the others: dev builds. */
   dev?: ReactNode;
-  /** The button of the graph of the whole vault, while a vault is open. */
+  /** The graph of the whole vault and the calendar, while a vault is open. */
   graph?: ReactNode;
   panels?: ReactNode;
 }) {

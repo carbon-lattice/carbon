@@ -17,6 +17,7 @@ export const ru: Record<keyof typeof en, Message> = {
   "browser.title": "Carbon работает как приложение для компьютера",
   "browser.why":
     "Эта страница — его интерфейс без самого приложения: заметки, индекс и окно дают Tauri, а в браузере его нет.",
+  "calendar.soon": "Календарь: скоро",
   "color.hex": "Код цвета",
   "color.noRecent": "Здесь появятся выбранные цвета",
   "color.recent": "Недавние",

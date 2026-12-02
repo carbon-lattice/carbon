@@ -121,6 +121,7 @@ import { useFileDropGuard } from "./use-file-drop-guard";
 import { AppMark } from "./AppMark";
 import { PanelToggle } from "./PanelToggle";
 import { GraphButton } from "./GraphButton";
+import { CalendarButton } from "./CalendarButton";
 import { ResizeHandle } from "./ResizeHandle";
 import { SlidePanel } from "./SlidePanel";
 import { ViewTabs } from "./ViewTabs";
@@ -406,7 +407,15 @@ export function DesktopShell({
             </Suspense>
           ) : undefined
         }
-        graph={vault !== null ? <GraphButton /> : undefined}
+        graph={
+          vault !== null ? (
+            <>
+              <GraphButton />
+              {/* Planned: greyed out until the calendar is there. */}
+              <CalendarButton />
+            </>
+          ) : undefined
+        }
         panels={
           vault !== null && hiddenPanelButtons.length < 2 ? (
             <>
