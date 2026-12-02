@@ -70,10 +70,7 @@ import {
   useRandomNote,
 } from "../../features/random-note/use-random-note";
 import { useOutline } from "../../features/outline/use-outline";
-import {
-  TOGGLE_GRAPH,
-  useGraphView,
-} from "../../features/graph/use-graph-view";
+import { useGraphView } from "../../features/graph/use-graph-view";
 import { useT } from "../../features/i18n/i18n";
 import { useAppSettings } from "../../features/settings/app-settings";
 import {
@@ -123,6 +120,7 @@ import { VaultMenu } from "./VaultMenu";
 import { useFileDropGuard } from "./use-file-drop-guard";
 import { AppMark } from "./AppMark";
 import { PanelToggle } from "./PanelToggle";
+import { GraphButton } from "./GraphButton";
 import { ResizeHandle } from "./ResizeHandle";
 import { SlidePanel } from "./SlidePanel";
 import { ViewTabs } from "./ViewTabs";
@@ -408,6 +406,7 @@ export function DesktopShell({
             </Suspense>
           ) : undefined
         }
+        graph={vault !== null ? <GraphButton /> : undefined}
         panels={
           vault !== null && hiddenPanelButtons.length < 2 ? (
             <>
@@ -772,7 +771,6 @@ function ToolbarHost({
     sidebarItem("trash", t("shell.trash"), toolbarIcons.trash),
     ...command("switcher.open", toolbarIcons.note),
     ...command(OPEN_RANDOM_NOTE, toolbarIcons.randomNote),
-    ...command(TOGGLE_GRAPH, toolbarIcons.graph),
     ...command(OPEN_PALETTE, toolbarIcons.commands),
   ];
   // In the order the user put them in; a tool without a command yet stays

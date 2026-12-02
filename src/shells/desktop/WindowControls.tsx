@@ -8,13 +8,15 @@ import { log } from "../../features/log/log";
 /**
  * Minimize, maximize or restore, and close, in the top right corner of the
  * window, over the top row of the layout, with groups of buttons before
- * them: the sandbox, the dev tools and the buttons of the side panels. The element at the right end of that row
+ * them: the sandbox, the dev tools, the graph of the vault and the buttons
+ * of the side panels. The element at the right end of that row
  * leaves `WINDOW_CONTROLS_ROOM` free for them.
  */
 export function WindowControls({
   frame,
   sandbox,
   dev,
+  graph,
   panels,
 }: {
   frame: WindowFrame;
@@ -22,6 +24,8 @@ export function WindowControls({
   sandbox?: ReactNode;
   /** The dev tools, in a group of their own before the others: dev builds. */
   dev?: ReactNode;
+  /** The button of the graph of the whole vault, while a vault is open. */
+  graph?: ReactNode;
   panels?: ReactNode;
 }) {
   const t = useT();
@@ -48,6 +52,7 @@ export function WindowControls({
   const groups = [
     { key: "sandbox", content: sandbox },
     { key: "dev", content: dev },
+    { key: "graph", content: graph },
     { key: "panels", content: panels },
   ].filter((group) => group.content !== undefined);
 
