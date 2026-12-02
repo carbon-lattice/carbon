@@ -119,7 +119,7 @@ jobs:
           tagName: ${{ github.ref_name }}
           args: ${{ steps.updater.outputs.args }}
           # Written once for both systems, by the updater job.
-          includeUpdaterJson: false
+          uploadUpdaterJson: false
 
   windows:
     name: Windows installer
@@ -173,7 +173,7 @@ jobs:
           releaseId: ${{ needs.draft.outputs.id }}
           tagName: ${{ github.ref_name }}
           args: ${{ steps.sign.outputs.args }}
-          includeUpdaterJson: false
+          uploadUpdaterJson: false
 
   arch:
     name: Arch Linux package
