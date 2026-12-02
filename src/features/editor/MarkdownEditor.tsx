@@ -1,110 +1,35 @@
 import type { SplitDirection } from "../workspace/workspace";
-import {
-  defaultKeymap,
-  history,
-  historyKeymap,
-  indentWithTab,
-} from "@codemirror/commands";
-import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
-import { indentUnit, syntaxHighlighting } from "@codemirror/language";
-import {
-  blockId,
-  footnote,
-  hashtag,
-  noteComment,
-  wikiLink,
-} from "@carbon/core";
-import {
-  Compartment,
-  EditorState,
-  Transaction,
-  type Extension,
-} from "@codemirror/state";
-import { drawSelection, EditorView, keymap } from "@codemirror/view";
+import { EditorState, Transaction, type Extension } from "@codemirror/state";
+import { EditorView } from "@codemirror/view";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
-import {
-  editorTheme,
-  markdownHighlight,
-  sourceHighlight,
-} from "./editor-theme";
 import { scrollParentOf } from "./glide";
-import { headingNameHost, headingNameSync } from "./header/heading-name";
 import { takeHandedView } from "./view-handover";
 import { shortcutLetter } from "../workspace/shortcut-letter";
 import { EditorContextMenu } from "./context-menu/EditorContextMenu";
-import { heldSelection } from "./held-selection";
-import { codeLinesSelected } from "./code/code-lines-selected";
-import { markdownInput } from "./markdown-input";
 import {
   noteProperties,
   noteTextStats,
   textStats,
   type NoteStats,
 } from "./stats/note-stats";
-import { findReplace, openReplace } from "./find-replace";
-import { layoutIndependentKeys } from "./layout-keys";
+import { openReplace } from "./find-replace";
 import { isMac, keys, useCommands } from "../commands/commands";
 import { openSearchPanel } from "@codemirror/search";
-import { livePreview } from "./live-preview/live-preview";
-import { commentPreview } from "./live-preview/live-preview-comment";
-import { listGuides } from "./live-preview/list-guides";
-import { lineNumbers } from "./line-numbers";
-import { useWideTables, wideTables, wideTablesOf } from "./table/wide-tables";
-import { listHangingIndent } from "./live-preview/list-hanging-indent";
-import { listContinueKeymap } from "./formatting/list-continue";
-import { listPaste } from "./formatting/list-paste";
 import {
   inlineTitlePreference,
-  formatOnSavePreference,
-  lineNumbersPreference,
-  listGuidesPreference,
   propertiesPreference,
 } from "../settings/note-style";
-import { codeLanguage } from "./code/code-languages";
-import { imageHost, type ImageHost } from "./images/image-host";
-import { imageInput } from "./images/image-input";
-import { imagePreview } from "./images/live-preview-image";
-import {
-  linkCompletion,
-  linkHost,
-  type LinkHost,
-} from "./links/link-completion";
-import {
-  indentPreference,
-  indentText,
-  syncNameWithHeadingPreference,
-  type Indent,
-} from "../settings/editor-options";
-import { tagHost, type TagHost } from "./links/tag-completion";
-import { followOnClick, followOnModClick } from "./links/link-follow";
-import {
-  openWebLinkOnClick,
-  useOpenWebLink,
-  webLinkOpener,
-  webLinkStyle,
-} from "./links/web-link";
-import { linkPreview } from "./links/link-preview";
-import { footnoteHover } from "./live-preview/footnote-hover";
-import { formatPlaceholder, toggleComment } from "./formatting/formatting";
-import { formatNoteText } from "./formatting/format-note";
-import { t as translate, useT } from "../i18n/i18n";
-import { missingLinks } from "./links/missing-links";
-import { tablePreview } from "./table/live-preview-table";
-import { sourceTables } from "./table/source-table";
-import { embedPreview } from "./live-preview/live-preview-embed";
-import {
-  addProperty,
-  frontmatterPreview,
-  frontmatterSource,
-  propertiesShown,
-} from "./live-preview/live-preview-frontmatter";
-import {
-  outlineHost,
-  outlineOf,
-  outlineTracker,
-  revealHeading,
-  type OutlineLink,
-} from "./outline";
+import { type ImageHost } from "./images/image-host";
+import { type LinkHost } from "./links/link-completion";
+import { type TagHost } from "./links/tag-completion";
+import { useOpenWebLink } from "./links/web-link";
+import { toggleComment } from "./formatting/formatting";
+import { useT } from "../i18n/i18n";
+import { addProperty } from "./live-preview/live-preview-frontmatter";
+import { outlineOf, revealHeading, type OutlineLink } from "./outline";
+import { noteExtensions, type EditorLatest } from "./editor-setup";
+import { useEditorCompartments } from "./use-editor-compartments";
+import { showText } from "./editor-text";
 
 interface MarkdownEditorProps {
   /**
@@ -189,26 +114,6 @@ export interface NoteName {
 /** How long typing must stop before the whole note is counted again. */
 const STATS_DELAY_MS = 200;
 
-/** Everything live preview adds; source mode leaves it out. */
-const livePreviewExtensions: Extension = [
-  livePreview,
-  commentPreview,
-  frontmatterPreview,
-  tablePreview,
-  // A table the cursor is in shows its Markdown, whole, as in source mode.
-  sourceTables,
-  imagePreview,
-  embedPreview,
-  followOnClick,
-  webLinkStyle,
-];
-/** Source mode: the Markdown as it is, its tables whole (`sourceTables`). */
-const noPreview: Extension = [
-  syntaxHighlighting(sourceHighlight),
-  sourceTables,
-  frontmatterSource,
-];
-
 /** A CodeMirror 6 editor for one Markdown text. */
 export function MarkdownEditor({
   text,
@@ -237,29 +142,15 @@ export function MarkdownEditor({
   const t = useT();
   const host = useRef<HTMLDivElement>(null);
   const editor = useRef<EditorView | null>(null);
-  /** Holds the live preview, so it can be turned off and on in place. */
-  const preview = useRef(new Compartment());
-  /** Holds whether the note can be edited, switched in place too. */
-  const editing = useRef(new Compartment());
-  /** Holds the indent the settings choose. */
-  const options = useRef(new Compartment());
-  const indent = indentPreference.use();
-  /** Holds the lines along nested lists, while the settings show them. */
-  const guides = useRef(new Compartment());
-  const showGuides = listGuidesPreference.use();
-  /** Holds the line numbers, while the settings show them. */
-  const numbers = useRef(new Compartment());
-  const showNumbers = lineNumbersPreference.use();
-  /** Holds whether the block of properties is shown. */
-  const propertiesBlock = useRef(new Compartment());
-  const showProperties = propertiesPreference.use();
-  /** Holds which tables take the whole width of the note. */
-  const wide = useRef(new Compartment());
-  const wideOnes = useWideTables(notePath);
   /** How web links and email addresses open, from the app. */
   const openWebLink = useOpenWebLink();
+  const compartments = useEditorCompartments(editor, {
+    sourceMode,
+    readOnly,
+    notePath,
+  });
   // The latest values, so new ones do not rebuild the editor.
-  const latest = useRef({
+  const latest = useRef<EditorLatest>({
     text,
     notePath,
     onChange,
@@ -330,144 +221,7 @@ export function MarkdownEditor({
       });
     };
     const extensions: Extension = [
-      history(),
-      // The cursor is drawn by the editor: the caret of WebKitGTK lagged
-      // behind a change next to a widget, such as Tab in a list, and the
-      // old one stayed on screen for a while. The selection stays the
-      // one of the page (`editorTheme`).
-      drawSelection(),
-      EditorView.lineWrapping,
-      // GitHub Flavored Markdown: tables, task lists, strikethrough.
-      // The language of a code block is loaded when one first uses it,
-      // found by its name or by the file the fence names.
-      // Wiki links, tags, block ids, comments and footnotes come from the core: one grammar for the
-      // editor and the index (ADR-012).
-      markdown({
-        base: markdownLanguage,
-        codeLanguages: codeLanguage,
-        extensions: [wikiLink, hashtag, blockId, noteComment, footnote],
-        // Its Enter adds a blank line in a loose list: ours does not.
-        addKeymap: false,
-      }),
-      listContinueKeymap,
-      // "- Text" pasted after "- " makes no second marker.
-      listPaste,
-      syntaxHighlighting(markdownHighlight),
-      preview.current.of(
-        latest.current.sourceMode ? noPreview : livePreviewExtensions,
-      ),
-      editing.current.of(editable(!latest.current.readOnly)),
-      options.current.of(editorOptions(indentPreference.get())),
-      guides.current.of(listGuidesPreference.get() ? listGuides : []),
-      numbers.current.of(lineNumbersPreference.get() ? lineNumbers : []),
-      propertiesBlock.current.of(
-        propertiesShown.of(propertiesPreference.get()),
-      ),
-      wide.current.of(wideTables.of(wideTablesOf(latest.current.notePath))),
-      listHangingIndent,
-      imageInput,
-      imageHost.of({
-        load: (target) =>
-          latest.current.images?.load(target) ?? Promise.resolve(null),
-        save: (file) =>
-          latest.current.images?.save(file) ??
-          Promise.reject(new Error("Images cannot be saved here")),
-        importFile: (path) =>
-          latest.current.images?.importFile(path) ??
-          Promise.reject(new Error("Images cannot be saved here")),
-        refuse: (reason) => latest.current.images?.refuse(reason),
-        open: (image) => latest.current.images?.open(image),
-        get sizes() {
-          return latest.current.images?.sizes;
-        },
-      }),
-      linkCompletion,
-      // The word the formatting bar puts on an empty line to type over.
-      formatPlaceholder.of(translate("format.placeholder")),
-      markdownInput,
-      followOnModClick,
-      openWebLinkOnClick,
-      webLinkOpener.of((url) =>
-        latest.current.openWebLink === null
-          ? Promise.reject(new Error("Links cannot be opened here"))
-          : latest.current.openWebLink(url),
-      ),
-      linkPreview,
-      footnoteHover,
-      missingLinks,
-      linkHost.of({
-        notes: () => latest.current.links?.notes() ?? Promise.resolve([]),
-        aliases: () => latest.current.links?.aliases() ?? Promise.resolve([]),
-        get current() {
-          return latest.current.links?.current ?? "";
-        },
-        headings: (target) =>
-          latest.current.links?.headings(target) ?? Promise.resolve([]),
-        blocks: (target) =>
-          latest.current.links?.blocks(target) ?? Promise.resolve([]),
-        blockId: (target, from) =>
-          latest.current.links?.blockId(target, from) ?? Promise.resolve(null),
-        missing: (targets) =>
-          latest.current.links?.missing(targets) ?? Promise.resolve(new Set()),
-        onIndexChange: (listener) =>
-          latest.current.links?.onIndexChange(listener) ?? (() => {}),
-        preview: (link) =>
-          latest.current.links?.preview(link) ??
-          Promise.reject(new Error("No preview here")),
-        follow: (link, options) => latest.current.links?.follow(link, options),
-      }),
-      tagHost.of({
-        suggestions: (written) =>
-          latest.current.tags?.suggestions(written) ?? Promise.resolve([]),
-      }),
-      outlineTracker,
-      headingNameSync,
-      headingNameHost.of({
-        enabled: () =>
-          latest.current.title !== undefined &&
-          !latest.current.readOnly &&
-          syncNameWithHeadingPreference.get(),
-        sync: (name) => latest.current.title?.rename(name),
-      }),
-      outlineHost.of({
-        headings: (list) => latest.current.outline?.headings(list),
-        current: (index) => latest.current.outline?.current(index),
-      }),
-      findReplace,
-      layoutIndependentKeys,
-      editorTheme,
-      heldSelection,
-      codeLinesSelected,
-      // Tab indents, as a notes editor should. It never moves the focus
-      // out: the app turns that off (useTabFocusGuard).
-      keymap.of([
-        {
-          key: "Mod-s",
-          preventDefault: true,
-          // Tidied up first, if the setting says so: the save then
-          // writes the note as it is formatted.
-          run: (view) => {
-            if (formatOnSavePreference.get()) formatNoteText(view);
-            latest.current.onSave?.();
-            return true;
-          },
-        },
-        // Comments as Carbon writes them, "%%…%%", not the HTML
-        // comments of the default keymap.
-        {
-          key: "Mod-/",
-          run: (view) => {
-            const spec = toggleComment(view.state);
-            if (spec === null) return false;
-            view.dispatch(spec);
-            return true;
-          },
-        },
-        ...defaultKeymap,
-        ...historyKeymap,
-        indentWithTab,
-      ]),
-      EditorView.contentAttributes.of({ "aria-label": label }),
+      ...noteExtensions(latest, compartments, label),
       EditorView.updateListener.of((update) => {
         // Text that came from disk is not an edit to save.
         const fromDisk = update.transactions.some((transaction) =>
@@ -521,7 +275,7 @@ export function MarkdownEditor({
       latestView.current?.(null);
       view.destroy();
     };
-  }, [label]);
+  }, [label, compartments]);
 
   useCommands(
     useMemo(() => {
@@ -572,66 +326,6 @@ export function MarkdownEditor({
       revealHeading(view, index, inlineTitlePreference.get()),
     );
   }, [outline, label]);
-
-  useEffect(() => {
-    const view = editor.current;
-    if (view === null) return;
-    const extensions = sourceMode ? noPreview : livePreviewExtensions;
-    if (preview.current.get(view.state) === extensions) return;
-    // Lines change height when the marks show or hide: the line at the
-    // top of the view stays where it is.
-    keepingPlace(view, () =>
-      view.dispatch({ effects: preview.current.reconfigure(extensions) }),
-    );
-  }, [sourceMode]);
-
-  useEffect(() => {
-    editor.current?.dispatch({
-      effects: options.current.reconfigure(editorOptions(indent)),
-    });
-  }, [indent]);
-
-  useEffect(() => {
-    editor.current?.dispatch({
-      effects: guides.current.reconfigure(showGuides ? listGuides : []),
-    });
-  }, [showGuides]);
-
-  useEffect(() => {
-    editor.current?.dispatch({
-      effects: numbers.current.reconfigure(showNumbers ? lineNumbers : []),
-    });
-  }, [showNumbers]);
-
-  useEffect(() => {
-    const view = editor.current;
-    if (view === null) return;
-    // The block comes or goes above the text: the line at the top of the
-    // view stays where it is.
-    keepingPlace(view, () =>
-      view.dispatch({
-        effects: propertiesBlock.current.reconfigure(
-          propertiesShown.of(showProperties),
-        ),
-      }),
-    );
-  }, [showProperties]);
-
-  useEffect(() => {
-    editor.current?.dispatch({
-      effects: wide.current.reconfigure(wideTables.of(wideOnes)),
-    });
-  }, [wideOnes]);
-
-  useEffect(() => {
-    const view = editor.current;
-    if (view === null) return;
-    view.dispatch({
-      effects: editing.current.reconfigure(editable(!readOnly)),
-    });
-    // Out of the editor: the cursor and the Markdown under it go away.
-    if (readOnly && view.hasFocus) view.contentDOM.blur();
-  }, [readOnly]);
 
   // The note around the editor holds the focus, as when it was just
   // opened or is read: the keymap of the editor does not see the keys
@@ -721,96 +415,4 @@ export function MarkdownEditor({
       <div ref={host} className="flex flex-1 flex-col" />
     </EditorContextMenu>
   );
-}
-
-/**
- * Shows `text` in place of what `view` holds, changing only the part that
- * differs. It is not an edit of this editor: not saved, and not undone,
- * since undo must not bring back a version that is no longer on disk or
- * that another editor of the note replaced.
- */
-function showText(view: EditorView, text: string): void {
-  const change = difference(view.state.doc.toString(), text);
-  if (change === null) return;
-  view.dispatch({
-    changes: change,
-    annotations: [
-      Transaction.remote.of(true),
-      Transaction.addToHistory.of(false),
-    ],
-  });
-}
-
-/**
- * The one replacement that turns `from` into `to`, or `null` if they are
- * equal. Only the part that differs is replaced, so the cursor and the
- * scroll position stay where they are when the change is elsewhere.
- */
-function difference(
-  from: string,
-  to: string,
-): { from: number; to: number; insert: string } | null {
-  if (from === to) return null;
-  const shortest = Math.min(from.length, to.length);
-  let start = 0;
-  while (start < shortest && from[start] === to[start]) start++;
-  let end = 0;
-  while (
-    end < shortest - start &&
-    from[from.length - 1 - end] === to[to.length - 1 - end]
-  ) {
-    end++;
-  }
-  return {
-    from: start,
-    to: from.length - end,
-    insert: to.slice(start, to.length - end),
-  };
-}
-
-/**
- * Whether the user can change the note. Not editable, the text takes no
- * focus, so live preview never shows the Markdown under a cursor.
- */
-/** What Tab puts in for one level (`indentWithTab` follows it). */
-function editorOptions(indent: Indent) {
-  const text = indentText(indent);
-  return [
-    indentUnit.of(text),
-    // A tab is as wide as a level of spaces would be.
-    EditorState.tabSize.of(indent === "tab" ? 4 : text.length),
-  ];
-}
-
-function editable(on: boolean) {
-  return [EditorView.editable.of(on), EditorState.readOnly.of(!on)];
-}
-
-/**
- * Runs `change`, then scrolls so that the line at the top of the view is
- * where it was before, for a change that makes lines taller or shorter.
- * At once, not gliding, whatever the scroll is set to.
- */
-function keepingPlace(view: EditorView, change: () => void): void {
-  const scroller = scrollParentOf(view.dom);
-  if (scroller === null) {
-    change();
-    return;
-  }
-  const viewTop = scroller.getBoundingClientRect().top;
-  // The line at the top of the view, and how far its top is from there.
-  const at = view.lineBlockAtHeight(viewTop - view.documentTop).from;
-  const offsetOf = () => view.documentTop + view.lineBlockAt(at).top - viewTop;
-  const before = offsetOf();
-  change();
-  view.requestMeasure({
-    read: offsetOf,
-    write(after) {
-      if (Math.abs(after - before) < 1) return;
-      scroller.scrollTo({
-        top: scroller.scrollTop + after - before,
-        behavior: "instant",
-      });
-    },
-  });
 }
