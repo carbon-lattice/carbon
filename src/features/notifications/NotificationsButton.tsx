@@ -12,11 +12,12 @@ import {
 } from "./notifications";
 
 /**
- * A bell at the foot of the toolbar that opens the notifications in a
- * dialog over the blurred window, as the settings: news that need not
- * interrupt, such as a slow start. A dot on the bell tells of one not yet
- * seen; opening the dialog takes it away. Shown with nothing in it too,
- * so the buttons beside it keep their places.
+ * A bell in the top row of the window, beside the graph and the calendar,
+ * that opens the notifications in a dialog over the blurred window, as
+ * the settings: news that need not interrupt, such as a slow start. A dot
+ * on the bell tells of one not yet seen; opening the dialog takes it
+ * away. Shown with nothing in it too, so the buttons beside it keep
+ * their places.
  */
 export function NotificationsButton() {
   const t = useT();
@@ -26,15 +27,15 @@ export function NotificationsButton() {
 
   return (
     <>
-      <Tooltip label={label} side="right">
+      <Tooltip label={label}>
         <button
           type="button"
           aria-label={label}
           aria-haspopup="dialog"
-          // As the other buttons of the toolbar: the whole width of the
-          // strip takes the click, only a rounded square around the icon
+          // As the other buttons of the top row: the whole height of the
+          // row takes the click, only a rounded square around the icon
           // lights up.
-          className={`group flex h-10 w-full shrink-0 items-center justify-center outline-none hover:text-fg ${
+          className={`group flex h-full w-10 shrink-0 items-center justify-center outline-none hover:text-fg ${
             open ? "text-fg" : "text-muted"
           }`}
           onClick={() => {
@@ -47,10 +48,21 @@ export function NotificationsButton() {
               open ? "bg-selected" : ""
             }`}
           >
-            <Icon size="size-5">
-              {/* A bell: its body, the rim, the clapper below. */}
-              <path d="M4 11.5V7a4 4 0 0 1 8 0v4.5M2.75 11.5h10.5M6.75 13.75a1.4 1.4 0 0 0 2.5 0" />
-            </Icon>
+            {/* Lucide's "bell" (ISC license), on its own 24 by 24 grid: its
+                line as thick as those of the 16 by 16 icons beside. */}
+            <svg
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              className="size-5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.875"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M10.268 21a2 2 0 0 0 3.464 0" />
+              <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" />
+            </svg>
             {unread && (
               <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-link ring-2 ring-panel" />
             )}

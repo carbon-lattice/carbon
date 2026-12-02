@@ -54,8 +54,6 @@ interface ToolbarProps {
    * by a line across the whole toolbar.
    */
   footer: readonly ToolbarItem[];
-  /** What stands above them in that group: the notifications. */
-  footerStart?: ReactNode;
   /** What stands below them in that group, at the very foot: the vault. */
   footerEnd?: ReactNode;
 }
@@ -81,7 +79,6 @@ export function Toolbar({
   reordered,
   onResetOrder,
   footer,
-  footerStart,
   footerEnd,
 }: ToolbarProps) {
   const t = useT();
@@ -141,7 +138,6 @@ export function Toolbar({
         </ContextMenu.Root>
         <ToolbarGroup
           items={footer}
-          start={footerStart}
           end={footerEnd}
           className="border-t border-line"
         />
@@ -505,20 +501,16 @@ function MenuIcon({
 
 function ToolbarGroup({
   items,
-  start,
   end,
   className = "",
 }: {
   items: readonly ToolbarItem[];
-  /** What stands before the buttons, such as one that opens a popup. */
-  start?: ReactNode;
   /** What stands after them, such as a button with a menu. */
   end?: ReactNode;
   className?: string;
 }) {
   return (
     <div className={`flex shrink-0 flex-col py-1.5 ${className}`}>
-      {start}
       {items.map((item) => (
         <ToolbarButton key={item.id} item={item} />
       ))}

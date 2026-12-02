@@ -407,12 +407,13 @@ export function DesktopShell({
             </Suspense>
           ) : undefined
         }
-        graph={
+        tools={
           vault !== null ? (
             <>
               <GraphButton />
               {/* Planned: greyed out until the calendar is there. */}
               <CalendarButton />
+              <NotificationsButton />
             </>
           ) : undefined
         }
@@ -794,7 +795,6 @@ function ToolbarHost({
       reordered={order.some((id, index) => id !== TOOLBAR_TOOLS[index]?.id)}
       onResetOrder={() => toolOrderPreference.reset()}
       items={items}
-      footerStart={<NotificationsButton />}
       footer={[...command("settings.open", toolbarIcons.settings)]}
       footerEnd={<VaultMenu />}
     />
