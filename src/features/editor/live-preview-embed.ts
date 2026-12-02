@@ -1,10 +1,16 @@
 import { syntaxTree } from "@codemirror/language";
-import type { Range } from "@codemirror/state";
+import {
+  Prec,
+  StateField,
+  type EditorState,
+  type Range,
+} from "@codemirror/state";
 import {
   Decoration,
   EditorView,
   ViewPlugin,
   WidgetType,
+  keymap,
   type DecorationSet,
   type ViewUpdate,
 } from "@codemirror/view";
@@ -16,15 +22,158 @@ import type { LinkPreview, PreviewedLink } from "./link-preview";
 import { imageHost } from "./live-preview-image";
 import { readingView, setReadingText } from "./reading-view";
 
+/** An embed alone on its line, as the field keeps it. */
+interface LineEmbed {
+  /** The line, from its start to its end. */
+  from: number;
+  to: number;
+  link: PreviewedLink;
+}
+
+interface EmbedLines {
+  embeds: readonly LineEmbed[];
+  decorations: DecorationSet;
+}
+
+/**
+ * Whether the embed from `from` (its `!`) to `to` is all there is on its
+ * line, but for spaces.
+ */
+function aloneOnLine(state: EditorState, from: number, to: number): boolean {
+  const line = state.doc.lineAt(from);
+  return (
+    to <= line.to &&
+    state.sliceDoc(line.from, from).trim() === "" &&
+    state.sliceDoc(to, line.to).trim() === ""
+  );
+}
+
+/** The embeds alone on their lines, from the syntax tree. */
+function findLineEmbeds(state: EditorState): LineEmbed[] {
+  if (state.facet(linkHost) === null) return [];
+  const found: LineEmbed[] = [];
+  syntaxTree(state).iterate({
+    enter({ name, node }) {
+      if (name === "Table") return false;
+      if (name !== "WikiLink") return;
+      const start = node.from - 1;
+      if (start < 0 || state.sliceDoc(start, node.from) !== "!") return;
+      if (!aloneOnLine(state, start, node.to)) return;
+      const link = linkOf(node, (a, b) => state.sliceDoc(a, b));
+      if (link.target === "") return;
+      const line = state.doc.lineAt(start);
+      found.push({ from: line.from, to: line.to, link });
+    },
+  });
+  return found;
+}
+
+/**
+ * Each embed alone on its line drawn as a block: the whole box in place of
+ * the line, or, while the cursor is on the line, the line as the bar of
+ * the box and the note below it. In reading mode always the whole box.
+ */
+function drawLineEmbeds(
+  state: EditorState,
+  embeds: readonly LineEmbed[],
+): DecorationSet {
+  const ranges: Range<Decoration>[] = [];
+  const editing = (embed: LineEmbed) =>
+    !state.readOnly &&
+    state.selection.ranges.some(
+      (range) => range.from <= embed.to && range.to >= embed.from,
+    );
+  for (const embed of embeds) {
+    if (editing(embed)) {
+      ranges.push(
+        Decoration.line({ class: "cm-embed-bar" }).range(embed.from),
+        Decoration.widget({
+          widget: new EmbedWidget(embed.link, "under"),
+          block: true,
+          side: 1,
+        }).range(embed.to),
+      );
+    } else {
+      ranges.push(
+        Decoration.replace({
+          widget: new EmbedWidget(embed.link, "whole"),
+          block: true,
+        }).range(embed.from, embed.to),
+      );
+    }
+  }
+  return Decoration.set(ranges, true);
+}
+
+const lineEmbeds = StateField.define<EmbedLines>({
+  create(state) {
+    const embeds = findLineEmbeds(state);
+    return { embeds, decorations: drawLineEmbeds(state, embeds) };
+  },
+  update(value, transaction) {
+    const found =
+      transaction.docChanged ||
+      transaction.reconfigured ||
+      // Parsing a long note finishes in the background.
+      syntaxTree(transaction.startState) !== syntaxTree(transaction.state);
+    const embeds = found ? findLineEmbeds(transaction.state) : value.embeds;
+    if (!found && transaction.selection === undefined) return value;
+    return { embeds, decorations: drawLineEmbeds(transaction.state, embeds) };
+  },
+  provide: (field) =>
+    EditorView.decorations.from(field, (value) => value.decorations),
+});
+
+/**
+ * Up and down would step over an embed drawn as a block, as over one tall
+ * line: these go onto its line instead, which shows its Markdown in the
+ * bar, so an embed can be reached and edited without the mouse.
+ */
+function enterEmbed(view: EditorView, direction: 1 | -1): boolean {
+  const { state } = view;
+  const { main } = state.selection;
+  if (!main.empty) return false;
+  const line = state.doc.lineAt(main.head);
+  const target = direction === 1 ? line.to + 1 : line.from - 1;
+  if (target < 0 || target > state.doc.length) return false;
+  const embed = state
+    .field(lineEmbeds, false)
+    ?.embeds.find((e) => e.from <= target && target <= e.to);
+  if (embed === undefined) return false;
+  view.dispatch({ selection: { anchor: embed.to }, scrollIntoView: true });
+  return true;
+}
+
+function embedLines() {
+  return [
+    lineEmbeds,
+    Prec.high(
+      keymap.of([
+        { key: "ArrowDown", run: (view) => enterEmbed(view, 1) },
+        { key: "ArrowUp", run: (view) => enterEmbed(view, -1) },
+      ]),
+    ),
+  ];
+}
+
 /**
  * Embeds: `![[Note]]` shows that note in place, `![[Note#Heading]]` the
  * section of that heading, drawn as reading mode draws it, under a bar
- * with the name of the note; a click on the name opens it. While the
- * cursor is in the embed, its Markdown shows and the note follows it.
- * The note is looked up again when the index changes, so an edit of the
- * embedded note shows. An embedded note shows its own embeds as text.
+ * with the name of the note and of the heading: a click on the name opens
+ * the note, one on the heading opens it at that heading. The note is
+ * looked up again when the index changes, so an edit of the embedded note
+ * shows. An embedded note shows its own embeds as text.
+ *
+ * An embed alone on its line is a block of its own (`embedLines`): the
+ * line is the bar of the box, and while the cursor is on it, its Markdown
+ * is edited right there, in the bar, the note below. Blocks that replace
+ * a whole line only come from a state field, which cannot see whether the
+ * editor has the focus, as for tables: the Markdown shows while the
+ * cursor is on the line. An embed with text beside it on its line is
+ * drawn in the line, and shows its Markdown above the box while edited.
  */
 export const embedPreview = [
+  embedLines(),
   ViewPlugin.fromClass(
     class {
       decorations: DecorationSet;
@@ -47,6 +196,21 @@ export const embedPreview = [
     { decorations: (plugin) => plugin.decorations },
   ),
   EditorView.baseTheme({
+    // The line of an embed alone on it, being edited: the bar of its box,
+    // its Markdown in it, the note below (`.cm-embed-under`).
+    ".cm-line.cm-embed-bar": {
+      marginTop: "4px",
+      padding: "5px 12px",
+      border: "1px solid var(--cb-line-strong)",
+      borderBottomColor: "var(--cb-line)",
+      borderRadius: "6px 6px 0 0",
+    },
+    ".cm-embed.cm-embed-under": {
+      marginTop: "0",
+      borderTop: "none",
+      borderRadius: "0 0 6px 6px",
+    },
+    ".cm-embed-heading:hover": { color: "var(--cb-fg)" },
     ".cm-embed": {
       display: "block",
       margin: "4px 0",
@@ -81,6 +245,7 @@ export const embedPreview = [
       whiteSpace: "nowrap",
       color: "var(--cb-faint)",
       fontWeight: "400",
+      cursor: "pointer",
     },
     ".cm-embed-body": { padding: "8px 12px" },
     ".cm-embed-empty": { color: "var(--cb-faint)" },
@@ -117,9 +282,11 @@ function decorate(view: EditorView): DecorationSet {
         if (name !== "WikiLink") return;
         if (node.from === 0 || state.sliceDoc(node.from - 1, node.from) !== "!")
           return;
+        // Alone on its line: a block of its own (`embedLines`).
+        if (aloneOnLine(state, node.from - 1, node.to)) return;
         const link = linkOf(node, (a, b) => state.sliceDoc(a, b));
         if (link.target === "") return;
-        const widget = new EmbedWidget(link);
+        const widget = new EmbedWidget(link, "whole");
         const start = node.from - 1;
         if (editing(start, node.to)) {
           // Being edited: the Markdown stays, the note follows it.
@@ -150,8 +317,17 @@ function linkOf(
   };
 }
 
+/**
+ * What an embed widget draws: the `whole` box, its bar and the note, or
+ * only the note `under` its line, which is the bar while it is edited.
+ */
+type EmbedPart = "whole" | "under";
+
 class EmbedWidget extends WidgetType {
-  constructor(private readonly link: PreviewedLink) {
+  constructor(
+    private readonly link: PreviewedLink,
+    private readonly part: EmbedPart,
+  ) {
     super();
   }
 
@@ -160,7 +336,7 @@ class EmbedWidget extends WidgetType {
   }
 
   eq(other: EmbedWidget): boolean {
-    return other.key === this.key;
+    return other.key === this.key && other.part === this.part;
   }
 
   toDOM(view: EditorView): HTMLElement {
@@ -171,7 +347,7 @@ class EmbedWidget extends WidgetType {
 
     const cache = shown.get(view) ?? new Map<string, LinkPreview>();
     shown.set(view, cache);
-    const embed = new Embed(view, host, this.link, box);
+    const embed = new Embed(view, host, this.link, box, this.part);
     const last = cache.get(this.key);
     if (last !== undefined) embed.show(last);
     const load = () => {
@@ -219,8 +395,14 @@ class Embed {
     private readonly host: LinkHost,
     private readonly link: PreviewedLink,
     private readonly box: HTMLElement,
+    private readonly part: EmbedPart,
   ) {
     box.addEventListener("mousedown", (event) => this.onMouseDown(event));
+  }
+
+  /** The class of the box: under the line that is its bar, or whole. */
+  private get boxClass(): string {
+    return this.part === "under" ? "cm-embed cm-embed-under" : "cm-embed";
   }
 
   show(preview: LinkPreview): void {
@@ -239,7 +421,7 @@ class Embed {
     this.destroy();
     this.drawn = preview;
     this.box.replaceChildren();
-    this.box.className = "cm-embed";
+    this.box.className = this.boxClass;
     const name = this.link.fragment
       ? `${this.link.target}#${this.link.fragment}`
       : this.link.target;
@@ -269,7 +451,9 @@ class Embed {
 
     const body = document.createElement("div");
     body.className = "cm-embed-body";
-    this.box.append(title, body);
+    // Under the line being edited, that line is the bar: no second one.
+    if (this.part === "under") this.box.append(body);
+    else this.box.append(title, body);
     if (preview.markdown.trim() === "") {
       body.classList.add("cm-embed-empty");
       body.textContent = t("linkPreview.empty");
@@ -283,19 +467,23 @@ class Embed {
   }
 
   /**
-   * A click on the name opens the note: in place, with Ctrl (Cmd on a
-   * Mac) in a new tab, with Shift as well in the pane beside. A click
-   * elsewhere puts the cursor after the embed, which shows its Markdown
-   * to edit. In reading mode nothing can be edited: the text of the note
-   * is selected as usual.
+   * A click on the name opens the note, one on the heading opens it at
+   * that heading: in place, with Ctrl (Cmd on a Mac) in a new tab, with
+   * Shift as well in the pane beside. A click elsewhere puts the cursor
+   * after the embed, which shows its Markdown to edit. In reading mode
+   * nothing can be edited: the text of the note is selected as usual.
    */
   private onMouseDown(event: MouseEvent): void {
     if (event.button !== 0) return;
     const target = event.target;
-    if (target instanceof Element && target.closest(".cm-embed-name")) {
+    const name =
+      target instanceof Element && target.closest(".cm-embed-name") !== null;
+    const heading =
+      target instanceof Element && target.closest(".cm-embed-heading") !== null;
+    if (name || heading) {
       event.preventDefault();
       const mod = event.ctrlKey || event.metaKey;
-      this.host.follow(this.link, {
+      this.host.follow(heading ? this.link : { ...this.link, fragment: null }, {
         target: mod ? (event.shiftKey ? "beside" : "newTab") : "here",
       });
       return;
