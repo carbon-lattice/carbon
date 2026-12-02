@@ -1016,6 +1016,8 @@ function NoteArea({
           // the right panel does not cover of them.
           leaveRoom={place.top && place.right}
           dragsWindow={place.top}
+          // With several panes, the tabs of the ones not worked in are dimmed.
+          dimmed={split && !active}
         />
       ) : place.top ? (
         // The tabs are in the sidebar (`TabsPanel`): the top row stays, to
@@ -1025,12 +1027,7 @@ function NoteArea({
     return (
       <>
         {header !== null && (
-          <div
-            // With several panes, the ones not worked in are dimmed.
-            className={split && !active ? "opacity-60" : undefined}
-            style={topLeft ? overStart : undefined}
-            {...focus}
-          >
+          <div style={topLeft ? overStart : undefined} {...focus}>
             {header}
           </div>
         )}

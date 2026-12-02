@@ -38,6 +38,11 @@ interface TabBarProps {
   leaveRoomStart?: boolean;
   /** The bar is at the top of the window: its empty space drags it. */
   dragsWindow?: boolean;
+  /**
+   * The pane is not the one worked in: its tabs are dimmed, not the bar,
+   * which runs on as one with the bars beside it.
+   */
+  dimmed?: boolean;
 }
 
 const menuItem =
@@ -59,6 +64,7 @@ export function TabBar({
   leaveRoom = false,
   leaveRoomStart = false,
   dragsWindow = true,
+  dimmed = false,
 }: TabBarProps) {
   const t = useT();
   const dragging = useDraggedTab();
@@ -89,7 +95,9 @@ export function TabBar({
         {...dragRegion}
         role="tablist"
         aria-label={t("tabs.openNotes")}
-        className="relative flex min-w-0 flex-1 items-center gap-1 overflow-x-auto px-1.5"
+        className={`relative flex min-w-0 flex-1 items-center gap-1 overflow-x-auto px-1.5 ${
+          dimmed ? "opacity-60" : ""
+        }`}
         onDragOver={(event) => {
           if (onDropTab === undefined || draggedTab() === null) return;
           event.preventDefault();
