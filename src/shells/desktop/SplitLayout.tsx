@@ -35,6 +35,14 @@ interface SplitLayoutProps {
   onResize: (split: number, sizes: readonly number[]) => void;
 }
 
+/**
+ * The left edge of a pane at the top, not at the left: a line from below
+ * the top row down, so the top row runs on across the window, one
+ * header, with no line between the tabs of the panes.
+ */
+const TOP_ROW_FREE_EDGE =
+  "before:pointer-events-none before:absolute before:top-bar before:bottom-0 before:left-0 before:z-10 before:border-l before:border-line";
+
 /** The narrowest and the lowest a pane is dragged, in pixels. */
 const PANE_MIN_WIDTH = 240;
 const PANE_MIN_HEIGHT = 120;
@@ -69,7 +77,11 @@ export function SplitLayout({
           <div
             key={pane.id}
             className={`absolute flex min-h-0 min-w-0 flex-col ${
-              place.left ? "" : "border-l border-line"
+              place.left
+                ? ""
+                : place.top
+                  ? TOP_ROW_FREE_EDGE
+                  : "border-l border-line"
             } ${place.top ? "" : "border-t border-line"}`}
             style={{
               left: percent(rect.x),
@@ -145,11 +157,16 @@ function SplitDivider({ divider, area, onMove, onEnd }: SplitDividerProps) {
     onMove(sizes);
   }
 
+  // A line between panes at the top starts below the top row, as their
+  // edge does (`TOP_ROW_FREE_EDGE`).
+  const fromTop = row && atStart(rect.y);
   const position = row
     ? {
         left: percent(rect.x + at * rect.w),
-        top: percent(rect.y),
-        height: percent(rect.h),
+        top: fromTop ? `var(--spacing-bar)` : percent(rect.y),
+        height: fromTop
+          ? `calc(${percent(rect.h)} - var(--spacing-bar))`
+          : percent(rect.h),
       }
     : {
         top: percent(rect.y + at * rect.h),
