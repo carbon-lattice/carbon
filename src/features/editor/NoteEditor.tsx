@@ -46,6 +46,7 @@ import {
 import type { EditorView } from "@codemirror/view";
 import { FormatBar, FormatBarIcon } from "./FormatBar";
 import { NoteModeMenu } from "./NoteModeMenu";
+import { NoteMoreMenu } from "./NoteMoreMenu";
 import type { NoteMode } from "./use-note-mode";
 import { useFormatNote } from "./use-format-note";
 import { useInsertFootnote } from "./use-insert-footnote";
@@ -257,6 +258,8 @@ export function NoteEditor({
           {shows("mode") && (
             <NoteModeMenu mode={mode} onChange={onModeChange} />
           )}
+          {/* Always there, at the right end: what else the note offers. */}
+          <NoteMoreMenu />
         </ContextMenu.Trigger>
         <BarPartsMenu
           parts={HEADER_PARTS}
