@@ -24,7 +24,7 @@ export interface TabSwitcher {
   setQuery(query: string): void;
   /** The tabs that match, then the notes to open in a new tab. */
   rows: readonly TabSwitcherRow[];
-  /** Whether there are two panes: the tabs say which pane they are in. */
+  /** Whether there are several panes: the tabs say which pane they are in. */
   split: boolean;
   selected: number;
   select(index: number): void;

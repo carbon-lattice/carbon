@@ -207,6 +207,11 @@
   html[data-panel-resizing] * {
     cursor: col-resize !important;
   }
+  /* The same for the line between panes one above another (`SplitLayout`). */
+  html[data-panel-resizing="row"],
+  html[data-panel-resizing="row"] * {
+    cursor: row-resize !important;
+  }
 
   /*
    * A new width of the note glides (`useNoteStyle`): its text, its name

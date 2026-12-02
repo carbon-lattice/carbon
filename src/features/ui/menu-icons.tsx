@@ -73,6 +73,20 @@ export const menuIcons = {
       <path d="M4.5 1.5h9a1 1 0 0 1 1 1v9M6.5 6.5v4M4.5 8.5h4" />
     </>
   ),
+  // A frame cut in two side by side, the right part new.
+  splitRight: (
+    <>
+      <rect x="1.5" y="2.5" width="13" height="11" rx="1.5" />
+      <path d="M8 2.5v11M11.25 6.5v3M9.75 8h3" />
+    </>
+  ),
+  // A frame cut in two one above another, the lower part new.
+  splitDown: (
+    <>
+      <rect x="1.5" y="2.5" width="13" height="11" rx="1.5" />
+      <path d="M1.5 8h13M8 9.5v2.5M6.75 10.75h2.5" />
+    </>
+  ),
   // A tab with a cross in it.
   closeTab: (
     <>

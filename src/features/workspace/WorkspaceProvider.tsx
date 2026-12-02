@@ -12,6 +12,7 @@ import { useAppSettings } from "../settings/app-settings";
 import { findNode } from "../vault/paths";
 import {
   WorkspaceContext,
+  type LayoutInfo,
   type PaneInfo,
   type Reveal,
   type Workspace,
@@ -19,10 +20,14 @@ import {
 import {
   initialWorkspace,
   noteOf,
+  panesOf,
   shownTab,
   workspaceReducer,
+  type LayoutNode,
   type Pane,
+  type WorkspaceState,
 } from "./workspace-state";
+import { loadWorkspace, saveWorkspace } from "./workspace-store";
 import { log } from "../log/log";
 import { useBeforeUpdate } from "../updates/update-state";
 
@@ -34,8 +39,9 @@ interface WorkspaceProviderProps {
 }
 
 /**
- * Keeps the tabs of one vault and remembers the shown note in the app
- * settings. Mount it with `key={vault.root}`, so each vault starts fresh.
+ * Keeps the panes and tabs of one vault, and remembers them for the next
+ * start (`workspace-store.ts`), and the shown note in the app settings.
+ * Mount it with `key={vault.root}`, so each vault starts fresh.
  */
 export function WorkspaceProvider({
   vault,
@@ -44,32 +50,54 @@ export function WorkspaceProvider({
 }: WorkspaceProviderProps) {
   const { setLastOpenedNote, moveNotes } = useAppSettings();
   // Only the value at mount counts: later it follows what is saved here.
-  const [first] = useState(initial);
-  const [state, dispatch] = useReducer(
-    workspaceReducer,
-    first,
-    initialWorkspace,
+  const [first] = useState<WorkspaceState>(
+    () => loadWorkspace(vault.root) ?? initialWorkspace(initial),
   );
+  const [state, dispatch] = useReducer(workspaceReducer, first);
 
-  const panes = useMemo(() => state.panes.map(paneInfo), [state.panes]);
-  const { path } = panes[state.activePane];
+  const { panes, layout } = useMemo(() => {
+    const infos = new Map<Pane, PaneInfo>();
+    for (const pane of panesOf(state.root)) infos.set(pane, paneInfo(pane));
+    return {
+      panes: [...infos.values()],
+      layout: layoutInfo(state.root, infos),
+    };
+  }, [state.root]);
+  const activeIndex = Math.max(
+    0,
+    panes.findIndex((pane) => pane.id === state.activePane),
+  );
+  const { path } = panes[activeIndex];
 
   useEffect(() => {
     void setLastOpenedNote(vault.root, path);
   }, [vault, path, setLastOpenedNote]);
 
   useEffect(() => {
-    if (first === null) return;
+    saveWorkspace(vault.root, state);
+  }, [vault, state]);
+
+  useEffect(() => {
+    const notes = new Set(
+      panesOf(first.root).flatMap((pane) =>
+        pane.tabs.flatMap((tab) => tab.history),
+      ),
+    );
+    if (notes.size === 0) return;
     let cancelled = false;
-    // The remembered note may have been deleted while the app was closed.
+    // The remembered notes may have been deleted while the app was closed.
     vault.tree().then(
       (tree) => {
-        const node = findNode(tree, first);
-        if (cancelled || (node && node.kind !== "folder")) return;
-        dispatch({ type: "removed", path: first });
+        if (cancelled) return;
+        for (const note of notes) {
+          const node = findNode(tree, note);
+          if (!node || node.kind === "folder") {
+            dispatch({ type: "removed", path: note });
+          }
+        }
       },
       (reason: unknown) =>
-        log.warn("Could not check the note opened last", reason),
+        log.warn("Could not check the notes opened last", reason),
     );
     // A note deleted by another program while it is shown is handled by its
     // editor, which knows whether there are unsaved edits to rescue.
@@ -96,6 +124,8 @@ export function WorkspaceProvider({
       | "canGoForward"
       | "panes"
       | "activePane"
+      | "activePaneId"
+      | "layout"
       | "reveal"
     >
   >(
@@ -133,7 +163,16 @@ export function WorkspaceProvider({
         setReveal(null);
         dispatch({ type: "forward" });
       },
-      focusPane: (index) => dispatch({ type: "focusPane", index }),
+      focusPane: (id) => dispatch({ type: "focusPane", id }),
+      split: (id, direction) => {
+        setReveal(null);
+        dispatch({ type: "split", id, direction });
+      },
+      moveTab: (id, to) => {
+        setReveal(null);
+        dispatch({ type: "moveTab", id, to });
+      },
+      resizeSplit: (id, sizes) => dispatch({ type: "resize", id, sizes }),
       moved: (from, to) => {
         dispatch({ type: "moved", from, to });
         // The recent notes follow too, also the ones not open now.
@@ -157,7 +196,7 @@ export function WorkspaceProvider({
   useBeforeUpdate(actions.flush);
 
   const workspace = useMemo<Workspace>(() => {
-    const pane = panes[state.activePane];
+    const pane = panes[activeIndex];
     return {
       ...actions,
       path: pane.path,
@@ -166,16 +205,33 @@ export function WorkspaceProvider({
       canGoBack: pane.canGoBack,
       canGoForward: pane.canGoForward,
       panes,
-      activePane: state.activePane,
-      // For an editor that shows the note, in either pane.
-      reveal:
-        reveal !== null && panes.some((p) => p.path === reveal.path)
-          ? reveal
-          : null,
+      activePane: activeIndex,
+      activePaneId: pane.id,
+      layout,
+      // For the editor of the active pane, which `open` shows the note in.
+      reveal: reveal !== null && pane.path === reveal.path ? reveal : null,
     };
-  }, [actions, panes, state.activePane, reveal]);
+  }, [actions, panes, layout, activeIndex, reveal]);
 
   return <WorkspaceContext value={workspace}>{children}</WorkspaceContext>;
+}
+
+function layoutInfo(
+  node: LayoutNode,
+  infos: ReadonlyMap<Pane, PaneInfo>,
+): LayoutInfo {
+  if (node.kind === "pane") {
+    const pane = infos.get(node);
+    if (pane === undefined) throw new Error("A pane of the layout is missing");
+    return { kind: "pane", pane };
+  }
+  return {
+    kind: "split",
+    id: node.id,
+    direction: node.direction,
+    sizes: node.sizes,
+    children: node.children.map((child) => layoutInfo(child, infos)),
+  };
 }
 
 function paneInfo(pane: Pane): PaneInfo {

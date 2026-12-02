@@ -17,7 +17,7 @@ import {
  * - Ctrl+Tab / Ctrl+Shift+Tab: the next / previous tab
  *
  * On a Mac, Cmd takes the place of Ctrl for closing a tab. The palette
- * also opens the note in the other pane.
+ * also opens the note in the pane beside, and splits the active pane.
  */
 export function useWorkspaceShortcuts(): void {
   const t = useT();
@@ -31,6 +31,7 @@ export function useWorkspaceShortcuts(): void {
     back,
     forward,
     open,
+    split,
   } = useWorkspace();
 
   const closeActiveTab = useCallback(() => {
@@ -116,6 +117,16 @@ export function useWorkspaceShortcuts(): void {
           shortcut: "Ctrl+Shift+Tab",
           run: () => stepTab(-1),
         },
+        {
+          id: "workspace.splitRight",
+          title: t("workspace.splitRight"),
+          run: () => split(activeTabId, "row"),
+        },
+        {
+          id: "workspace.splitDown",
+          title: t("workspace.splitDown"),
+          run: () => split(activeTabId, "column"),
+        },
         ...(path === null
           ? []
           : [
@@ -135,6 +146,7 @@ export function useWorkspaceShortcuts(): void {
       closeActiveTab,
       stepTab,
       open,
+      split,
       closeTabShortcut,
     ]),
   );

@@ -5,7 +5,9 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
+  useRef,
   useState,
   type CSSProperties,
   type ReactNode,
@@ -95,11 +97,16 @@ import { useIndexStatus } from "../../features/vault/use-index-status";
 import { useVaultSession } from "../../features/vault/vault-session";
 import { SandboxButton } from "../../features/sandbox/SandboxButton";
 import { useWorkspaceShortcuts } from "../../features/workspace/use-workspace-shortcuts";
-import { useWorkspace } from "../../features/workspace/workspace";
+import {
+  useWorkspace,
+  type PaneInfo,
+} from "../../features/workspace/workspace";
 import { WorkspaceProvider } from "../../features/workspace/WorkspaceProvider";
 import { HistoryButtons } from "../../features/workspace/HistoryButtons";
 import { Sidebar } from "./Sidebar";
 import { TabBar } from "./TabBar";
+import { PaneDropZone } from "./PaneDropZone";
+import { SplitLayout, type PanePlace } from "./SplitLayout";
 import { HeaderMenu } from "./HeaderMenu";
 import { useContextMenuGuard } from "./use-context-menu-guard";
 import { useTabFocusGuard } from "./use-tab-focus-guard";
@@ -815,8 +822,8 @@ interface NoteAreaProps {
   right: RightPanel;
   /**
    * What stands at the left, below the top row: the toolbar and the
-   * sidebar. The top row of the first pane runs on above them, from the
-   * mark in the corner.
+   * sidebar. The top row of the top left pane runs on above them, from
+   * the mark in the corner.
    */
   start: ReactNode;
   /** How wide `start` is now, as a CSS length. */
@@ -826,10 +833,11 @@ interface NoteAreaProps {
 }
 
 /**
- * The main area of the workspace: the tabs, the note that is shown and,
- * beside it, the panels that are open: the outline of the note and its
- * backlinks, one above the other. The toolbar and the sidebar stand at the
- * left of the first pane, below its tabs.
+ * The main area of the workspace: the panes of notes, split side by side
+ * and one above another (`SplitLayout`), each with its tabs, and beside
+ * them the panels that are open: the outline of the note and its
+ * backlinks, one above the other. The toolbar and the sidebar stand at
+ * the left of the panes, below the tabs of the top left one.
  */
 function NoteArea({
   vault,
@@ -938,77 +946,141 @@ function NoteArea({
     if (graph.open) leaveHome();
   }, [graph.open]);
   const split = panes.length > 1;
-  const last = panes.length - 1;
 
-  /**
-   * A column of the note area: its top row and below it its note. The
-   * first holds the sidebar too, at the same place whether a note is open
-   * or not, so it keeps its state.
-   */
-  const column = (
-    key: number,
-    index: number,
-    header: ReactNode,
-    body: ReactNode,
-  ) => (
-    <div
-      // The first by its place: the sidebar in it stays mounted.
-      key={index === 0 ? "first" : key}
-      className={`flex min-w-0 flex-col ${
-        index > 0 ? "border-l border-line" : ""
-      } ${
-        split
-          ? "transition-[flex-basis] duration-(--cb-slide-duration) ease-(--cb-slide-ease) motion-reduce:transition-none"
-          : ""
-      }`}
-      // The first column holds the sidebar too: it starts as wide as that,
-      // and the room left is shared alike, so the notes of the panes are as
-      // wide as each other.
-      style={{ flex: index === 0 ? `1 1 ${startWidth}` : "1 1 0" }}
-    >
-      {header}
-      {index === 0 ? (
-        <div className="flex min-h-0 flex-1">
-          {start}
-          {body}
-        </div>
-      ) : (
-        body
-      )}
+  /** The toolbar and the sidebar, at the left below the top row. */
+  const strip = useRef<HTMLDivElement>(null);
+  const area = useRef<HTMLDivElement>(null);
+  // How wide they are, also as the sidebar slides: the top row of the top
+  // left pane runs on over them, from the mark in the corner.
+  useLayoutEffect(() => {
+    const element = strip.current;
+    const target = area.current;
+    if (element === null || target === null) return;
+    const observer = new ResizeObserver(() =>
+      target.style.setProperty("--cb-start-width", `${element.offsetWidth}px`),
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  /** Pulls the top row of the top left pane out over the toolbar and the sidebar. */
+  const overStart: CSSProperties = {
+    marginLeft: `calc(-1 * var(--cb-start-width, ${startWidth}))`,
+  };
+
+  /** The note area as one column: the watermark or the graph, below a top row. */
+  const whole = (header: ReactNode, body: ReactNode) => (
+    <div className="flex min-w-0 flex-1 flex-col">
+      <div style={overStart}>{header}</div>
+      {body}
     </div>
   );
 
-  // In the place of the watermark, so the sidebar in it keeps its state.
-  const graphColumn = graph.open
-    ? column(
-        0,
-        0,
+  const renderPane = (pane: PaneInfo, place: PanePlace) => {
+    const index = workspace.panes.findIndex((p) => p.id === pane.id);
+    const active = pane.id === workspace.activePaneId;
+    const history = (
+      <HistoryButtons
+        canGoBack={pane.canGoBack}
+        canGoForward={pane.canGoForward}
+        onBack={workspace.back}
+        onForward={workspace.forward}
+      />
+    );
+    // The pane the user works in is the one keys and the rest of the app
+    // act on: its tabs or its note pressed, not the sidebar. On the press,
+    // before the click, so back and forward act on it.
+    const focus = {
+      onMouseDownCapture: () => workspace.focusPane(pane.id),
+      onFocusCapture: () => workspace.focusPane(pane.id),
+    };
+    const topLeft = place.top && place.left;
+    const header =
+      tabsPlacement === "top" ? (
         <TabBar
-          tabs={[{ id: 0, label: t("graph.title"), title: t("graph.title") }]}
-          activeId={0}
-          onActivate={() => {}}
-          onClose={closeGraph}
-          leaveRoomStart
-          leaveRoom
-        />,
+          tabs={pane.tabs.map((tab) => ({
+            id: tab.id,
+            label: nameOf(tab.path).replace(/\.md$/i, ""),
+            title: tab.path,
+          }))}
+          activeId={pane.activeTabId}
+          onActivate={workspace.activateTab}
+          onClose={workspace.closeTab}
+          onDropTab={(id, at) =>
+            workspace.moveTab(id, { pane: pane.id, index: at })
+          }
+          onSplit={workspace.split}
+          // The bar of the top left pane starts at the left edge, under
+          // the mark.
+          leaveRoomStart={topLeft}
+          // The right end of the top row holds the window buttons: what
+          // the right panel does not cover of them.
+          leaveRoom={place.top && place.right}
+          dragsWindow={place.top}
+        />
+      ) : place.top ? (
+        // The tabs are in the sidebar (`TabsPanel`): the top row stays, to
+        // drag the window by and for its buttons.
+        <DragStrip room={place.right} roomStart={topLeft} />
+      ) : null;
+    return (
+      <>
+        {header !== null && (
+          <div
+            // With several panes, the ones not worked in are dimmed.
+            className={split && !active ? "opacity-60" : undefined}
+            style={topLeft ? overStart : undefined}
+            {...focus}
+          >
+            {header}
+          </div>
+        )}
         <section
-          aria-label={t("graph.title")}
-          className="min-h-0 min-w-0 flex-1"
+          aria-label={
+            split ? t("shell.pane", { number: index + 1 }) : undefined
+          }
+          className="relative flex min-h-0 min-w-0 flex-1 flex-col"
+          {...focus}
         >
-          <Suspense fallback={null}>
-            <GraphView
-              vault={vault}
-              current={path}
-              onOpen={openFromGraph}
-              onClose={closeGraph}
-            />
-          </Suspense>
-        </section>,
-      )
-    : null;
+          {pane.path !== null && imageTypeOf(pane.path) !== null && (
+            <div className="min-h-0 flex-1">
+              <ImageView
+                key={pane.path}
+                vault={vault}
+                path={pane.path}
+                history={history}
+              />
+            </div>
+          )}
+          {pane.path !== null && imageTypeOf(pane.path) === null && (
+            <div className="min-h-0 flex-1">
+              <NoteEditor
+                key={pane.path}
+                vault={vault}
+                path={pane.path}
+                history={history}
+                mode={noteMode.mode}
+                onModeChange={noteMode.setMode}
+                // One outline: of the note in the active pane.
+                outline={active ? outline.link : undefined}
+                active={active}
+                // "Close tab" in the menu of the note: the tab it is open in.
+                onCloseTab={
+                  pane.activeTabId === null
+                    ? undefined
+                    : () => workspace.closeTab(pane.activeTabId as number)
+                }
+              />
+            </div>
+          )}
+          <PaneDropZone pane={pane} onDrop={workspace.moveTab} />
+        </section>
+      </>
+    );
+  };
 
   return (
     <div
+      ref={area}
       className="flex min-h-0 flex-1"
       // What the right panel covers of the window buttons above it: the
       // top rows of the notes leave room for the rest (WINDOW_CONTROLS_ROOM).
@@ -1018,107 +1090,50 @@ function NoteArea({
         } as CSSProperties
       }
     >
-      {panes.length === 0
-        ? graph.open
-          ? graphColumn
-          : column(
-              0,
-              0,
-              <DragStrip room roomStart />,
-              <div className="min-w-0 flex-1">
-                <Watermark label={t("shell.noNoteOpen")} />
-              </div>,
-            )
-        : panes.map((pane, index) => {
-            const active = index === workspace.activePane;
-            // "Close tab" in the menu of the note: the tab it is open in.
-            const closeTabOf = (id: number | null) =>
-              id === null ? undefined : () => workspace.closeTab(id);
-            const history = (
-              <HistoryButtons
-                canGoBack={pane.canGoBack}
-                canGoForward={pane.canGoForward}
-                onBack={workspace.back}
-                onForward={workspace.forward}
+      {/* The same element whatever the note area shows, so the sidebar
+          keeps its state. Below the top row of the top left pane. */}
+      <div ref={strip} className="flex shrink-0 flex-col">
+        <div aria-hidden="true" className="h-bar shrink-0" />
+        <div className="flex min-h-0 flex-1">{start}</div>
+      </div>
+      {graph.open ? (
+        whole(
+          <TabBar
+            tabs={[{ id: 0, label: t("graph.title"), title: t("graph.title") }]}
+            activeId={0}
+            onActivate={() => {}}
+            onClose={closeGraph}
+            leaveRoomStart
+            leaveRoom
+          />,
+          <section
+            aria-label={t("graph.title")}
+            className="min-h-0 min-w-0 flex-1"
+          >
+            <Suspense fallback={null}>
+              <GraphView
+                vault={vault}
+                current={path}
+                onOpen={openFromGraph}
+                onClose={closeGraph}
               />
-            );
-            // The pane the user works in is the one keys and the rest
-            // of the app act on: its tabs or its note pressed, not the
-            // sidebar. On the press, before the click, so back and
-            // forward act on it.
-            const focus = {
-              onMouseDownCapture: () => workspace.focusPane(index),
-              onFocusCapture: () => workspace.focusPane(index),
-            };
-            const body = (
-              <section
-                aria-label={
-                  split ? t("shell.pane", { number: index + 1 }) : undefined
-                }
-                className="flex min-h-0 min-w-0 flex-1 flex-col"
-                {...focus}
-              >
-                {pane.path !== null && imageTypeOf(pane.path) !== null && (
-                  <div className="min-h-0 flex-1">
-                    <ImageView
-                      key={pane.path}
-                      vault={vault}
-                      path={pane.path}
-                      history={history}
-                    />
-                  </div>
-                )}
-                {pane.path !== null && imageTypeOf(pane.path) === null && (
-                  <div className="min-h-0 flex-1">
-                    <NoteEditor
-                      key={pane.path}
-                      vault={vault}
-                      path={pane.path}
-                      history={history}
-                      mode={noteMode.mode}
-                      onModeChange={noteMode.setMode}
-                      // One outline: of the note in the active pane.
-                      outline={active ? outline.link : undefined}
-                      active={active}
-                      onCloseTab={closeTabOf(pane.activeTabId)}
-                    />
-                  </div>
-                )}
-              </section>
-            );
-            return column(
-              pane.id,
-              index,
-              // With two panes, the one not worked in is dimmed.
-              <div
-                className={split && !active ? "opacity-60" : undefined}
-                {...focus}
-              >
-                {tabsPlacement === "top" ? (
-                  <TabBar
-                    tabs={pane.tabs.map((tab) => ({
-                      id: tab.id,
-                      label: nameOf(tab.path).replace(/\.md$/i, ""),
-                      title: tab.path,
-                    }))}
-                    activeId={pane.activeTabId}
-                    onActivate={workspace.activateTab}
-                    onClose={workspace.closeTab}
-                    // The first bar starts at the left edge, under the mark.
-                    leaveRoomStart={index === 0}
-                    // The right end of the top row holds the window buttons:
-                    // what the right panel does not cover of them.
-                    leaveRoom={index === last}
-                  />
-                ) : (
-                  // The tabs are in the sidebar (`TabsPanel`): the row
-                  // stays, to drag the window by and for its buttons.
-                  <DragStrip room={index === last} roomStart={index === 0} />
-                )}
-              </div>,
-              body,
-            );
-          })}
+            </Suspense>
+          </section>,
+        )
+      ) : panes.length === 0 ? (
+        whole(
+          <DragStrip room roomStart />,
+          <div className="min-w-0 flex-1">
+            <Watermark label={t("shell.noNoteOpen")} />
+          </div>,
+        )
+      ) : (
+        <SplitLayout
+          layout={workspace.layout}
+          renderPane={renderPane}
+          onResize={workspace.resizeSplit}
+        />
+      )}
       {rightPanel}
     </div>
   );

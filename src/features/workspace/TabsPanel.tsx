@@ -5,7 +5,7 @@ import { useWorkspace, type PaneInfo } from "./workspace";
 
 /**
  * The tabs of the open notes as a list in the sidebar, one under another,
- * as in a browser with vertical tabs. With two panes, the tabs of each
+ * as in a browser with vertical tabs. With several panes, the tabs of each
  * under its name. A click shows a tab, the middle button or its cross
  * closes it; the tab shown in the pane worked in is marked.
  */
@@ -49,7 +49,7 @@ function PaneTabs({
   onClose,
 }: {
   pane: PaneInfo;
-  /** The name of the pane, with two of them. */
+  /** The name of the pane, with several of them. */
   title: string | null;
   /** The pane the user works in. */
   active: boolean;
@@ -71,7 +71,7 @@ function PaneTabs({
           <div
             key={tab.id}
             // The tab shown in the pane worked in in the accent, the one
-            // shown in the other pane quieter.
+            // shown in another pane quieter.
             className={`group flex cursor-default items-center gap-1 rounded-md py-1 pr-1 pl-2 select-none ${
               shown && active
                 ? "bg-selected text-fg"

@@ -66,6 +66,7 @@ This is why the core is fully testable with `bun test`: `packages/core/test/fake
 
 - `features/<name>/`: feature logic (hooks, state) and components, shared across form factors. `shells/desktop/` arranges panels and navigation; it is the only shell. Keep feature logic out of layout components and don't rely on hover as the only way to do something.
 - `workers/`: the parse worker (startup indexing) and the graph layout worker (d3-force; rendering uses sigma/canvas).
+- Panes: `features/workspace/workspace-state.ts` is a tree of splits (`row`/`column`) of panes of tabs, with a reducer and tests; `shells/desktop/SplitLayout.tsx` draws every pane as a direct child of the note area at the place the tree gives it (so a split never remounts an editor), `TabBar.tsx` and `PaneDropZone.tsx` take dragged tabs (`tab-drag.ts`). The layout is remembered per vault in localStorage (`workspace-store.ts`). A note may be open in several panes: its editors share `editor/note-session.ts` (one read, one autosave, edits passed between editors as remote changes).
 - Editor: CodeMirror 6 with live preview implemented as decorations (`features/editor/live-preview*.ts`); the document on disk is always plain Markdown. See the editor map below.
 - UI text is translated: add every string to both `features/i18n/en.ts` and `features/i18n/ru.ts`.
 - `src/dev/`: the dev tools, a dialog in dev builds only.
@@ -75,7 +76,7 @@ This is why the core is fully testable with `bun test`: `packages/core/test/fake
 
 The biggest feature (about 190 KB). Open only the files the task touches:
 
-- `NoteEditor.tsx`: one open note: title field, editor, stats bar, conflict dialog, image viewer. `use-note-document.ts`: loading, autosave and the `baseHash` conflict flow.
+- `NoteEditor.tsx`: one open note: title field, editor, stats bar, conflict dialog, image viewer. `note-session.ts`: loading, autosave and the `baseHash` conflict flow, shared by every editor of a note; `use-note-document.ts` is its hook.
 - `MarkdownEditor.tsx`: the CodeMirror setup: extensions, keymaps, the live preview / source mode switch.
 - Live preview: `live-preview.ts` (inline marks, headings, lists, tasks, wiki links), plus `-frontmatter` (properties block and editor), `-table`, `-image`, `-callout`, `-code` (code blocks: header with language badge and file, line numbers, highlighted and diff lines; what the fence says is parsed in `code-block.ts`, the language to highlight with is found in `code-languages.ts`).
 - Links: `wiki-link.ts` (labels), `link-completion.ts` (`[[` suggestions), `link-follow.ts` (Ctrl+click), `link-preview.ts` (hover), `live-preview-embed.ts` (`![[Note]]` drawn in place), `reading-view.ts` (a read-only editor that shows another note, for both), `missing-links.ts` (links to notes that don't exist), `use-note-links.ts`.
