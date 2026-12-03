@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { panelCloseFraction } from "../panels/layout";
+import {
+  readStored,
+  readStoredJson,
+  writeStored,
+  writeStoredJson,
+} from "../../../lib/storage";
 
 /**
  * The sidebar width is a share of the window width, not pixels, so the
@@ -36,11 +42,7 @@ export function useSidebar(): Sidebar {
   const [state, setState] = useState(load);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      // Without storage the sidebar works, it only forgets its size.
-    }
+    writeStoredJson(STORAGE_KEY, state);
   }, [state]);
 
   const resize = useCallback((fraction: number) => {
@@ -76,17 +78,14 @@ function savedWidth(fraction: number, fallback: number): number {
 
 function load(): SidebarState {
   const state: SidebarState = { fraction: SIDEBAR_DEFAULT, collapsed: false };
-  try {
-    const saved: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "");
-    if (typeof saved !== "object" || saved === null) return state;
-    const { fraction, collapsed } = saved as Record<string, unknown>;
-    if (typeof fraction === "number" && Number.isFinite(fraction)) {
-      state.fraction = savedWidth(fraction, SIDEBAR_DEFAULT);
-    }
-    if (typeof collapsed === "boolean") state.collapsed = collapsed;
-  } catch {
-    // Nothing saved yet, or not what this version wrote: use the defaults.
+  // Nothing saved yet, or not what this version wrote: the defaults.
+  const saved = readStoredJson(STORAGE_KEY);
+  if (typeof saved !== "object" || saved === null) return state;
+  const { fraction, collapsed } = saved as Record<string, unknown>;
+  if (typeof fraction === "number" && Number.isFinite(fraction)) {
+    state.fraction = savedWidth(fraction, SIDEBAR_DEFAULT);
   }
+  if (typeof collapsed === "boolean") state.collapsed = collapsed;
   return state;
 }
 
@@ -111,20 +110,12 @@ export function usePanelWidth(
   fallback: number,
 ): PanelWidth {
   const [fraction, setFraction] = useState(() => {
-    try {
-      const saved = Number(localStorage.getItem(storageKey) ?? Number.NaN);
-      return Number.isFinite(saved) ? savedWidth(saved, fallback) : fallback;
-    } catch {
-      return fallback;
-    }
+    const saved = Number(readStored(storageKey) ?? Number.NaN);
+    return Number.isFinite(saved) ? savedWidth(saved, fallback) : fallback;
   });
 
   useEffect(() => {
-    try {
-      localStorage.setItem(storageKey, String(fraction));
-    } catch {
-      // Without storage the panel works, it only forgets its size.
-    }
+    writeStored(storageKey, String(fraction));
   }, [storageKey, fraction]);
 
   const resize = useCallback((next: number) => setFraction(clamp(next)), []);

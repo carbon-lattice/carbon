@@ -1,5 +1,5 @@
-import { useSyncExternalStore } from "react";
 import type { MessageKey, MessageParams } from "../i18n/i18n";
+import { createSignal, useSignal } from "../../lib/signal";
 
 /**
  * A notification in the panel under the bell in the top row: something
@@ -29,11 +29,11 @@ interface NotificationsState {
 // Only while the app runs: what they tell of, such as a slow start, is
 // about this run.
 let state: NotificationsState = { list: [], unread: false };
-const listeners = new Set<() => void>();
+const changes = createSignal();
 
 function set(next: NotificationsState) {
   state = next;
-  for (const listener of listeners) listener();
+  changes.notify();
 }
 
 /** Adds a notification at the top, in place of one with its `id`. */
@@ -60,13 +60,6 @@ export function markRead(): void {
   if (state.unread) set({ ...state, unread: false });
 }
 
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-};
-
 /** The notifications now, and whether one is unread. */
 export function currentNotifications(): NotificationsState {
   return state;
@@ -74,5 +67,5 @@ export function currentNotifications(): NotificationsState {
 
 /** The notifications, and whether one is unread, kept up to date. */
 export function useNotifications(): NotificationsState {
-  return useSyncExternalStore(subscribe, currentNotifications);
+  return useSignal(changes, currentNotifications);
 }

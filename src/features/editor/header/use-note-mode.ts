@@ -7,6 +7,7 @@ import {
   useShortcutLabel,
   type ShortcutId,
 } from "../../shortcuts/shortcuts";
+import { readStored, writeStored } from "../../../lib/storage";
 
 /**
  * How notes are shown: as live preview, as their raw Markdown, or to
@@ -38,11 +39,7 @@ export function useNoteMode(): NoteModeState {
   const readingShortcut = useShortcutLabel("editor.readingMode");
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, mode);
-    } catch {
-      // Without storage the mode works, it only forgets itself.
-    }
+    writeStored(STORAGE_KEY, mode);
   }, [mode]);
 
   const toggle = useCallback((to: NoteMode) => {
@@ -92,17 +89,14 @@ export function useNoteMode(): NoteModeState {
 function load(): NoteMode {
   const start = startModePreference.get();
   if (start !== "remember") return start;
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (stored === "live" || stored === "source" || stored === "reading") {
-      return stored;
-    }
-    // What an older version left: reading won over source, as the note
-    // could not be typed in then.
-    if (localStorage.getItem(OLD_READING_KEY) === "true") return "reading";
-    if (localStorage.getItem(OLD_SOURCE_KEY) === "true") return "source";
-  } catch {
-    // No storage: live preview.
+  const stored = readStored(STORAGE_KEY);
+  if (stored === "live" || stored === "source" || stored === "reading") {
+    return stored;
   }
+  // What an older version left: reading won over source, as the note
+  // could not be typed in then.
+  if (readStored(OLD_READING_KEY) === "true") return "reading";
+  if (readStored(OLD_SOURCE_KEY) === "true") return "source";
+  // Nothing stored, or no storage: live preview.
   return "live";
 }

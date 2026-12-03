@@ -12,7 +12,7 @@ import {
   SandboxIcon,
   VaultIcon,
 } from "../../../ui/icons";
-import { nameOf } from "../../../features/vault/paths";
+import { nameOf } from "../../../lib/paths";
 
 /** How many of the recent vaults the dialog offers, the open one aside. */
 const RECENT_SHOWN = 5;

@@ -6,6 +6,7 @@ import { SCROLLBAR_ROOM } from "../../ui/scrollbar-room";
 import { Highlighted } from "./Highlighted";
 import type { Search } from "./use-search";
 import { AppDialog } from "../../ui/dialog/AppDialog";
+import { folderLabel } from "../../lib/paths";
 
 /** How a match looks in a hit. */
 const MATCH = "rounded-xs bg-highlight text-fg";
@@ -150,7 +151,7 @@ function Hit({
         </span>
         {/* As in the quick switcher: "/" for the root, in a box. */}
         <span className="max-w-1/2 shrink-0 truncate rounded-sm border border-line-strong bg-panel px-1 text-small text-faint">
-          {folderOf(hit.path)}
+          {folderLabel(hit.path)}
         </span>
       </span>
       {hit.snippet !== "" && (
@@ -189,13 +190,4 @@ function Status({ results }: { results: Search["results"] }) {
       )}
     </>
   );
-}
-
-/**
- * The folder a note is in, as a path from the vault root: "/projects"
- * for "projects/Carbon.md", "/" for the root.
- */
-function folderOf(path: string): string {
-  const slash = path.lastIndexOf("/");
-  return `/${slash === -1 ? "" : path.slice(0, slash)}`;
 }

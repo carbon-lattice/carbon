@@ -1,11 +1,12 @@
 import type { Vault } from "@carbon/core";
 import { useT } from "../i18n/i18n";
 import { Tooltip } from "../../ui/Tooltip";
-import { entryLabel, placeOf } from "../vault/place";
+import { placeOf } from "../vault/place";
 import type { BookmarksView } from "./use-bookmarks";
 import { useBookmarkOrder } from "./use-bookmark-order";
 import { BookmarkFilledIcon } from "../../ui/icons";
 import { ErrorBanner } from "../../ui/ErrorBanner";
+import { titleOf } from "../../lib/paths";
 
 interface BookmarksPanelProps {
   vault: Vault;
@@ -72,7 +73,7 @@ export function BookmarksPanel({
                   }
                 }}
               >
-                <span className="block truncate">{entryLabel(path)}</span>
+                <span className="block truncate">{titleOf(path)}</span>
                 <span className="block truncate text-small text-faint">
                   {placeOf(path, t)}
                 </span>

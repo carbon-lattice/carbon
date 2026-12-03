@@ -1,5 +1,5 @@
 import type { NotePath } from "@carbon/core";
-import { isWithin, rebase } from "../vault/paths";
+import { isWithin, rebase } from "../../lib/paths";
 import {
   Edge,
   LayoutNode,

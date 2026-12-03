@@ -3,7 +3,7 @@
  * plain functions, kept apart from the hook that holds its state.
  */
 import { DRAFTS_FOLDER, type TreeNode } from "@carbon/core";
-import { parentOf } from "../vault/paths";
+import { parentOf } from "../../lib/paths";
 
 /**
  * What a tree shows: the vault without its hidden folders, or the drafts

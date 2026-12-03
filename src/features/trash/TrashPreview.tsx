@@ -6,9 +6,9 @@ import { errorText } from "../i18n/error-text";
 import { useT } from "../i18n/i18n";
 import { FittedImage } from "../image/FittedImage";
 import { imageTypeOf } from "../image/image-file";
-import { entryLabel } from "../vault/place";
 import { IconButton } from "../../ui/IconButton";
 import { CloseIcon } from "../../ui/icons";
+import { titleOf } from "../../lib/paths";
 
 type Loaded =
   | { status: "loading" }
@@ -34,7 +34,7 @@ export function TrashPreview({
 }) {
   const t = useT();
   const loaded = useTrashFile(vault, item);
-  const name = entryLabel(item.path);
+  const name = titleOf(item.path);
 
   return (
     <AppDialog

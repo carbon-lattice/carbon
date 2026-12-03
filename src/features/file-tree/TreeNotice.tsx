@@ -1,4 +1,4 @@
-import { nameOf } from "../vault/paths";
+import { nameOf } from "../../lib/paths";
 import { type FileTree as Tree } from "./use-file-tree";
 import { useT } from "../i18n/i18n";
 import { ErrorBanner } from "../../ui/ErrorBanner";

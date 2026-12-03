@@ -2,7 +2,7 @@ import type { TrashItem, Vault } from "@carbon/core";
 import { useMemo, useRef } from "react";
 import { useLanguage, useT } from "../i18n/i18n";
 import { Tooltip } from "../../ui/Tooltip";
-import { nameOf } from "../vault/paths";
+import { nameOf } from "../../lib/paths";
 import { placeOf } from "../vault/place";
 import { canPreview, type TrashConfirm, type TrashView } from "./use-trash";
 import { TrashPreview } from "./TrashPreview";

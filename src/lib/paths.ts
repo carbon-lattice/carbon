@@ -18,6 +18,15 @@ export function titleOf(path: string): string {
   return nameOf(path).replace(/\.md$/i, "");
 }
 
+/**
+ * The folder of a path as lists show it beside a name: "/" and the
+ * folder, "/" alone at the top of the vault.
+ */
+export function folderLabel(path: string): string {
+  return `/${parentOf(path)}`;
+}
+
+/** A folder and a name in it, as one path. */
 export function joinPath(folder: string, name: string): string {
   return folder === "" ? name : `${folder}/${name}`;
 }

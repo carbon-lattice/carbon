@@ -1,6 +1,6 @@
 import type { NotePath } from "@carbon/core";
 import { useT } from "../i18n/i18n";
-import { titleOf } from "../vault/paths";
+import { titleOf } from "../../lib/paths";
 import { CloseIcon } from "../../ui/icons";
 import { Tooltip } from "../../ui/Tooltip";
 

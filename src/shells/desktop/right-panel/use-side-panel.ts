@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { readStoredJson, writeStoredJson } from "../../../lib/storage";
 
 export interface SidePanelState {
   open: boolean;
@@ -17,11 +18,7 @@ export function useSidePanel(
   const [open, setOpen] = useState(() => load(storageKey) ?? fallback);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(open));
-    } catch {
-      // Without storage the panel works, it only forgets whether it is open.
-    }
+    writeStoredJson(storageKey, open);
   }, [storageKey, open]);
 
   const toggle = useCallback(() => setOpen((value) => !value), []);
@@ -30,12 +27,6 @@ export function useSidePanel(
 
 /** What is remembered, or `null` if nothing is, or not what was written. */
 function load(storageKey: string): boolean | null {
-  try {
-    const saved: unknown = JSON.parse(
-      localStorage.getItem(storageKey) ?? "null",
-    );
-    return typeof saved === "boolean" ? saved : null;
-  } catch {
-    return null;
-  }
+  const saved = readStoredJson(storageKey);
+  return typeof saved === "boolean" ? saved : null;
 }

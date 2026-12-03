@@ -1,4 +1,5 @@
-import { useSyncExternalStore } from "react";
+import { createSignal, useSignal } from "../../lib/signal";
+import { readStored, removeStored, writeStored } from "../../lib/storage";
 
 /**
  * One setting of this device, such as the theme: remembered between app
@@ -38,52 +39,36 @@ export function preference<T>(
   parse: (stored: string) => T | undefined,
   write: (value: T) => string = String,
 ): Preference<T> {
-  const listeners = new Set<() => void>();
+  const changes = createSignal();
+  // No storage: the setting works, it only resets on the next start.
   let value = load();
 
   function load(): T {
+    const stored = readStored(key);
     try {
-      const stored = localStorage.getItem(key);
       return (stored === null ? undefined : parse(stored)) ?? fallback;
     } catch {
-      // No storage: the setting works, it only resets on the next start.
       return fallback;
     }
   }
-
-  const subscribe = (listener: () => void) => {
-    listeners.add(listener);
-    return () => listeners.delete(listener);
-  };
   const get = () => value;
-  const changed = () => {
-    for (const listener of listeners) listener();
-  };
 
   const setting: Preference<T> = {
     get,
     set(next) {
       if (Object.is(next, value)) return;
       value = next;
-      try {
-        localStorage.setItem(key, write(next));
-      } catch {
-        // As above: kept for this run only.
-      }
-      changed();
+      writeStored(key, write(next));
+      changes.notify();
     },
-    use: () => useSyncExternalStore(subscribe, get),
-    subscribe,
+    use: () => useSignal(changes, get),
+    subscribe: changes.subscribe,
     reset() {
       // Nothing stored: a later version may give it another default.
-      try {
-        localStorage.removeItem(key);
-      } catch {
-        // As above.
-      }
+      removeStored(key);
       if (Object.is(fallback, value)) return;
       value = fallback;
-      changed();
+      changes.notify();
     },
   };
   all.push(setting as Preference<unknown>);

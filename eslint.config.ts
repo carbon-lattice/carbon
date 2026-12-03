@@ -55,6 +55,15 @@ export default defineConfig([
   // components know nothing of the features but the translations, and the
   // features nothing of the shell that arranges them.
   {
+    files: ["src/lib/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": restrictImports(noTauri, [
+        /(^|\/)(ui|features|shells|platform)\//,
+        "src/lib holds plain helpers: it must not import the app above it.",
+      ]),
+    },
+  },
+  {
     files: ["src/ui/**/*.{ts,tsx}"],
     rules: {
       "no-restricted-imports": restrictImports(

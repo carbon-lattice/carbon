@@ -1,27 +1,21 @@
-import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { useEffect, useMemo } from "react";
 import { useCommands } from "../commands/commands";
 import { useT } from "../i18n/i18n";
+import { createSignal, useSignal } from "../../lib/signal";
 
 /** The command that shows or hides the graph of the whole vault. */
 export const TOGGLE_GRAPH = "graph.toggle";
 
 // Whether the graph of the vault is shown: the note area draws it, the
 // button in the top row and the command change it.
-const listeners = new Set<() => void>();
+const changes = createSignal();
 let open = false;
 
 function set(next: boolean): void {
   if (next === open) return;
   open = next;
-  for (const listener of listeners) listener();
+  changes.notify();
 }
-
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-};
 
 /** Shows the graph of the vault in place of the notes, or hides it. */
 export function toggleGraph(): void {
@@ -35,7 +29,7 @@ export function closeGraph(): void {
 
 /** Whether the graph of the vault is shown, kept up to date. */
 export function useGraphOpen(): boolean {
-  return useSyncExternalStore(subscribe, () => open);
+  return useSignal(changes, () => open);
 }
 
 export interface GraphViewState {

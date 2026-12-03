@@ -51,7 +51,7 @@ export function useUnlinkedMentions(
         },
         (reason: unknown) => {
           if (current && request === asked) {
-            setState({ status: "error", message: messageOf(reason) });
+            setState({ status: "error", message: errorText(reason) });
           }
         },
       );
@@ -74,7 +74,7 @@ export function useUnlinkedMentions(
       setLinkError(null);
       vault.links
         .linkMention(mention.source, mention, path)
-        .catch((reason: unknown) => setLinkError(messageOf(reason)));
+        .catch((reason: unknown) => setLinkError(errorText(reason)));
     },
     [vault, path],
   );
@@ -85,8 +85,4 @@ export function useUnlinkedMentions(
       ? answer.state
       : { status: "loading" };
   return { state, link, linkError };
-}
-
-function messageOf(reason: unknown): string {
-  return errorText(reason);
 }

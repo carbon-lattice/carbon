@@ -9,6 +9,7 @@ import {
   type PointerEvent,
   type RefObject,
 } from "react";
+import { prefersReducedMotion } from "../../../lib/motion";
 
 /** How far the pointer goes with the button held before a drag starts. */
 const DRAG_START = 4;
@@ -17,11 +18,6 @@ const DRAG_START = 4;
 const SLIDE_MS = 160;
 
 const SLIDE = `transform ${SLIDE_MS}ms cubic-bezier(0.2, 0, 0, 1)`;
-
-/** Whether the system asks for less motion. */
-function reducedMotion(): boolean {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
 
 /** An item pressed, and dragged once the pointer went far enough. */
 interface Press {
@@ -110,7 +106,7 @@ export function useSortableColumn<T extends { id: string }>(
       }
       setMove(null);
     };
-    if (reducedMotion()) {
+    if (prefersReducedMotion()) {
       done();
       return;
     }

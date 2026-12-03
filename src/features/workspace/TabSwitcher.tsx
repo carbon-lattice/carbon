@@ -5,12 +5,12 @@ import { useT } from "../i18n/i18n";
 import { Highlighted } from "../search/Highlighted";
 import { ScrollArea } from "../../ui/ScrollArea";
 import { SCROLLBAR_ROOM } from "../../ui/scrollbar-room";
-import { entryLabel } from "../vault/place";
 import type {
   TabSwitcher as Switcher,
   TabSwitcherRow,
 } from "./use-tab-switcher";
 import { CloseIcon } from "../../ui/icons";
+import { folderLabel, titleOf } from "../../lib/paths";
 
 /**
  * The tab switcher dialog, in the look of the quick switcher. The arrow
@@ -106,7 +106,7 @@ export function TabSwitcher({ switcher }: { switcher: Switcher }) {
                 }
                 closeLabel={
                   row.kind === "tab"
-                    ? t("tabs.close", { name: entryLabel(row.tab.path) })
+                    ? t("tabs.close", { name: titleOf(row.tab.path) })
                     : ""
                 }
                 paneLabel={
@@ -206,7 +206,7 @@ function Row({
                 row.shown ? "font-semibold text-fg" : ""
               }`}
             >
-              {entryLabel(row.tab.path)}
+              {titleOf(row.tab.path)}
             </span>
             {paneLabel !== "" && (
               <span className="shrink-0 text-small text-faint">
@@ -214,7 +214,7 @@ function Row({
               </span>
             )}
             <span className="max-w-1/3 shrink-0 truncate rounded-sm border border-line-strong bg-panel px-1 text-small text-faint">
-              {folderOf(row.tab.path)}
+              {folderLabel(row.tab.path)}
             </span>
             <button
               type="button"
@@ -246,17 +246,11 @@ function Row({
               )}
             </span>
             <span className="max-w-1/2 shrink-0 truncate rounded-sm border border-line-strong bg-panel px-1 text-small text-faint">
-              {folderOf(row.hit.path)}
+              {folderLabel(row.hit.path)}
             </span>
           </>
         )}
       </li>
     </>
   );
-}
-
-/** The folder of a note from the vault root: "/projects", "/" for the root. */
-function folderOf(path: string): string {
-  const slash = path.lastIndexOf("/");
-  return `/${slash === -1 ? "" : path.slice(0, slash)}`;
 }

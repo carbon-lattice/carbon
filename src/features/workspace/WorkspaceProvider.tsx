@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { useAppSettings } from "../settings/app-settings";
-import { findNode } from "../vault/paths";
+import { findNode } from "../../lib/paths";
 import {
   WorkspaceContext,
   type LayoutInfo,

@@ -1,7 +1,7 @@
 import { CarbonLogo } from "../brand/CarbonLogo";
 import { useT } from "../i18n/i18n";
 import { useStartScreen } from "./use-start-screen";
-import { nameOf } from "../vault/paths";
+import { nameOf } from "../../lib/paths";
 import { SandboxIcon } from "../../ui/icons";
 
 const primary =

@@ -1,4 +1,5 @@
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback } from "react";
+import { createSignal, useSignal } from "../../lib/signal";
 
 /** The dialogs that stand over the window, one at a time. */
 export type DialogId =
@@ -14,21 +15,14 @@ export type DialogId =
   | "dev";
 
 // Which dialog is open: anything may open one.
-const listeners = new Set<() => void>();
+const changes = createSignal();
 let current: DialogId | null = null;
 
 function set(next: DialogId | null) {
   if (next === current) return;
   current = next;
-  for (const listener of listeners) listener();
+  changes.notify();
 }
-
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-};
 
 /** Opens a dialog; the one open before closes. */
 export function openDialog(id: DialogId): void {
@@ -52,7 +46,7 @@ export function closeDialog(id: DialogId): void {
  * Opening one, by its keys or from another, closes the one before.
  */
 export function useDialog(id: DialogId): [boolean, (open: boolean) => void] {
-  const isOpen = useSyncExternalStore(subscribe, () => current === id);
+  const isOpen = useSignal(changes, () => current === id);
   const setOpen = useCallback(
     (open: boolean) => (open ? openDialog(id) : closeDialog(id)),
     [id],

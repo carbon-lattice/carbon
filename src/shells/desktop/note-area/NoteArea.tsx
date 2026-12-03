@@ -47,7 +47,7 @@ import { DragStrip } from "../top-row/WindowControls";
 import { GraphView } from "../graph-views";
 import { RightPanelContent } from "../right-panel/RightPanelContent";
 import { Watermark } from "./Watermark";
-import { nameOf } from "../../../features/vault/paths";
+import { nameOf } from "../../../lib/paths";
 
 interface NoteAreaProps {
   vault: Vault;

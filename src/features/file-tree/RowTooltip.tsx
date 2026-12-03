@@ -2,7 +2,7 @@ import type { EntryInfo, TreeNode, Vault } from "@carbon/core";
 import { useState, type ReactElement } from "react";
 import { useT } from "../i18n/i18n";
 import { Tooltip } from "../../ui/Tooltip";
-import { nameOf } from "../vault/paths";
+import { nameOf } from "../../lib/paths";
 import { dateTime } from "./date-time";
 
 /**

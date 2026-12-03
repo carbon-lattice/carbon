@@ -56,7 +56,7 @@ export function useBookmarks(vault: Vault): BookmarksView {
         if (!stale) setPaths(list);
       },
       (reason: unknown) => {
-        if (!stale) setError(messageOf(reason));
+        if (!stale) setError(errorText(reason));
       },
     );
     return () => {
@@ -67,7 +67,7 @@ export function useBookmarks(vault: Vault): BookmarksView {
   const set = useMemo(() => new Set(paths), [paths]);
   const run = useCallback((action: () => Promise<void>) => {
     setError(null);
-    action().catch((reason: unknown) => setError(messageOf(reason)));
+    action().catch((reason: unknown) => setError(errorText(reason)));
   }, []);
 
   // The same function while the list stays: the command depends on it.
@@ -115,8 +115,4 @@ export function useBookmarkCommand(bookmarks: BookmarksView): void {
       [t, path, bookmark, toggle],
     ),
   );
-}
-
-function messageOf(reason: unknown): string {
-  return errorText(reason);
 }

@@ -1,5 +1,6 @@
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect } from "react";
 import { preference } from "../settings/preference";
+import { createSignal, useSignal } from "../../lib/signal";
 
 /** A newer version of the app, ready to install. */
 export interface AvailableUpdate {
@@ -71,22 +72,11 @@ export type CheckState =
 
 // Shared by the settings, which show it in a row, and the dialog.
 let checkState: CheckState = { kind: "idle" };
-const listeners = new Set<() => void>();
-
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-};
-
-function changed() {
-  for (const listener of listeners) listener();
-}
+const changes = createSignal();
 
 export function setCheckState(next: CheckState): void {
   checkState = next;
-  changed();
+  changes.notify();
 }
 
 export function getCheckState(): CheckState {
@@ -95,7 +85,7 @@ export function getCheckState(): CheckState {
 
 /** What the last look found, kept up to date in a component. */
 export function useCheckState(): CheckState {
-  return useSyncExternalStore(subscribe, () => checkState);
+  return useSignal(changes, () => checkState);
 }
 
 /** What the mounted `Updates` does when asked from elsewhere. */
@@ -111,7 +101,7 @@ let actions: UpdateActions | null = null;
 /** Sets what the functions below run; `null` when nothing can. */
 export function setUpdateActions(next: UpdateActions | null): void {
   actions = next;
-  changed();
+  changes.notify();
 }
 
 /** Looks for a newer version now, without a dialog. */
@@ -126,5 +116,5 @@ export function showUpdate(): void {
 
 /** Whether updates can be looked for: not in a dev build. */
 export function useCanCheckForUpdates(): boolean {
-  return useSyncExternalStore(subscribe, () => actions !== null);
+  return useSignal(changes, () => actions !== null);
 }

@@ -77,7 +77,7 @@ export function useTrash(vault: Vault, enabled: boolean): TrashView {
         if (!stale) setList({ status: "ready", items });
       },
       (reason: unknown) => {
-        if (!stale) setList({ status: "error", message: messageOf(reason) });
+        if (!stale) setList({ status: "error", message: errorText(reason) });
       },
     );
     return () => {
@@ -87,7 +87,7 @@ export function useTrash(vault: Vault, enabled: boolean): TrashView {
 
   const run = useCallback((action: () => Promise<unknown>) => {
     setError(null);
-    action().catch((reason: unknown) => setError(messageOf(reason)));
+    action().catch((reason: unknown) => setError(errorText(reason)));
   }, []);
 
   return {
@@ -124,8 +124,4 @@ export function canPreview(item: TrashItem): boolean {
     item.kind === "note" ||
     (item.kind === "file" && imageTypeOf(item.path) !== null)
   );
-}
-
-function messageOf(reason: unknown): string {
-  return errorText(reason);
 }

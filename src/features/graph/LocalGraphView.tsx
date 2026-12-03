@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useT } from "../i18n/i18n";
 import { useLocalGraphData } from "./use-graph-data";
 import { GraphCanvas } from "./GraphCanvas";
+import { readStored, writeStored } from "../../lib/storage";
 
 /** The depths a local graph can have, in links from its note. */
 const DEPTHS = [1, 2, 3] as const;
@@ -25,11 +26,7 @@ export function LocalGraphView({ vault, path, onOpen }: LocalGraphViewProps) {
   const t = useT();
   const [depth, setDepth] = useState(loadDepth);
   useEffect(() => {
-    try {
-      localStorage.setItem(DEPTH_KEY, String(depth));
-    } catch {
-      // Without storage it works, it only forgets the depth.
-    }
+    writeStored(DEPTH_KEY, String(depth));
   }, [depth]);
   const data = useLocalGraphData(vault, path, depth);
   return (
@@ -75,10 +72,6 @@ export function LocalGraphView({ vault, path, onOpen }: LocalGraphViewProps) {
 }
 
 function loadDepth(): number {
-  try {
-    const saved = Number(localStorage.getItem(DEPTH_KEY));
-    return DEPTHS.find((depth) => depth === saved) ?? 1;
-  } catch {
-    return 1;
-  }
+  const saved = Number(readStored(DEPTH_KEY));
+  return DEPTHS.find((depth) => depth === saved) ?? 1;
 }

@@ -13,7 +13,7 @@ import { useWorkspace } from "../../workspace/workspace";
 import type { LinkHost } from "./link-completion";
 import { previewMarkdown } from "./link-preview";
 import { errorText } from "../../i18n/error-text";
-import { titleOf } from "../../vault/paths";
+import { titleOf } from "../../../lib/paths";
 
 export interface NoteLinks {
   host: LinkHost;

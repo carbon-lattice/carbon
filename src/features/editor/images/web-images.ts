@@ -1,4 +1,5 @@
 import { webImagesPreference } from "../../settings/note-style";
+import { createSignal } from "../../../lib/signal";
 
 /**
  * Images from the web. Loading one tells its server that the note was
@@ -9,9 +10,9 @@ import { webImagesPreference } from "../../settings/note-style";
 
 /** The addresses of web images the user chose to see during this run. */
 const allowed = new Set<string>();
-const listeners = new Set<() => void>();
+const changes = createSignal();
 
-webImagesPreference.subscribe(changed);
+webImagesPreference.subscribe(changes.notify);
 
 /** Whether `url` is an image on the web: "http:", "https:" or "//host". */
 export function isWebImage(url: string): boolean {
@@ -34,7 +35,7 @@ export function allowWebImage(url: string): void {
   const address = webImageAddress(url);
   if (allowed.has(address)) return;
   allowed.add(address);
-  changed();
+  changes.notify();
 }
 
 /**
@@ -42,12 +43,7 @@ export function allowWebImage(url: string): void {
  * the other way round. Returns a function that stops it.
  */
 export function onWebImagesChange(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
-
-function changed(): void {
-  for (const listener of listeners) listener();
+  return changes.subscribe(listener);
 }
 
 /**

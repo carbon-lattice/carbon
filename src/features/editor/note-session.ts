@@ -6,7 +6,7 @@ import {
   type Vault,
 } from "@carbon/core";
 import { errorText } from "../i18n/error-text";
-import { isWithin } from "../vault/paths";
+import { isWithin } from "../../lib/paths";
 
 export type NoteDocument =
   | { status: "loading" }

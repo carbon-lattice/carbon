@@ -11,7 +11,7 @@ import {
   type KeyboardEvent,
   type MouseEvent,
 } from "react";
-import { isWithin, joinPath, nameOf, parentOf } from "../vault/paths";
+import { isWithin, joinPath, nameOf, parentOf } from "../../lib/paths";
 import { labelOf, type TreeRow, type TreeScope } from "./tree-rows";
 import { useFileTree } from "./use-file-tree";
 import { useVirtualRows } from "./use-virtual-rows";

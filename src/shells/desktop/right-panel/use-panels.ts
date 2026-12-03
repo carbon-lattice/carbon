@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { matchesShortcut } from "../../../features/shortcuts/shortcuts";
 import { usePanelWidth, type PanelWidth } from "../sidebar/use-sidebar";
+import { readStored, writeStored } from "../../../lib/storage";
 
 /** What the right panel shows. */
 export type RightPanelView = "outline" | "backlinks" | "graph";
@@ -45,19 +46,11 @@ export function useRightPanel(): RightPanel {
   );
 
   useEffect(() => {
-    try {
-      localStorage.setItem(VIEW_KEY, view);
-    } catch {
-      // Without storage the panel works, it only forgets what it showed.
-    }
+    writeStored(VIEW_KEY, view);
   }, [view]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(OPEN_KEY, String(open));
-    } catch {
-      // As above: it only forgets whether it was open.
-    }
+    writeStored(OPEN_KEY, String(open));
   }, [open]);
 
   const show = useCallback(
@@ -79,22 +72,14 @@ export function useRightPanel(): RightPanel {
 }
 
 function loadFlag(key: string): boolean {
-  try {
-    return localStorage.getItem(key) === "true";
-  } catch {
-    return false;
-  }
+  return readStored(key) === "true";
 }
 
 function loadView(fallback: RightPanelView): RightPanelView {
-  try {
-    const saved = localStorage.getItem(VIEW_KEY);
-    return saved === "outline" || saved === "backlinks" || saved === "graph"
-      ? saved
-      : fallback;
-  } catch {
-    return fallback;
-  }
+  const saved = readStored(VIEW_KEY);
+  return saved === "outline" || saved === "backlinks" || saved === "graph"
+    ? saved
+    : fallback;
 }
 
 /**

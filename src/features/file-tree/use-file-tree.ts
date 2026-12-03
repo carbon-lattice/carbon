@@ -4,7 +4,13 @@ import { useTreeHistory, type Undoable } from "./tree-history";
 import { useMemo, useState } from "react";
 import { imageTypeOf } from "../image/image-file";
 import { deleteToPreference } from "../trash/delete-to";
-import { findNode, isWithin, joinPath, parentOf, rebase } from "../vault/paths";
+import {
+  findNode,
+  isWithin,
+  joinPath,
+  parentOf,
+  rebase,
+} from "../../lib/paths";
 import { t } from "../i18n/i18n";
 import { useWorkspace } from "../workspace/workspace";
 import { errorText } from "../i18n/error-text";
@@ -269,7 +275,7 @@ export function useFileTree(
       await active.flush();
       await action();
     } catch (reason) {
-      setError(messageOf(reason));
+      setError(errorText(reason));
     }
   }
 
@@ -594,7 +600,7 @@ export function useFileTree(
           try {
             await removeNode(node, false);
           } catch (reason) {
-            setTrashFailure({ path: node.path, message: messageOf(reason) });
+            setTrashFailure({ path: node.path, message: errorText(reason) });
             return;
           }
           forget(node.path);
@@ -652,8 +658,4 @@ export function useFileTree(
 /** Whether deleting goes to the system trash, as the settings say. */
 function isSystem(): boolean {
   return deleteToPreference.get() === "system";
-}
-
-function messageOf(reason: unknown): string {
-  return errorText(reason);
 }

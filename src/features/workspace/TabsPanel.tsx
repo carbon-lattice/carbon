@@ -1,8 +1,9 @@
 import { useT } from "../i18n/i18n";
 import { Tooltip } from "../../ui/Tooltip";
-import { entryLabel, placeOf } from "../vault/place";
+import { placeOf } from "../vault/place";
 import { useWorkspace } from "./workspace";
 import { CloseIcon } from "../../ui/icons";
+import { titleOf } from "../../lib/paths";
 
 /**
  * The tabs of the open notes as a list in the sidebar, one under another,
@@ -29,7 +30,7 @@ export function TabsPanel() {
     >
       {tabs.map((tab) => {
         const shown = tab.id === activeTabId;
-        const label = entryLabel(tab.path);
+        const label = titleOf(tab.path);
         const onClose = () => closeTab(tab.id);
         return (
           <div

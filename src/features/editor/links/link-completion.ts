@@ -26,7 +26,7 @@ import {
   suggestCodeLanguages,
   suggestFromLanguage,
 } from "../formatting/markdown-completion";
-import { titleOf } from "../../vault/paths";
+import { titleOf } from "../../../lib/paths";
 
 /** What the editor needs to suggest notes to link to, and to follow links. */
 export interface LinkHost {

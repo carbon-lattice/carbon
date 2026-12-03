@@ -1,5 +1,5 @@
-import { useSyncExternalStore } from "react";
 import type { TreeScope } from "./tree-rows";
+import { createSignal, useSignal } from "../../lib/signal";
 
 /** What the buttons above a tree show of it. */
 export interface TreeState {
@@ -21,16 +21,7 @@ const NONE: TreeState = { hasFolders: false, anyOpen: false };
 
 const states = new Map<TreeScope, TreeState>();
 const actions = new Map<TreeScope, TreeActions>();
-const listeners = new Set<() => void>();
-
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
-
-function changed() {
-  for (const listener of listeners) listener();
-}
+const changes = createSignal();
 
 /**
  * Each mounted tree, by its scope, for the buttons above it, which are
@@ -47,18 +38,18 @@ export const treeControls = {
       return;
     }
     states.set(scope, state);
-    changed();
+    changes.notify();
   },
   /** From the tree when it goes away. */
   withdraw(scope: TreeScope): void {
     actions.delete(scope);
-    if (states.delete(scope)) changed();
+    if (states.delete(scope)) changes.notify();
   },
   /** The actions of the tree of `scope`, if it is mounted. */
   actions(scope: TreeScope): TreeActions | undefined {
     return actions.get(scope);
   },
   use(scope: TreeScope): TreeState {
-    return useSyncExternalStore(subscribe, () => states.get(scope) ?? NONE);
+    return useSignal(changes, () => states.get(scope) ?? NONE);
   },
 };
