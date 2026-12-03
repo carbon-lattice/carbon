@@ -24,6 +24,7 @@ import {
   QuestionDialog,
 } from "../../../ui/dialog/QuestionDialog";
 import { secondaryButton } from "../../../ui/button-styles";
+import { AttachmentSettings } from "./AttachmentSettings";
 import { Row, Rows } from "./SettingsRows";
 import type { Help } from "./use-help";
 import { StopwatchIcon } from "../../../ui/icons";
@@ -68,6 +69,7 @@ export function GeneralSettings({ help }: { help: Help }) {
           />
         </Row>
       </Rows>
+      <AttachmentSettings />
       {canCheck && (
         <Rows title={t("updates.title")}>
           <Row label={t("settings.version", { version: __CARBON_VERSION__ })}>

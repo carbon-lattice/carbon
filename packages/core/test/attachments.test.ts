@@ -1,5 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { attachmentLink, contentHash, Vault } from "../src/index";
+import {
+  attachmentFolder,
+  attachmentLink,
+  contentHash,
+  Vault,
+} from "../src/index";
 import { createMemoryPlatform } from "./fakes";
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x00, 0xff]);
@@ -14,6 +19,11 @@ async function openVault() {
     "/outside/secret.png": "secret",
   });
   const vault = await Vault.open("/vault", platform);
+  // The folder the files below are in; the default is the root.
+  await vault.attachments.setLocation({
+    kind: "folder",
+    folder: "attachments",
+  });
   return { vault, fs: platform.fs };
 }
 
@@ -28,6 +38,10 @@ describe("vault.attachments.save", () => {
   test("creates the attachments folder when it is missing", async () => {
     const platform = createMemoryPlatform({ "/vault/Inbox.md": "" });
     const vault = await Vault.open("/vault", platform);
+    await vault.attachments.setLocation({
+      kind: "folder",
+      folder: "attachments",
+    });
     const path = await vault.attachments.save("photo.png", PNG);
     expect(path).toBe("attachments/photo.png");
     expect((await platform.fs.stat("/vault/attachments")).kind).toBe("dir");
@@ -64,6 +78,85 @@ describe("vault.attachments.save", () => {
     vault.on("tree", () => events.push("tree"));
     await vault.attachments.save("photo.png", PNG);
     expect(events).toEqual(["tree"]);
+  });
+});
+
+describe("where attachments go", () => {
+  test("the vault root until it is set", async () => {
+    const platform = createMemoryPlatform({ "/vault/Inbox.md": "" });
+    const vault = await Vault.open("/vault", platform);
+    expect(await vault.attachments.location()).toEqual({ kind: "root" });
+    expect(await vault.attachments.save("photo.png", PNG, "Inbox.md")).toBe(
+      "photo.png",
+    );
+  });
+
+  test.each([
+    [{ kind: "root" } as const, "photo.png"],
+    [{ kind: "folder", folder: "media/img" } as const, "media/img/photo.png"],
+    [{ kind: "noteFolder" } as const, "projects/photo.png"],
+    [
+      { kind: "noteSubfolder", folder: "assets" } as const,
+      "projects/assets/photo.png",
+    ],
+  ])("saves by %p", async (location, expected) => {
+    const { vault, fs } = await openVault();
+    await vault.attachments.setLocation(location);
+    const path = await vault.attachments.save(
+      "photo.png",
+      PNG,
+      "projects/Carbon.md",
+    );
+    expect(path).toBe(expected);
+    expect((await fs.stat(`/vault/${expected}`)).kind).toBe("file");
+  });
+
+  test("imports to the same place", async () => {
+    const { vault } = await openVault();
+    await vault.attachments.setLocation({ kind: "noteFolder" });
+    expect(
+      await vault.attachments.import(
+        "/outside/secret.png",
+        "projects/Carbon.md",
+      ),
+    ).toBe("projects/secret.png");
+  });
+
+  test("is kept in .carbon/config.json with what else it holds", async () => {
+    const { vault, fs } = await openVault();
+    await vault.attachments.setLocation({ kind: "noteFolder" });
+    const config = JSON.parse(await fs.readText("/vault/.carbon/config.json"));
+    expect(config).toEqual({
+      id: vault.id,
+      attachments: { kind: "noteFolder" },
+    });
+    expect(await vault.attachments.location()).toEqual({ kind: "noteFolder" });
+  });
+
+  test("a location written wrong by hand is the default", async () => {
+    const { vault, fs } = await openVault();
+    await fs.writeTextAtomic(
+      "/vault/.carbon/config.json",
+      JSON.stringify({ id: vault.id, attachments: { kind: "elsewhere" } }),
+    );
+    expect(await vault.attachments.location()).toEqual({ kind: "root" });
+  });
+
+  test.each([
+    [{ kind: "folder", folder: "../outside" } as const, "a/Note.md", ""],
+    [{ kind: "folder", folder: "./media/" } as const, "a/Note.md", "media"],
+    [{ kind: "folder", folder: "/" } as const, "a/Note.md", ""],
+    [{ kind: "noteFolder" } as const, "Note.md", ""],
+    [{ kind: "noteFolder" } as const, undefined, ""],
+    [{ kind: "noteSubfolder", folder: "" } as const, "a/b/Note.md", "a/b"],
+    [{ kind: "noteSubfolder", folder: "../x" } as const, "a/b/Note.md", "a/x"],
+    [
+      { kind: "noteSubfolder", folder: "../../../x" } as const,
+      "a/Note.md",
+      "a",
+    ],
+  ])("attachmentFolder(%p, %p) is %p", (location, note, expected) => {
+    expect(attachmentFolder(location, note)).toBe(expected);
   });
 });
 

@@ -1,9 +1,33 @@
 import type { NotePath } from "../types";
+import { CONFIG_FILE, readVaultConfig, writeVaultConfig } from "./config";
 import { makeFolders, type VaultContext } from "./entries";
 import { parentOf, resolveInVault, resolveNewInVault } from "./path";
 
-/** The folder new attachments are saved to, relative to the vault root. */
+/**
+ * The folder offered for attachments, from the vault root or beside the
+ * note, when one is chosen.
+ */
 export const ATTACHMENTS_FOLDER = "attachments";
+
+/**
+ * Where new attachments go, a setting of the vault: its root; a folder
+ * of it (`folder`, from the root: "/" or "" is the root itself); the
+ * folder of the note they are added to; or a subfolder of that
+ * (`folder`, from the folder of the note).
+ */
+export type AttachmentLocation =
+  | { kind: "root" }
+  | { kind: "folder"; folder: string }
+  | { kind: "noteFolder" }
+  | { kind: "noteSubfolder"; folder: string };
+
+/** Where attachments go until it is set: the vault root. */
+export const DEFAULT_ATTACHMENT_LOCATION: AttachmentLocation = {
+  kind: "root",
+};
+
+/** The key of the location in `.carbon/config.json`. */
+const CONFIG_KEY = "attachments";
 
 /**
  * Files that notes show but that are not notes: images, for a start. Paths
@@ -19,31 +43,53 @@ export class Attachments {
   }
 
   /**
-   * Saves a new attachment into the attachments folder and resolves with
-   * its path. Nothing is ever overwritten: if the name is taken, a number
-   * is added to it ("photo.png", then "photo-1.png").
+   * Where new attachments go, as `.carbon/config.json` says: read each
+   * time, so a change made by hand or on another device counts at once.
    */
-  async save(fileName: string, bytes: Uint8Array): Promise<string> {
-    return this.add(fileName, (target) =>
+  async location(): Promise<AttachmentLocation> {
+    const config = await readVaultConfig(this.context.root, this.context.fs);
+    return parseLocation(config[CONFIG_KEY]) ?? DEFAULT_ATTACHMENT_LOCATION;
+  }
+
+  /** Sets where new attachments go, in `.carbon/config.json`. */
+  async setLocation(location: AttachmentLocation): Promise<void> {
+    const { root, fs, own } = this.context;
+    await writeVaultConfig(root, fs, CONFIG_KEY, location);
+    await own.wrote(`${root}/${CONFIG_FILE}`);
+  }
+
+  /**
+   * Saves a new attachment where the setting of the vault says, for the
+   * note it is added to (`note`), and resolves with its path. Nothing is
+   * ever overwritten: if the name is taken, a number is added to it
+   * ("photo.png", then "photo-1.png").
+   */
+  async save(
+    fileName: string,
+    bytes: Uint8Array,
+    note?: NotePath,
+  ): Promise<string> {
+    return this.add(fileName, note, (target) =>
       this.context.fs.writeBytesAtomic(target, bytes),
     );
   }
 
   /**
-   * Copies a file from outside the vault into the attachments folder, under
+   * Copies a file from outside the vault to where `save` puts one, under
    * its own name, and resolves with its path in the vault. `source` is an
    * absolute path on the device, `/` separated. The file itself stays
    * where it is.
    */
-  async import(source: string): Promise<string> {
-    return this.add(source, (target) =>
+  async import(source: string, note?: NotePath): Promise<string> {
+    return this.add(source, note, (target) =>
       this.context.fs.importFile(source, target),
     );
   }
 
-  /** Finds a free name in the attachments folder and puts a file there. */
+  /** Finds a free name in the folder for attachments and puts a file there. */
   private async add(
     fileName: string,
+    note: NotePath | undefined,
     put: (target: string) => Promise<void>,
   ): Promise<string> {
     const { root, fs, own } = this.context;
@@ -52,9 +98,11 @@ export class Attachments {
     const stem = dot > 0 ? name.slice(0, dot) : name;
     const ending = dot > 0 ? name.slice(dot) : "";
 
-    await makeFolders(this.context, `${root}/${ATTACHMENTS_FOLDER}`);
+    const folder = attachmentFolder(await this.location(), note);
+    if (folder !== "") await makeFolders(this.context, `${root}/${folder}`);
     for (let n = 0; ; n++) {
-      const path = `${ATTACHMENTS_FOLDER}/${stem}${n === 0 ? "" : `-${n}`}${ending}`;
+      const file = `${stem}${n === 0 ? "" : `-${n}`}${ending}`;
+      const path = folder === "" ? file : `${folder}/${file}`;
       const target = resolveNewInVault(root, path);
       if (await fs.exists(target)) continue;
       await put(target);
@@ -85,6 +133,44 @@ export class Attachments {
     }
     return null;
   }
+}
+
+/**
+ * The folder, relative to the vault root ("" for the root), where a new
+ * attachment of the note `note` goes by `location`. Without a note, those
+ * that go beside the note go to the root. A folder that would climb out
+ * of the vault is the root, or the folder of the note.
+ */
+export function attachmentFolder(
+  location: AttachmentLocation,
+  note?: NotePath,
+): string {
+  const noteFolder =
+    note === undefined || !note.includes("/") ? "" : parentOf(note);
+  switch (location.kind) {
+    case "root":
+      return "";
+    case "folder":
+      return normalize(location.folder) ?? "";
+    case "noteFolder":
+      return noteFolder;
+    case "noteSubfolder":
+      return normalize(`${noteFolder}/${location.folder}`) ?? noteFolder;
+  }
+}
+
+/** A location as stored, or `null` if it is not one. */
+function parseLocation(value: unknown): AttachmentLocation | null {
+  if (typeof value !== "object" || value === null) return null;
+  const { kind, folder } = value as { kind?: unknown; folder?: unknown };
+  if (kind === "root" || kind === "noteFolder") return { kind };
+  if (
+    (kind === "folder" || kind === "noteSubfolder") &&
+    typeof folder === "string"
+  ) {
+    return { kind, folder };
+  }
+  return null;
 }
 
 /**

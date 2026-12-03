@@ -110,10 +110,11 @@ export function useNoteImages(
       save: (image) =>
         saved(async () => {
           const bytes = new Uint8Array(await image.arrayBuffer());
-          return vault.attachments.save(nameFor(image), bytes);
+          return vault.attachments.save(nameFor(image), bytes, path);
         }),
 
-      importFile: (source) => saved(() => vault.attachments.import(source)),
+      importFile: (source) =>
+        saved(() => vault.attachments.import(source, path)),
 
       refuse: setError,
 

@@ -30,6 +30,38 @@ export async function vaultId(root: string, fs: FileSystem): Promise<string> {
   return id;
 }
 
+/**
+ * The settings of the vault at `root` as an object: `{}` with no file or
+ * one that cannot be parsed.
+ */
+export async function readVaultConfig(
+  root: string,
+  fs: FileSystem,
+): Promise<Record<string, unknown>> {
+  return (await readConfig(fs, `${root}/${CONFIG_FILE}`)) ?? {};
+}
+
+/**
+ * Sets `key` in the settings of the vault at `root`, the other keys kept.
+ * A file that cannot be parsed is not overwritten, as by `vaultId`: the
+ * change is refused.
+ */
+export async function writeVaultConfig(
+  root: string,
+  fs: FileSystem,
+  key: string,
+  value: unknown,
+): Promise<void> {
+  const path = `${root}/${CONFIG_FILE}`;
+  const config = await readConfig(fs, path);
+  if (config === null) {
+    throw new Error(`${CONFIG_FILE} cannot be read: fix it by hand first`);
+  }
+  await fs.mkdir(`${root}/${CARBON_FOLDER}`);
+  const text = `${JSON.stringify({ ...config, [key]: value }, null, 2)}\n`;
+  await fs.writeTextAtomic(path, text);
+}
+
 /** The settings as an object; `{}` with no file, `null` if unreadable. */
 async function readConfig(
   fs: FileSystem,
