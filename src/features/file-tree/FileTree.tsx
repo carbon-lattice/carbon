@@ -1,16 +1,6 @@
 import { ContextMenu } from "@base-ui/react/context-menu";
 import type { TreeNode, Vault } from "@carbon/core";
-import {
-  Fragment,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type CSSProperties,
-  type DragEvent,
-  type KeyboardEvent,
-  type MouseEvent,
-} from "react";
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { isWithin, joinPath, nameOf, parentOf } from "../../lib/paths";
 import { labelOf, type TreeRow, type TreeScope } from "./tree-rows";
 import { useFileTree } from "./use-file-tree";
@@ -19,9 +9,6 @@ import { useTreeMotion } from "./use-tree-motion";
 import { ScrollArea } from "../../ui/ScrollArea";
 import { NameInput } from "./NameInput";
 import { RowTooltip } from "./RowTooltip";
-import { shortcutLetter } from "../workspace/shortcut-letter";
-import { useCommands } from "../commands/commands";
-import { treeControls } from "./tree-controls";
 import { useT } from "../i18n/i18n";
 import { canBookmark, type BookmarksView } from "../bookmarks/use-bookmarks";
 import { log } from "../log/log";
@@ -29,6 +16,9 @@ import { imageTypeOf } from "../image/image-file";
 import { DisclosureChevron } from "../../ui/DisclosureChevron";
 import { TreeMenu } from "./TreeMenu";
 import { TreeNotice } from "./TreeNotice";
+import { handleTreeKey } from "./tree-keys";
+import { useTreeCommands } from "./use-tree-commands";
+import { useTreeDrag } from "./use-tree-drag";
 
 /**
  * Room for the scrollbar at the right of the rows, as `SCROLLBAR_ROOM`,
@@ -84,52 +74,18 @@ export function FileTree({
 }) {
   const t = useT();
   const tree = useFileTree(vault, scope);
-  // For the buttons above the tree, which make new things in it and open
-  // or close all its folders.
-  useEffect(() => {
-    treeControls.publish(
-      scope,
-      { hasFolders: tree.hasFolders, anyOpen: tree.anyExpanded },
-      { setAllExpanded: tree.setAllExpanded, startNew: tree.startNew },
-    );
-  });
-  useEffect(() => () => treeControls.withdraw(scope), [scope]);
-  // The latest, so the commands stay the same while the tree changes.
-  const startNewRef = useRef(tree.startNew);
-  useEffect(() => {
-    startNewRef.current = tree.startNew;
-  });
-  useCommands(
-    useMemo(
-      () => [
-        scope === "drafts"
-          ? {
-              id: "drafts.new",
-              title: t("drafts.new"),
-              run: () => {
-                onReveal?.();
-                startNewRef.current("note");
-              },
-            }
-          : {
-              id: "fileTree.newFolder",
-              title: t("tree.newFolder"),
-              run: () => {
-                onReveal?.();
-                startNewRef.current("folder");
-              },
-            },
-      ],
-      [t, onReveal, scope],
-    ),
-  );
+  useTreeCommands(tree, scope, onReveal);
   const { viewportRef, onScroll, first, end, totalHeight, scrollToIndex } =
     useVirtualRows(tree.rows.length, ROW_STEP, LIST_PADDING);
   const { motion, done } = useTreeMotion(tree.rows);
-  /** The rows being dragged: the one pressed, or the picked ones with it. */
-  const [dragging, setDragging] = useState<readonly string[] | null>(null);
-  /** The folder a drop would go to; `tree.root` is the root of the tree. */
-  const [dropFolder, setDropFolder] = useState<string | null>(null);
+  const {
+    dragging,
+    setDragging,
+    dropFolder,
+    setDropFolder,
+    endDrag,
+    dropZone,
+  } = useTreeDrag(tree);
   /**
    * Whether the tree is being moved through with the arrows: only then is
    * the row the keys act on outlined. A click shows what it opened, not a
@@ -176,58 +132,6 @@ export function FileTree({
   /** For a menu item that starts typing a name: runs `action` once shut. */
   function editLater(action: () => void) {
     pendingEdit.current = action;
-  }
-
-  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    // Keys typed into a name field belong to the field.
-    if (event.target !== event.currentTarget) return;
-    const command = event.ctrlKey || event.metaKey;
-    const row = tree.rows[tree.selectedIndex];
-    if (event.key === "ArrowDown") tree.step(1, event.shiftKey);
-    else if (event.key === "ArrowUp") tree.step(-1, event.shiftKey);
-    else if (event.key === "ArrowRight") tree.expandOrEnter();
-    else if (event.key === "ArrowLeft") tree.collapseOrLeave();
-    else if (event.key === "Enter" && row?.kind === "node") {
-      tree.activate(row.node, command);
-    } else if (event.key === "F2") tree.startRename();
-    else if (event.key === "Delete") tree.remove();
-    else if (command && shortcutLetter(event) === "x") tree.cutSelected();
-    else if (command && shortcutLetter(event) === "c") tree.copySelected();
-    else if (command && shortcutLetter(event) === "z") {
-      if (event.shiftKey) tree.redo();
-      else tree.undo();
-    } else if (command && shortcutLetter(event) === "y") tree.redo();
-    else if (command && shortcutLetter(event) === "v") tree.paste();
-    else if (event.key === "Escape") tree.cancelCut();
-    else return;
-    event.preventDefault();
-  }
-
-  function endDrag() {
-    setDragging(null);
-    setDropFolder(null);
-  }
-
-  /** Handlers that make `folder` a place to drop what is being dragged. */
-  function dropZone(folder: string) {
-    return {
-      onDragOver(event: DragEvent) {
-        if (dragging === null) return;
-        // The innermost zone decides; the tree behind it is the vault root.
-        event.stopPropagation();
-        if (tree.canMove(dragging, folder)) {
-          event.preventDefault();
-          event.dataTransfer.dropEffect = "move";
-          setDropFolder(folder);
-        } else setDropFolder(null);
-      },
-      onDrop(event: DragEvent) {
-        event.stopPropagation();
-        event.preventDefault();
-        if (dragging !== null) tree.move(dragging, folder);
-        endDrag();
-      },
-    };
   }
 
   const renderRow = (row: TreeRow) => {
@@ -440,7 +344,7 @@ export function FileTree({
               // Only the arrows move the row the keys act on: Escape or
               // Delete leave nothing to show.
               if (event.key.startsWith("Arrow")) setByKeys(true);
-              onKeyDown(event);
+              handleTreeKey(event, tree);
             }}
             onPointerDown={() => setByKeys(false)}
             onBlur={(event) => {
