@@ -23,14 +23,24 @@ export function Rows({
 
 export function Row({
   label,
+  hint,
   children,
 }: {
   label: string;
+  /** A line under the label, as an example of what the setting gives. */
+  hint?: string;
   children: ReactNode;
 }) {
   return (
     <div className="flex min-h-12 items-center justify-between gap-4 px-4 py-2">
-      <span className="min-w-0">{label}</span>
+      {hint === undefined ? (
+        <span className="min-w-0">{label}</span>
+      ) : (
+        <span className="flex min-w-0 flex-col">
+          <span>{label}</span>
+          <span className="truncate text-small text-faint">{hint}</span>
+        </span>
+      )}
       {children}
     </div>
   );

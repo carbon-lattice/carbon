@@ -11,7 +11,7 @@ import {
   locationFor,
   type AttachmentPlace,
 } from "../attachment-location";
-import { useVaultFolders, useVaultSetting } from "../use-vault-setting";
+import { useVaultSetting, useVaultTree } from "../use-vault-setting";
 import { Row, Rows } from "./SettingsRows";
 
 const PLACE_LABELS: Record<AttachmentPlace, MessageKey> = {
@@ -35,7 +35,7 @@ export function AttachmentSettings() {
     (v, value) => v.attachments.setLocation(value),
     "where attachments go",
   );
-  const folders = useVaultFolders(vault);
+  const { folders } = useVaultTree(vault);
   if (location === null) return null;
   return (
     <Rows title={t("settings.attachments")}>

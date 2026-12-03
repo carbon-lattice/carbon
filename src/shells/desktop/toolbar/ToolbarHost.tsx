@@ -2,6 +2,7 @@ import { useCommandList } from "../../../features/commands/commands";
 import { OPEN_PALETTE } from "../../../features/commands/use-command-palette";
 import { OPEN_RANDOM_NOTE } from "../../../features/random-note/use-random-note";
 import { NEW_UNIQUE_NOTE } from "../../../features/unique-note/use-unique-note";
+import { OPEN_DAILY_NOTE } from "../../../features/daily-notes/use-daily-note";
 import { useT } from "../../../features/i18n/i18n";
 import {
   hiddenToolsPreference,
@@ -18,6 +19,7 @@ import { type SidebarViewState } from "../sidebar/use-sidebar-view";
 import {
   BookmarkIcon,
   CommandsIcon,
+  DailyNoteIcon,
   DraftsIcon,
   FolderIcon,
   NoteIcon,
@@ -106,6 +108,7 @@ export function ToolbarHost({
     sidebarItem("drafts", t("shell.drafts"), DraftsIcon),
     sidebarItem("trash", t("shell.trash"), TrashIcon),
     ...command("switcher.open", NoteIcon),
+    ...command(OPEN_DAILY_NOTE, DailyNoteIcon),
     ...command(NEW_UNIQUE_NOTE, UniqueNoteIcon),
     ...command(OPEN_RANDOM_NOTE, RandomNoteIcon),
     ...command(OPEN_PALETTE, CommandsIcon),

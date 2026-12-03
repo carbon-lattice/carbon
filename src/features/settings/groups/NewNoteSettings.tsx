@@ -2,7 +2,7 @@ import type { NewNoteLocation } from "@carbon-lattice/core";
 import { useT, type MessageKey } from "../../i18n/i18n";
 import { useVaultSession } from "../../vault/vault-session";
 import { SettingSelect, SettingSuggestText } from "../../../ui/controls";
-import { useVaultFolders, useVaultSetting } from "../use-vault-setting";
+import { useVaultSetting, useVaultTree } from "../use-vault-setting";
 import { Row, Rows } from "./SettingsRows";
 
 type NewNotePlace = NewNoteLocation["kind"];
@@ -28,7 +28,7 @@ export function NewNoteSettings() {
     (v, value) => v.notes.setNewNoteLocation(value),
     "where new notes go",
   );
-  const folders = useVaultFolders(vault);
+  const { folders } = useVaultTree(vault);
   if (location === null) return null;
   return (
     <Rows title={t("settings.newNotes")}>

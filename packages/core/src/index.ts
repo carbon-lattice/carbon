@@ -33,6 +33,16 @@ export {
   placeNewNote,
 } from "./vault/new-notes";
 export type { NewNoteLocation } from "./vault/new-notes";
+export {
+  dailyNotePath,
+  DEFAULT_DAILY_NOTE_SETTINGS,
+  formatDay,
+} from "./vault/daily-notes";
+export type {
+  DailyNote,
+  DailyNotes,
+  DailyNoteSettings,
+} from "./vault/daily-notes";
 export { Autosave } from "./vault/autosave";
 export type { AutosaveOptions, SaveState } from "./vault/autosave";
 export type { Notes } from "./vault/notes";

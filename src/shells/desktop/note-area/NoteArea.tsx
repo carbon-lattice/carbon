@@ -22,6 +22,7 @@ import {
 } from "../../../features/workspace/home";
 import { useRandomNote } from "../../../features/random-note/use-random-note";
 import { useUniqueNote } from "../../../features/unique-note/use-unique-note";
+import { useDailyNote } from "../../../features/daily-notes/use-daily-note";
 import { useOutline } from "../../../features/outline/use-outline";
 import { useGraphView } from "../../../features/graph/use-graph-view";
 import { useT } from "../../../features/i18n/i18n";
@@ -85,6 +86,7 @@ export function NoteArea({
   useWorkspaceShortcuts();
   useRandomNote(vault);
   useUniqueNote(vault);
+  useDailyNote(vault);
   const noteMode = useNoteMode();
   const outline = useOutline();
   const graph = useGraphView();

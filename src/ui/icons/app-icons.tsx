@@ -71,6 +71,24 @@ export const UniqueNoteIcon = createIcon(
   </>,
 );
 
+/** A calendar with one day filled in: the note of today. */
+export const DailyNoteIcon = createIcon(
+  "DailyNoteIcon",
+  <>
+    <rect x="2" y="3" width="12" height="11.5" rx="2" />
+    <path d="M5.5 1.5v3M10.5 1.5v3M2 7h12" />
+    <rect
+      x="6.25"
+      y="8.75"
+      width="3.5"
+      height="3.5"
+      rx="0.75"
+      fill="currentColor"
+      stroke="none"
+    />
+  </>,
+);
+
 /** Three notes and the links between them. */
 export const GraphIcon = createIcon(
   "GraphIcon",

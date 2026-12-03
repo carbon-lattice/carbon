@@ -39,6 +39,7 @@ export const ru: Record<keyof typeof en, Message> = {
     "Окно не удалось отрисовать. Что пошло не так, записано в журнал. Обычно помогает перезагрузка; заметки сохраняются по ходу набора.",
   "crash.reload": "Перезагрузить",
   "crash.title": "Что-то пошло не так",
+  "dailyNote.open": "Открыть сегодняшнюю заметку",
   "drafts.empty":
     "Черновиков пока нет. Заметки здесь не видны в дереве хранилища.",
   "drafts.moveToRoot": "Переместить в корень черновиков",
@@ -352,6 +353,12 @@ export const ru: Record<keyof typeof en, Message> = {
   "settings.attachments.place": "Куда сохранять новые файлы",
   "settings.attachments.root": "В корень хранилища",
   "settings.attachments.subfolder": "Имя подпапки",
+  "settings.dailyNotes": "Ежедневные заметки",
+  "settings.dailyNotes.folder": "Папка",
+  "settings.dailyNotes.format": "Формат даты",
+  "settings.dailyNotes.noTemplate": "Нет",
+  "settings.dailyNotes.template": "Шаблон",
+  "settings.dailyNotes.today": "Сегодня: {path}",
   "settings.days": {
     one: "{count} день",
     few: "{count} дня",
