@@ -11,7 +11,9 @@ const group = "flex items-center gap-0.5 border-r border-line px-1.5";
  */
 export function SidebarToolRow({ groups }: { groups: readonly ReactNode[] }) {
   return (
-    <div className="flex h-11 shrink-0 border-b border-line">
+    // Its buttons act next to the selection of the tree: a press on them
+    // keeps it (`useDeselectOutside`).
+    <div data-tree-tools className="flex h-11 shrink-0 border-b border-line">
       {groups.map((items, index) => (
         // The groups of a view are always the same ones, in the same order.
         <div key={index} className={group}>

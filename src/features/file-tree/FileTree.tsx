@@ -26,6 +26,7 @@ import { TreeNotice } from "./TreeNotice";
 import { handleTreeKey } from "./tree-keys";
 import { useTreeCommands } from "./use-tree-commands";
 import { useTreeDrag } from "./use-tree-drag";
+import { useDeselectOutside } from "./use-deselect-outside";
 
 /**
  * Room for the scrollbar at the right of the rows, as `SCROLLBAR_ROOM`,
@@ -99,6 +100,9 @@ export function FileTree({
    * ring, and neither does the focus coming back after a menu or a dialog.
    */
   const [byKeys, setByKeys] = useState(false);
+  /** The tree with the empty space below its rows. */
+  const area = useRef<HTMLDivElement>(null);
+  useDeselectOutside(area, tree.selected !== null, () => tree.select(null));
 
   useEffect(() => {
     scrollToIndex(tree.selectedIndex);
@@ -330,6 +334,7 @@ export function FileTree({
       >
         {/* The right button anywhere in the tree: on a row, or below them. */}
         <ContextMenu.Trigger
+          ref={area}
           className="flex min-h-0 flex-1 flex-col"
           onContextMenu={onContextMenu}
         >
@@ -356,6 +361,17 @@ export function FileTree({
               handleTreeKey(event, tree);
             }}
             onPointerDown={() => setByKeys(false)}
+            // A click on the empty space, not on a row nor a name being
+            // typed, lets the selection go: the open note stays marked.
+            onClick={(event) => {
+              if (
+                event.button === 0 &&
+                event.target instanceof Element &&
+                event.target.closest("[data-path], input, textarea") === null
+              ) {
+                tree.select(null);
+              }
+            }}
             onBlur={(event) => {
               if (!event.currentTarget.contains(event.relatedTarget as Node)) {
                 setByKeys(false);
