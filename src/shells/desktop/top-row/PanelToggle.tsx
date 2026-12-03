@@ -39,7 +39,8 @@ interface PanelToggleProps {
 
 /**
  * The button that shows or hides the panel at one side: a window with that
- * side drawn as a column, filled while the panel is open. The toolbar has
+ * side drawn as a column, filled while the panel is open, and lit then as
+ * the buttons of the toolbar are for their view. The toolbar has
  * none: it is shown or hidden from the settings, the command palette or
  * its shortcut.
  */
@@ -56,6 +57,7 @@ export function PanelToggle({
       <TopRowButton
         label={label}
         icon={PANEL_ICONS[side][open ? "open" : "shut"]}
+        pressed={open}
         aria-pressed={open}
         onClick={onToggle}
       />
