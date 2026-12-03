@@ -25,7 +25,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const DEV_URL = "http://localhost:1420";
 const DRIVER_PORT = 4444;
 const DRIVER_URL = `http://127.0.0.1:${DRIVER_PORT}`;
-const APP = join(ROOT, "tauri", "target", "debug", "carbon");
+const APP = join(ROOT, "src-tauri", "target", "debug", "carbon");
 /** The app's folder in the config and cache folders of the profile. */
 const IDENTIFIER = "io.github.hexlabelposition.carbon";
 
@@ -103,7 +103,7 @@ async function main(): Promise<number> {
 
   const build = spawnSync(
     "cargo",
-    ["build", "--manifest-path", join(ROOT, "tauri", "Cargo.toml")],
+    ["build", "--manifest-path", join(ROOT, "src-tauri", "Cargo.toml")],
     { cwd: ROOT, stdio: "inherit" },
   );
   if (build.status !== 0) return build.status ?? 1;
@@ -116,7 +116,7 @@ async function main(): Promise<number> {
     XDG_CACHE_HOME: join(profile, "cache"),
   };
   // The test vault, in the one place of the cache a debug build lets its
-  // commands reach (`tauri/src/lib.rs`), left open as the app was closed:
+  // commands reach (`src-tauri/src/lib.rs`), left open as the app was closed:
   // it opens at start, with no dialog to pick it in.
   const vault = join(profile, "cache", IDENTIFIER, "test-vault");
   await cp(join(ROOT, "test", "fixtures", "test-vault"), vault, {

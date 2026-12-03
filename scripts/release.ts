@@ -6,7 +6,7 @@
  * 1. checks that the work is on main, committed, and level with origin;
  * 2. asks for the new version, unless it is given;
  * 3. writes it to `package.json` (the app reads it from there, see
- *    `tauri/tauri.conf.json`), `tauri/Cargo.toml`, `tauri/Cargo.lock` and
+ *    `src-tauri/tauri.conf.json`), `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock` and
  *    `packaging/arch/PKGBUILD` (its `pkgrel` back to 1);
  * 4. commits "chore: release vX.Y.Z", tags it with a signed annotated tag
  *    of the same message, and pushes both at once.
@@ -24,8 +24,8 @@ import { fileURLToPath } from "node:url";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const FILES = {
   package: join(ROOT, "package.json"),
-  cargo: join(ROOT, "tauri", "Cargo.toml"),
-  lock: join(ROOT, "tauri", "Cargo.lock"),
+  cargo: join(ROOT, "src-tauri", "Cargo.toml"),
+  lock: join(ROOT, "src-tauri", "Cargo.lock"),
   pkgbuild: join(ROOT, "packaging", "arch", "PKGBUILD"),
 };
 const BRANCH = "main";

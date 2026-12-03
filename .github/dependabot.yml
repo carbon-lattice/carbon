@@ -24,7 +24,7 @@ updates:
 
   # The Tauri shell.
   - package-ecosystem: cargo
-    directory: /tauri
+    directory: /src-tauri
     schedule:
       interval: weekly
     commit-message:

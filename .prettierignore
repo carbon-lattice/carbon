@@ -1,13 +1,13 @@
 # Build output
 dist/
-tauri/target/
+src-tauri/target/
 
 # Generated files
-tauri/gen/
+src-tauri/gen/
 
 # Lock files
 bun.lock
-tauri/Cargo.lock
+src-tauri/Cargo.lock
 
 # What makepkg leaves next to the PKGBUILD (see its .gitignore)
 packaging/arch/src/

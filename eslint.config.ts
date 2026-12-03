@@ -33,8 +33,8 @@ const noTauri: [string, string] = [
 export default defineConfig([
   globalIgnores([
     "dist",
-    "tauri/target",
-    "tauri/gen",
+    "src-tauri/target",
+    "src-tauri/gen",
     "website/dist",
     "website/.astro",
   ]),

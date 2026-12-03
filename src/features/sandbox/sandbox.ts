@@ -25,7 +25,7 @@ const NAMES: Record<Language, string> = {
  * Makes the sandbox afresh in `cacheFolder`, a copy of the sample notes in
  * `language`, and resolves with its path. What was changed in it the last
  * time is gone. It lives under `sandbox/` there, the folder the app lets
- * its commands reach (`tauri/src/lib.rs`).
+ * its commands reach (`src-tauri/src/lib.rs`).
  */
 export async function prepareSandbox(
   fs: FileSystem,

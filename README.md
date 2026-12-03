@@ -70,7 +70,7 @@ carbon/
     features/           # editor, file tree, backlinks, search, tags, graph
     shells/             # layout per form factor (desktop first)
     platform/           # Tauri adapters for the core (file system, database)
-  tauri/                # Tauri: config, plugin registration, a few small commands
+  src-tauri/            # Tauri: config, plugin registration, a few small commands
   README.md
   ARCHITECTURE.md
 ```

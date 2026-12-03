@@ -1,7 +1,7 @@
 import type { Trash } from "@carbon/core";
 import { invoke } from "@tauri-apps/api/core";
 
-/** `Trash` on top of the `move_to_trash` command in `tauri/src/lib.rs`. */
+/** `Trash` on top of the `move_to_trash` command in `src-tauri/src/lib.rs`. */
 export const tauriTrash: Trash = {
   async moveToTrash(path) {
     try {

@@ -27,5 +27,5 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: carbon-windows-${{ github.sha }}
-          path: tauri/target/release/bundle/nsis/*.exe
+          path: src-tauri/target/release/bundle/nsis/*.exe
           if-no-files-found: error

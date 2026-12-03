@@ -1,13 +1,13 @@
 name: CodeQL Rust
 
-# Code scanning of the Rust shell (tauri/): it reads all the crates Tauri
+# Code scanning of the Rust shell (src-tauri/): it reads all the crates Tauri
 # is built of and takes minutes, so it runs only when the shell changes,
 # and once a week. A newer push cancels the run before it.
 on:
   push:
     branches: [main]
     paths: &rust
-      - "tauri/**"
+      - "src-tauri/**"
   pull_request:
     paths: *rust
   schedule:

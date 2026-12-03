@@ -3,7 +3,7 @@ import { POINTER_LEFT_WINDOW } from "../ui/pointer-outside";
 
 /**
  * Passes on to the page the window telling that the pointer left it
- * (`tauri/src/lib.rs`), as the DOM event `POINTER_LEFT_WINDOW`: WebKitGTK
+ * (`src-tauri/src/lib.rs`), as the DOM event `POINTER_LEFT_WINDOW`: WebKitGTK
  * does not tell it on Wayland. Once, at start.
  */
 export function forwardPointerLeaves(): void {

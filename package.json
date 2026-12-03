@@ -20,7 +20,7 @@
     "preview": "vite preview",
     "gen:vault": "bun scripts/generate-vault.ts",
     "bench": "bun packages/core/bench/bench.ts",
-    "icons": "tauri icon tauri/app-icon.svg --output tauri/icons && rm -rf tauri/icons/android tauri/icons/ios",
+    "icons": "tauri icon src-tauri/app-icon.svg --output src-tauri/icons && rm -rf src-tauri/icons/android src-tauri/icons/ios",
     "tauri": "tauri",
     "test": "bun test",
     "e2e": "bun scripts/e2e.ts",

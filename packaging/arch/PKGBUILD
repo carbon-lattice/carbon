@@ -39,7 +39,7 @@ prepare() {
   bun install --frozen-lockfile
 
   export RUSTUP_TOOLCHAIN=stable
-  cargo fetch --locked --manifest-path tauri/Cargo.toml \
+  cargo fetch --locked --manifest-path src-tauri/Cargo.toml \
     --target "$(rustc -vV | sed -n 's/host: //p')"
 }
 
@@ -65,19 +65,19 @@ package() {
 
   # Cargo names the binary `carbon`; it is installed under the name of
   # the package, as are its icons and desktop file.
-  install -Dm755 "tauri/target/release/$_appname" "$pkgdir/usr/bin/$pkgname"
+  install -Dm755 "src-tauri/target/release/$_appname" "$pkgdir/usr/bin/$pkgname"
 
-  install -Dm644 tauri/icons/32x32.png \
+  install -Dm644 src-tauri/icons/32x32.png \
     "$pkgdir/usr/share/icons/hicolor/32x32/apps/$pkgname.png"
-  install -Dm644 tauri/icons/64x64.png \
+  install -Dm644 src-tauri/icons/64x64.png \
     "$pkgdir/usr/share/icons/hicolor/64x64/apps/$pkgname.png"
-  install -Dm644 tauri/icons/128x128.png \
+  install -Dm644 src-tauri/icons/128x128.png \
     "$pkgdir/usr/share/icons/hicolor/128x128/apps/$pkgname.png"
-  install -Dm644 tauri/icons/128x128@2x.png \
+  install -Dm644 src-tauri/icons/128x128@2x.png \
     "$pkgdir/usr/share/icons/hicolor/256x256/apps/$pkgname.png"
-  install -Dm644 tauri/icons/icon.png \
+  install -Dm644 src-tauri/icons/icon.png \
     "$pkgdir/usr/share/icons/hicolor/512x512/apps/$pkgname.png"
-  install -Dm644 tauri/app-icon.svg \
+  install -Dm644 src-tauri/app-icon.svg \
     "$pkgdir/usr/share/icons/hicolor/scalable/apps/$pkgname.svg"
 
   # The same entry as the deb that Tauri makes.
