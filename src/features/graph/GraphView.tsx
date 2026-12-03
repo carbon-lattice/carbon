@@ -36,13 +36,20 @@ export function GraphView({ vault, current, onOpen, onClose }: GraphViewProps) {
         onOpen(path, newTab);
         return;
       }
-      vault.notes.create(path).then(
-        () => onOpen(path, newTab),
-        // Made meanwhile, by another program or a link: open it all the same.
-        () => onOpen(path, newTab),
-      );
+      // Where new notes go, as a link to it would make it.
+      void vault.notes
+        .newNotePath(path, current)
+        .catch(() => path)
+        .then((placed) =>
+          vault.notes.create(placed).then(
+            () => onOpen(placed, newTab),
+            // Made meanwhile, by another program or a link: open it all
+            // the same.
+            () => onOpen(placed, newTab),
+          ),
+        );
     },
-    [data, vault, onOpen],
+    [data, vault, current, onOpen],
   );
   return (
     <GraphCanvas

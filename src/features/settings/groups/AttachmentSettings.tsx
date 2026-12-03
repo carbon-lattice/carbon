@@ -9,9 +9,9 @@ import {
 import {
   ATTACHMENT_PLACES,
   locationFor,
-  useAttachmentLocation,
   type AttachmentPlace,
-} from "../use-attachment-location";
+} from "../attachment-location";
+import { useVaultFolders, useVaultSetting } from "../use-vault-setting";
 import { Row, Rows } from "./SettingsRows";
 
 const PLACE_LABELS: Record<AttachmentPlace, MessageKey> = {
@@ -29,7 +29,13 @@ const PLACE_LABELS: Record<AttachmentPlace, MessageKey> = {
 export function AttachmentSettings() {
   const t = useT();
   const { vault } = useVaultSession();
-  const { location, folders, set } = useAttachmentLocation(vault);
+  const [location, set] = useVaultSetting(
+    vault,
+    (v) => v.attachments.location(),
+    (v, value) => v.attachments.setLocation(value),
+    "where attachments go",
+  );
+  const folders = useVaultFolders(vault);
   if (location === null) return null;
   return (
     <Rows title={t("settings.attachments")}>

@@ -25,6 +25,7 @@ import {
 } from "../../../ui/dialog/QuestionDialog";
 import { secondaryButton } from "../../../ui/button-styles";
 import { AttachmentSettings } from "./AttachmentSettings";
+import { NewNoteSettings } from "./NewNoteSettings";
 import { Row, Rows } from "./SettingsRows";
 import type { Help } from "./use-help";
 import { StopwatchIcon } from "../../../ui/icons";
@@ -69,6 +70,7 @@ export function GeneralSettings({ help }: { help: Help }) {
           />
         </Row>
       </Rows>
+      <NewNoteSettings />
       <AttachmentSettings />
       {canCheck && (
         <Rows title={t("updates.title")}>

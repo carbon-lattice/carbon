@@ -1,4 +1,9 @@
-import type { NotePath, TitleHit, Vault } from "@carbon-lattice/core";
+import {
+  placeNewNote,
+  type NotePath,
+  type TitleHit,
+  type Vault,
+} from "@carbon-lattice/core";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useCommands } from "../commands/commands";
 import { useT } from "../i18n/i18n";
@@ -35,8 +40,8 @@ export interface QuickSwitcher {
 /**
  * The quick switcher: Ctrl+O (Cmd+O on a Mac) opens it with the notes
  * opened last, typing narrows the notes by title, and a note that is not
- * there can be made, at the vault root or in the folders typed before
- * its name. It is the one way to make a note by its name: there is no
+ * there can be made, where new notes go (a setting of the vault) or in
+ * the folders typed before its name. It is the one way to make a note by its name: there is no
  * dialog of its own for that.
  */
 export function useQuickSwitcher(vault: Vault): QuickSwitcher {
@@ -122,11 +127,32 @@ export function useQuickSwitcher(vault: Vault): QuickSwitcher {
     };
   }, [vault, isOpen, query, recent]);
 
+  // Where a note by a name alone goes, for the note shown now: read as
+  // the switcher opens, as the setting may have changed meanwhile.
+  const [placed, setPlaced] = useState<{
+    current: NotePath | null;
+    folder: string;
+  } | null>(null);
+  useEffect(() => {
+    if (!isOpen) return;
+    let stale = false;
+    vault.notes.newNoteFolder(current).then(
+      (folder) => !stale && setPlaced({ current, folder }),
+      () => !stale && setPlaced({ current, folder: "" }),
+    );
+    return () => {
+      stale = true;
+    };
+  }, [vault, isOpen, current]);
+  const folder = placed?.current === current ? placed.folder : null;
+
   // Until the hits for this query come, nothing is offered: neither the
   // hits of an older one, nor a new note where one may be already.
-  const pending = answer.query !== query;
-  const hits = pending ? [] : answer.hits;
-  const path = newNotePath(query);
+  const pending = answer.query !== query || folder === null;
+  const hits = answer.query === query ? answer.hits : [];
+  const typed = newNotePath(query);
+  const path =
+    typed === null || folder === null ? null : placeNewNote(typed, folder);
   const exists =
     path !== null &&
     hits.some((hit) => hit.path.toLowerCase() === path.toLowerCase());

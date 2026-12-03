@@ -102,3 +102,25 @@ export function resolveNewInVault(root: string, path: NotePath): string {
 export function parentOf(absolute: string): string {
   return absolute.slice(0, absolute.lastIndexOf("/"));
 }
+
+/**
+ * A vault-relative path with "." and ".." resolved, `/` separated; `null`
+ * if it climbs out of the vault or is the root itself.
+ */
+export function normalizePath(path: string): string | null {
+  const segments: string[] = [];
+  for (const segment of path.replaceAll("\\", "/").split("/")) {
+    if (segment === "" || segment === ".") continue;
+    if (segment === "..") {
+      if (segments.length === 0) return null;
+      segments.pop();
+    } else segments.push(segment);
+  }
+  return segments.length === 0 ? null : segments.join("/");
+}
+
+/** The folder of a vault-relative path, "" for one at the root. */
+export function folderOf(path: string): string {
+  const slash = path.lastIndexOf("/");
+  return slash === -1 ? "" : path.slice(0, slash);
+}

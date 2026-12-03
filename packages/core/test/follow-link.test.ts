@@ -51,6 +51,31 @@ describe("vault.links.follow", () => {
     vault.close();
   });
 
+  test("creates a missing note by name where new notes go", async () => {
+    const { vault } = await openVault({ "a/src.md": "" });
+    await vault.notes.setNewNoteLocation({ kind: "folder", folder: "inbox" });
+    expect(await vault.links.follow("a/src.md", wiki("Idea"))).toEqual({
+      path: "inbox/Idea.md",
+      created: true,
+    });
+    // Found by its name there.
+    expect(await vault.links.follow("a/src.md", wiki("idea"))).toEqual({
+      path: "inbox/Idea.md",
+      created: false,
+    });
+    await vault.notes.setNewNoteLocation({ kind: "noteFolder" });
+    expect(await vault.links.follow("a/src.md", wiki("Other"))).toEqual({
+      path: "a/Other.md",
+      created: true,
+    });
+    // A link by path stays where it says.
+    expect(await vault.links.follow("a/src.md", wiki("b/Deep"))).toEqual({
+      path: "b/Deep.md",
+      created: true,
+    });
+    vault.close();
+  });
+
   test("creates a note by path, with its folders", async () => {
     const { vault } = await openVault({ "a/b/src.md": "" });
     expect(

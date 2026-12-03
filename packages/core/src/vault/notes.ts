@@ -13,6 +13,15 @@ import {
 } from "./entries";
 import { parentOf, resolveInVault, resolveNewInVault } from "./path";
 import { VaultError } from "../errors";
+import { CONFIG_FILE, readVaultConfig, writeVaultConfig } from "./config";
+import {
+  DEFAULT_NEW_NOTE_LOCATION,
+  NEW_NOTES_KEY,
+  newNoteFolder,
+  parseNewNoteLocation,
+  placeNewNote,
+  type NewNoteLocation,
+} from "./new-notes";
 
 /**
  * A write was rejected because the note on disk is not the version the
@@ -100,6 +109,46 @@ export class Notes {
    * something already exists at `path`. Without `content` it starts with
    * the text `setNewNoteText` gives.
    */
+  /**
+   * Where a new note goes when no folder is chosen for it, as
+   * `.carbon/config.json` says: read each time, so a change made by hand
+   * or on another device counts at once.
+   */
+  async newNoteLocation(): Promise<NewNoteLocation> {
+    const config = await readVaultConfig(this.context.root, this.context.fs);
+    return (
+      parseNewNoteLocation(config[NEW_NOTES_KEY]) ?? DEFAULT_NEW_NOTE_LOCATION
+    );
+  }
+
+  /** Sets where new notes go, in `.carbon/config.json`. */
+  async setNewNoteLocation(location: NewNoteLocation): Promise<void> {
+    const { root, fs, own } = this.context;
+    await writeVaultConfig(root, fs, NEW_NOTES_KEY, location);
+    await own.wrote(`${root}/${CONFIG_FILE}`);
+  }
+
+  /**
+   * The folder a new note goes to when none is chosen for it, made while
+   * the note `current` is open ("" for the root), as `newNoteLocation`.
+   */
+  async newNoteFolder(current?: NotePath | null): Promise<string> {
+    return newNoteFolder(await this.newNoteLocation(), current);
+  }
+
+  /**
+   * The path for a new note named `name` (as "Idea.md") with no folder
+   * chosen for it: in `newNoteFolder`. A name with folders of its own
+   * stays as it is.
+   */
+  async newNotePath(
+    name: NotePath,
+    current?: NotePath | null,
+  ): Promise<NotePath> {
+    if (name.includes("/")) return name;
+    return placeNewNote(name, await this.newNoteFolder(current));
+  }
+
   async create(path: NotePath, content?: string): Promise<void> {
     content ??= this.newNoteText(path);
     const { root, fs, own } = this.context;

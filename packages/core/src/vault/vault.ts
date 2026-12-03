@@ -256,6 +256,7 @@ export class Vault {
       index,
       caughtUp,
       createNote: (path) => this.notes.create(path),
+      newNotePath: (name, current) => this.notes.newNotePath(name, current),
       read: (path) => this.notes.read(path),
       write: (path, text, baseHash) => this.notes.write(path, text, baseHash),
       rewrite,

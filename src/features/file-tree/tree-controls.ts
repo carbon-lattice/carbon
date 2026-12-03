@@ -13,8 +13,11 @@ export interface TreeState {
 export interface TreeActions {
   /** Opens every folder (`true`), or closes them all. */
   setAllExpanded(open: boolean): void;
-  /** Starts typing a name for a new item next to the selection. */
-  startNew(what: "note" | "folder"): void;
+  /**
+   * Starts typing a name for a new item next to the selection, or in
+   * `parent` (`FileTree.startNew`).
+   */
+  startNew(what: "note" | "folder", parent?: string): void;
 }
 
 const NONE: TreeState = { hasFolders: false, anyOpen: false };

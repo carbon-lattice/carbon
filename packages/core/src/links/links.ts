@@ -26,6 +26,11 @@ export interface LinksContext {
   caughtUp(): Promise<IndexStore>;
   /** `Notes.create`: a new, empty note, with its folders. */
   createNote(path: NotePath): Promise<void>;
+  /**
+   * `Notes.newNotePath`: where a new note by a name alone goes, made from
+   * the note `current`.
+   */
+  newNotePath(name: NotePath, current: NotePath): Promise<NotePath>;
   /** `Notes.read`. */
   read(path: NotePath): Promise<string>;
   /** `Notes.write`: rejects if the note is not `baseHash` any more. */
@@ -173,8 +178,8 @@ export class Links {
   /**
    * The note to open for a link written in the note at `source`: the one
    * it points to, or a new, empty note where the link would find it by
-   * path (`linkPath`). A wiki link by name, `[[Idea]]`, gets its note at
-   * the vault root. `null` if no note can be made for it: a link above the
+   * path (`linkPath`). A wiki link by name, `[[Idea]]`, gets its note
+   * where new notes go (`Notes.newNotePath`): found by its name there too. `null` if no note can be made for it: a link above the
    * vault root, or to a file that is not a note, as `[[file.pdf]]`
    * (`linksToFile`). Rejects if the note cannot be created, such as for a
    * name the file system refuses.
@@ -185,8 +190,14 @@ export class Links {
   ): Promise<FollowedLink | null> {
     const found = await this.resolve(source, link);
     if (found !== null) return { path: found, created: false };
-    const path = linkPath(source, link);
-    if (path === null || linksToFile(link)) return null;
+    const written = linkPath(source, link);
+    if (written === null || linksToFile(link)) return null;
+    // "[[#Heading]]" is the note it is written in, not one by a name.
+    const byName =
+      link.kind === "wiki" && link.target !== "" && !written.includes("/");
+    const path = byName
+      ? await this.context.newNotePath(written, source)
+      : written;
     try {
       await this.context.createNote(path);
     } catch (error) {

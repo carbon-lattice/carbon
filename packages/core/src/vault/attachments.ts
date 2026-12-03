@@ -1,7 +1,13 @@
 import type { NotePath } from "../types";
 import { CONFIG_FILE, readVaultConfig, writeVaultConfig } from "./config";
 import { makeFolders, type VaultContext } from "./entries";
-import { parentOf, resolveInVault, resolveNewInVault } from "./path";
+import {
+  folderOf,
+  normalizePath as normalize,
+  parentOf,
+  resolveInVault,
+  resolveNewInVault,
+} from "./path";
 
 /**
  * The folder offered for attachments, from the vault root or beside the
@@ -145,8 +151,7 @@ export function attachmentFolder(
   location: AttachmentLocation,
   note?: NotePath,
 ): string {
-  const noteFolder =
-    note === undefined || !note.includes("/") ? "" : parentOf(note);
+  const noteFolder = note === undefined ? "" : folderOf(note);
   switch (location.kind) {
     case "root":
       return "";
@@ -220,19 +225,6 @@ function decodeTarget(target: string): string | null {
     // A stray "%" that is not an escape: take the address as written.
     return address;
   }
-}
-
-/** Resolves "." and ".."; `null` if the path climbs out of the vault. */
-function normalize(path: string): string | null {
-  const segments: string[] = [];
-  for (const segment of path.replaceAll("\\", "/").split("/")) {
-    if (segment === "" || segment === ".") continue;
-    if (segment === "..") {
-      if (segments.length === 0) return null;
-      segments.pop();
-    } else segments.push(segment);
-  }
-  return segments.length === 0 ? null : segments.join("/");
 }
 
 /** A file name that is one visible path segment on every system. */

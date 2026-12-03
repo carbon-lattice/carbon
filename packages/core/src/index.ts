@@ -27,6 +27,12 @@ export {
   DEFAULT_ATTACHMENT_LOCATION,
 } from "./vault/attachments";
 export type { AttachmentLocation, Attachments } from "./vault/attachments";
+export {
+  DEFAULT_NEW_NOTE_LOCATION,
+  newNoteFolder,
+  placeNewNote,
+} from "./vault/new-notes";
+export type { NewNoteLocation } from "./vault/new-notes";
 export { Autosave } from "./vault/autosave";
 export type { AutosaveOptions, SaveState } from "./vault/autosave";
 export type { Notes } from "./vault/notes";

@@ -92,8 +92,12 @@ export interface FileTree {
   /** Arrow left: closes the folder, or goes to the parent folder. */
   collapseOrLeave(): void;
 
-  /** Starts typing a name for a new item next to the selection. */
-  startNew(what: "note" | "folder"): void;
+  /**
+   * Starts typing a name for a new item next to the selection, or in
+   * `parent` (relative to the vault root), which is made if it is not
+   * there yet.
+   */
+  startNew(what: "note" | "folder", parent?: string): void;
   startRename(): void;
   commitEdit(text: string): void;
   cancelEdit(): void;
@@ -578,9 +582,28 @@ export function useFileTree(
       }
     },
 
-    startNew(what) {
-      if (targetFolder !== root) expand(targetFolder);
-      setEdit({ kind: "new", what, parent: targetFolder });
+    startNew(what, parent) {
+      if (parent === undefined || parent === targetFolder) {
+        if (targetFolder !== root) expand(targetFolder);
+        setEdit({ kind: "new", what, parent: targetFolder });
+        return;
+      }
+      // Open down to it, so the field shows in its place.
+      setExpanded((current) => {
+        const next = new Set(current);
+        for (let at = parent; at !== root && at !== ""; at = parentOf(at)) {
+          next.add(at);
+        }
+        return next;
+      });
+      const begin = () => setEdit({ kind: "new", what, parent });
+      if (parent === root || find(parent) !== undefined) {
+        begin();
+        return;
+      }
+      vault.folders
+        .create(parent)
+        .then(begin, (reason: unknown) => setError(errorText(reason)));
     },
     startRename() {
       // Several rows picked: which one to rename is not clear.
