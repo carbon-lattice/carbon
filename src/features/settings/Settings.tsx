@@ -15,7 +15,13 @@ import { GeneralSettings } from "./groups/GeneralSettings";
 import { ModuleSettings } from "./groups/ModuleSettings";
 import { GroupTabs } from "./groups/GroupTabs";
 import { NoteSettings } from "./groups/NoteSettings";
-import { GROUPS, type SettingsGroup } from "./groups/settings-groups";
+import {
+  GROUPS,
+  MODULE_GROUPS,
+  useModuleGroups,
+  type SettingsGroup,
+} from "./groups/settings-groups";
+import { HistorySettings } from "./groups/HistorySettings";
 import { ShortcutSettings } from "./groups/ShortcutSettings";
 import { useHelp } from "./groups/use-help";
 
@@ -87,7 +93,14 @@ export function Settings({
   const language = useLanguage();
   const [open, setOpen] = useDialog("settings");
   /** The group shown: the last one, while the app runs. */
-  const [group, setGroup] = useState<SettingsGroup>("general");
+  const [chosen, setGroup] = useState<SettingsGroup>("general");
+  // The group of a module turned off is gone: its list shows instead.
+  const modules = useModuleGroups();
+  const group =
+    MODULE_GROUPS.some((g) => g.group === chosen) &&
+    !modules.some((g) => g.group === chosen)
+      ? "modules"
+      : chosen;
   /** The tab of the group shown, which takes the focus as it opens. */
   const groupTab = useRef<HTMLButtonElement>(null);
 
@@ -158,8 +171,8 @@ export function Settings({
           <div className="mx-auto flex max-w-[600px] flex-col gap-6 px-8 pt-6 pb-8">
             <h2 className="text-h2 font-semibold">
               {t(
-                GROUPS.find((g) => g.group === group)?.label ??
-                  "settings.general",
+                [...GROUPS, ...MODULE_GROUPS].find((g) => g.group === group)
+                  ?.label ?? "settings.general",
               )}
             </h2>
             {group === "general" && <GeneralSettings help={help} />}
@@ -167,7 +180,8 @@ export function Settings({
             {group === "fonts" && <FontSettings listFonts={listFonts} />}
             {group === "notes" && <NoteSettings />}
             {group === "editor" && <EditorSettings />}
-            {group === "modules" && <ModuleSettings />}
+            {group === "modules" && <ModuleSettings onShow={setGroup} />}
+            {group === "history" && <HistorySettings />}
             {group === "shortcuts" && <ShortcutSettings />}
           </div>
         </ScrollArea>

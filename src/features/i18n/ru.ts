@@ -305,6 +305,7 @@ export const ru: Record<keyof typeof en, Message> = {
   "modules.history": "История версий",
   "modules.history.about":
     "Сохраняет прежние версии заметок по мере правки, чтобы сравнить и вернуть",
+  "modules.settings": "Настройки модуля «{name}»",
   "notifications.clear": "Очистить",
   "notifications.dismiss": "Убрать",
   "notifications.empty": "Уведомлений нет",

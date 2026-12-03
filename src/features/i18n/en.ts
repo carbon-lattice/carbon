@@ -301,6 +301,7 @@ export const en = {
   "modules.history": "Version history",
   "modules.history.about":
     "Keeps earlier versions of notes as you edit them, to compare and bring back",
+  "modules.settings": "Settings of {name}",
   "notifications.clear": "Clear all",
   "notifications.dismiss": "Dismiss",
   "notifications.empty": "No notifications",
