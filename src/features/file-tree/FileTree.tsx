@@ -1,6 +1,13 @@
 import { ContextMenu } from "@base-ui/react/context-menu";
 import type { TreeNode, Vault } from "@carbon/core";
-import { Fragment, useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
+import {
+  Fragment,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent,
+} from "react";
 import { isWithin, joinPath, nameOf, parentOf } from "../../lib/paths";
 import { labelOf, type TreeRow, type TreeScope } from "./tree-rows";
 import { useFileTree } from "./use-file-tree";

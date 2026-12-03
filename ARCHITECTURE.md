@@ -97,6 +97,7 @@ carbon/
       test/
         fakes/              # in-memory platform (file system, watcher, SQLite, trash) for tests
   src/                      # the Carbon application: one Tauri project for all platforms
+    lib/                    # shared helpers: signals, storage, paths, numbers
     ui/                     # base components: icons, menus, dialogs, buttons, tooltips
     features/               # editor, file-tree, backlinks, search, tags, graph, settings
     shells/
@@ -426,14 +427,24 @@ Measured on 2026-11-16 on the author's Linux machine, in a release build made wi
 
 ### Layers of the app
 
-The application in `src/` has three layers of React code over the core. Each may import only from the layers below it; ESLint enforces it (`no-restricted-imports` in `eslint.config.ts`).
+The application in `src/` has three layers of React code over shared helpers and the core. Each may import only from the layers below it; ESLint enforces it (`no-restricted-imports` in `eslint.config.ts`).
 
 | Layer                | Folder                          | Knows about                                                |
 | -------------------- | ------------------------------- | ---------------------------------------------------------- |
 | Shell                | `src/shells/*`                  | Features, base components, the core                        |
 | Features             | `src/features/*`                | Other features, base components, the core (never a shell)  |
 | Base components      | `src/ui/`                       | React, base-ui and the translations (`features/i18n`) only |
+| Shared helpers       | `src/lib/`                      | React and the types of the core only                       |
 | Platform and workers | `src/platform/`, `src/workers/` | The core interfaces                                        |
+
+**Shared helpers (`src/lib/`).** Small functions every layer uses, with tests, knowing nothing of the app above them:
+
+- `signal.ts`: `createSignal()` and `useSignal(signal, read)`, the state of a module read by components (which dialog is open, what is dragged, the preferences). A module that keeps state of its own uses it, not a set of listeners of its own.
+- `storage.ts`: `readStored`, `readStoredJson`, `writeStored`, `writeStoredJson`, `removeStored`: localStorage that may be missing or full, read as nothing and written as a no-op then.
+- `paths.ts`: vault-relative paths (`parentOf`, `nameOf`, `titleOf`, `folderLabel`, `joinPath`, `isWithin`, `rebase`, `findNode`).
+- `numbers.ts` (`clamp`), `guards.ts` (`isRecord`), `motion.ts` (`prefersReducedMotion`).
+
+A helper written a second time moves here. The translation of errors stays in `features/i18n/error-text.ts` (`errorText`): it needs the texts.
 
 **Base components (`src/ui/`).** What every feature draws with, in the look of the app (ADR-036). No feature logic, no vault, no Tauri:
 
@@ -450,10 +461,10 @@ Before writing markup in a feature, look in `src/ui/` for the part: a button wit
 - `editor/`: `NoteEditor` (one open note), `MarkdownEditor` (the React component of CodeMirror), with `editor-setup.ts` (the extensions of a note in their order, the hosts that reach the note), `use-editor-compartments.ts` (options switched in place) and `editor-text.ts` (a new text shown, the place in the view kept); `note-session.ts` and `use-note-document.ts`, and helpers shared by the parts below.
 - `editor/header/`: the bar above a note (`NoteHeader`, the name and title fields, the mode menu, the menu of more, the menu of its parts). `editor/stats/`: the bar below it and the save indicator.
 - `editor/context-menu/`: the menu of the right button: `useEditorMenu` (what it was opened on, what its items do), `TargetItems` (heading, link, image, table, code), `EditItems`, `NoteLookItems`, `PaneItems` (split, close the pane or the tab).
-- `editor/formatting/`: the formatting commands, the formatting bar (`FormatBar`, `FormatBarMenu`, `HeadingMenu`, `format-buttons.ts`), tidying a note, list input.
-- `editor/live-preview/`, `editor/code/`, `editor/table/`, `editor/images/`, `editor/links/`: the decorations of live preview and the code, tables, images, links and tags they draw. A large preview is split by layer, the decorations on top: `images/` has `live-preview-image.ts` over `image-widgets.ts`, `image-reveal.ts`, `image-sizes.ts` and `image-host.ts`, with `image-input.ts` apart; `table/` has `live-preview-table.ts` over `drawn-table.ts`, `table-model.ts` and `table-places.ts`.
+- `editor/formatting/`: the formatting commands (`inline-marks.ts`, `insert-links.ts`, `comments.ts`, `block-format.ts` over the shared helpers of `formatting.ts`), the formatting bar (`FormatBar`, `FormatBarMenu`, `HeadingMenu`, `format-buttons.ts`), tidying a note, list input.
+- `editor/live-preview/`, `editor/code/`, `editor/table/`, `editor/images/`, `editor/links/`: the decorations of live preview and the code, tables, images, links and tags they draw. A large preview is split by layer, the decorations on top: `images/` has `live-preview-image.ts` over `image-widgets.ts`, `image-reveal.ts`, `image-sizes.ts` and `image-host.ts`, with `image-input.ts` apart; `table/` has `live-preview-table.ts` over `drawn-table.ts`, `table-selection-frame.ts`, `table-cells.ts`, `table-model.ts` and `table-places.ts`; `live-preview/` has `live-preview-frontmatter.ts` over `frontmatter-widget.ts`, `frontmatter-source.ts`, `frontmatter-theme.ts` and `frontmatter-state.ts`, `live-preview.ts` over `live-preview-widgets.ts` and `live-preview-theme.ts`, `live-preview-embed.ts` over `embed-lines.ts` and `embed-widget.ts`. Find and replace is `find-replace.ts` over `find-panel.ts` and `find-matches.ts`; the DOM of CodeMirror panels and widgets is built with `widget-dom.ts`.
 
-Other large features follow the same rule: `settings/groups/` holds one file per group of the settings dialog with the rows they share (`SettingsRows`); `graph/` parts the canvas (`GraphCanvas`, with `use-graph-pointer.ts` and the pure `graph-highlight.ts`) from the views that use it (`GraphView`, `LocalGraphView`); `emoji/` parts where an emoji goes (`emoji-target.ts`) from the panel and the grid; `file-tree/` has its menu and notices beside the tree, and its hook (`use-file-tree.ts`) over the pure `tree-rows.ts` and `tree-history.ts` (undo and redo) and `use-tree-listing.ts`; `workspace/` has the reducer of the tabs (`workspace-state.ts`) over the tree of splits (`layout-tree.ts`), and reading it back (`workspace-parse.ts`). What two features share and no base component should know (it opens notes) goes in a feature of its own: `facets/` holds what the tags and the properties panels share, the rename menu of a list (`RenameContextMenu`) and the notes of the key picked (`FacetNotes`).
+Other large features follow the same rule: `settings/groups/` holds one file per group of the settings dialog with the rows they share (`SettingsRows`); `graph/` parts the canvas (`GraphCanvas`, with `use-graph-pointer.ts` and the pure `graph-highlight.ts`) from the views that use it (`GraphView`, `LocalGraphView`); `emoji/` parts where an emoji goes (`emoji-target.ts`) from the panel and the grid; `file-tree/` has its menu and notices beside the tree, and its hook (`use-file-tree.ts`) over the pure `tree-rows.ts` and `tree-history.ts` (undo and redo) and `use-tree-listing.ts`; `FileTree.tsx` takes its keys (`tree-keys.ts`), dragging (`use-tree-drag.ts`) and commands (`use-tree-commands.ts`) from beside it; `workspace/` has the reducer of the tabs (`workspace-state.ts`) over the tree of splits (`layout-tree.ts`), and reading it back (`workspace-parse.ts`). What two features share and no base component should know (it opens notes) goes in a feature of its own: `facets/` holds what the tags and the properties panels share, the rename menu of a list (`RenameContextMenu`) and the notes of the key picked (`FacetNotes`).
 
 **Shells (`src/shells/<form factor>/`).** Where the features are mounted and how the panels are arranged, nothing more. The desktop shell:
 
