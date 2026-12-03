@@ -20,7 +20,7 @@ if (APP === undefined || CACHE === undefined) {
   throw new Error("Run the end-to-end tests with `bun run e2e`");
 }
 
-/** Where `bun run e2e` puts its copy of `fixtures/test-vault`. */
+/** Where `bun run e2e` puts its copy of `test/fixtures/test-vault`. */
 const VAULT = join(CACHE, "io.github.hexlabelposition.carbon", "test-vault");
 
 let app: Session;

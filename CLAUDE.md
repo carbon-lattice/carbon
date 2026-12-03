@@ -41,7 +41,7 @@ bun run release               # bump the version, signed tag, push (scripts/rele
 
 CI runs typecheck, lint, format:check and `bun test`; run them all before considering a change done.
 
-`bun run e2e` (`scripts/e2e.ts`) starts Vite if needed, builds the debug app with cargo, and runs `tauri-driver` with an isolated profile in a temp folder against `fixtures/test-vault`, so the user's vaults and settings are never touched. It needs `tauri-driver` and WebKitWebDriver.
+`bun run e2e` (`scripts/e2e.ts`) starts Vite if needed, builds the debug app with cargo, and runs `tauri-driver` with an isolated profile in a temp folder against `test/fixtures/test-vault`, so the user's vaults and settings are never touched. It needs `tauri-driver` and WebKitWebDriver.
 
 ## Architecture
 

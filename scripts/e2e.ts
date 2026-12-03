@@ -5,7 +5,7 @@
  *    build of the app loads its interface from there;
  * 2. the debug build of the app, with `cargo build`;
  * 3. a profile of its own in a temporary folder, so the user's vaults
- *    and settings are never touched: a copy of `fixtures/test-vault` in
+ *    and settings are never touched: a copy of `test/fixtures/test-vault` in
  *    its cache, and settings that open it at start;
  * 4. `tauri-driver`, with that profile;
  * 5. the tests, with `bun test`.
@@ -119,7 +119,9 @@ async function main(): Promise<number> {
   // commands reach (`tauri/src/lib.rs`), left open as the app was closed:
   // it opens at start, with no dialog to pick it in.
   const vault = join(profile, "cache", IDENTIFIER, "test-vault");
-  await cp(join(ROOT, "fixtures", "test-vault"), vault, { recursive: true });
+  await cp(join(ROOT, "test", "fixtures", "test-vault"), vault, {
+    recursive: true,
+  });
   const config = join(profile, "config", IDENTIFIER);
   await mkdir(config, { recursive: true });
   await writeFile(
@@ -131,7 +133,7 @@ async function main(): Promise<number> {
 
   const tests = spawnSync(
     "bun",
-    ["test", "--timeout", "120000", "./e2e/main-flows.e2e.ts"],
+    ["test", "--timeout", "120000", "./test/e2e/main-flows.e2e.ts"],
     {
       cwd: ROOT,
       stdio: "inherit",

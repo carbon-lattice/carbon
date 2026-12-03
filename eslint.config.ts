@@ -107,7 +107,12 @@ export default defineConfig([
 
   // Scripts and config files run in Bun or Node.
   {
-    files: ["scripts/**", "e2e/**", "*.config.{js,ts}", "website/*.config.ts"],
+    files: [
+      "scripts/**",
+      "test/e2e/**",
+      "*.config.{js,ts}",
+      "website/*.config.ts",
+    ],
     languageOptions: { globals: globals.node },
   },
 
