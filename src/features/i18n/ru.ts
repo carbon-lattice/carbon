@@ -304,6 +304,7 @@ export const ru: Record<keyof typeof en, Message> = {
   "notifications.clear": "Очистить",
   "notifications.dismiss": "Убрать",
   "notifications.empty": "Уведомлений нет",
+  "notifications.show": "Показать уведомления",
   "notifications.title": "Уведомления",
   "notifications.unread": "Уведомления: есть новые",
   "outline.empty": "Заголовков нет",
@@ -648,6 +649,9 @@ export const ru: Record<keyof typeof en, Message> = {
   "theme.light": "Тема: светлая",
   "theme.system": "Тема: как в системе",
   "toolbar.resetOrder": "Сбросить порядок кнопок",
+  "topRow.calendarButton": "Кнопка календаря",
+  "topRow.graphButton": "Кнопка графа",
+  "topRow.notificationsButton": "Кнопка уведомлений",
   "trash.cancel": "Отмена",
   "trash.confirmDelete":
     "Из системной корзины его ещё можно будет вернуть. Удаление навсегда отменить нельзя.",

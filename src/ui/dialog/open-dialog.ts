@@ -7,6 +7,7 @@ export type DialogId =
   | "switcher"
   | "tabs"
   | "settings"
+  | "notifications"
   | "search"
   | "trashConfirm"
   | "trashPreview"

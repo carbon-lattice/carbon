@@ -8,11 +8,17 @@ import {
   toolbarPreference,
 } from "../../features/settings/toolbar";
 import { SettingsOpener } from "../../features/settings/Settings";
-import { hiddenPanelButtonsPreference } from "../../features/settings/panel-buttons";
+import {
+  hiddenTopRowButtonsPreference,
+  type TopRowButtonId,
+} from "../../features/settings/top-row-buttons";
 import { StartScreen } from "../../features/start/StartScreen";
 import { timing } from "../../features/vault/timing";
 import { StartupHost } from "../../features/startup/StartupHost";
-import { NotificationsButton } from "../../features/notifications/NotificationsButton";
+import {
+  NotificationsButton,
+  NotificationsDialog,
+} from "../../features/notifications/NotificationsButton";
 import { useVaultSession } from "../../features/vault/vault-session";
 import { SandboxButton } from "../../features/sandbox/SandboxButton";
 import { WorkspaceProvider } from "../../features/workspace/WorkspaceProvider";
@@ -136,7 +142,8 @@ export function DesktopShell({
   useFileDropGuard();
   useContextMenuGuard();
   // Hidden from the menu of the right button on the top row.
-  const hiddenPanelButtons = hiddenPanelButtonsPreference.use();
+  const hiddenButtons = hiddenTopRowButtonsPreference.use();
+  const shownButton = (id: TopRowButtonId) => !hiddenButtons.includes(id);
   useTabFocusGuard();
   useEmojiChooserGuard();
   useClickFocusGuard();
@@ -298,19 +305,22 @@ export function DesktopShell({
           ) : undefined
         }
         tools={
-          vault !== null ? (
+          vault !== null &&
+          (shownButton("graph") ||
+            shownButton("calendar") ||
+            shownButton("notifications")) ? (
             <>
-              <GraphButton />
+              {shownButton("graph") && <GraphButton />}
               {/* Planned: greyed out until the calendar is there. */}
-              <CalendarButton />
-              <NotificationsButton />
+              {shownButton("calendar") && <CalendarButton />}
+              {shownButton("notifications") && <NotificationsButton />}
             </>
           ) : undefined
         }
         panels={
-          vault !== null && hiddenPanelButtons.length < 2 ? (
+          vault !== null && (shownButton("left") || shownButton("right")) ? (
             <>
-              {!hiddenPanelButtons.includes("left") && (
+              {shownButton("left") && (
                 <PanelToggle
                   side="left"
                   open={!sidebar.collapsed}
@@ -318,7 +328,7 @@ export function DesktopShell({
                   onToggle={toggleSidebar}
                 />
               )}
-              {!hiddenPanelButtons.includes("right") && (
+              {shownButton("right") && (
                 <PanelToggle
                   side="right"
                   open={rightPanel.open}
@@ -400,6 +410,7 @@ export function DesktopShell({
         <>
           <CommandPaletteHost />
           <SettingsOpener />
+          <NotificationsDialog />
         </>
       )}
     </div>

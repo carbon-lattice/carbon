@@ -300,6 +300,7 @@ export const en = {
   "notifications.clear": "Clear all",
   "notifications.dismiss": "Dismiss",
   "notifications.empty": "No notifications",
+  "notifications.show": "Show notifications",
   "notifications.title": "Notifications",
   "notifications.unread": "Notifications: something new",
   "outline.empty": "No headings",
@@ -607,6 +608,9 @@ export const en = {
   "theme.light": "Theme: Light",
   "theme.system": "Theme: Follow system",
   "toolbar.resetOrder": "Reset button order",
+  "topRow.calendarButton": "Calendar button",
+  "topRow.graphButton": "Graph button",
+  "topRow.notificationsButton": "Notifications button",
   "trash.cancel": "Cancel",
   "trash.confirmDelete":
     "From the system trash it can still be got back. Deleting for good cannot be undone.",
