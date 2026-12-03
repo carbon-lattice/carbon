@@ -4,6 +4,7 @@
  */
 import { MAX_HISTORY, Tab, WorkspaceState } from "./workspace-state";
 import { LayoutNode, normalSizes, panesOf } from "./layout-tree";
+import { isRecord } from "../../lib/guards";
 
 /**
  * The workspace read back from what `JSON.stringify` made of it, or
@@ -105,8 +106,4 @@ function isFreshId(id: unknown, ids: Set<number>): boolean {
   if (ids.has(id)) return false;
   ids.add(id);
   return true;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

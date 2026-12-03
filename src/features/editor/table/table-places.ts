@@ -1,3 +1,4 @@
+import { clamp } from "../../../lib/numbers";
 /*
  * The places of the cells of a drawn table and the ranges of cells
  * selected together, as plain values: the drawn table keeps the state,
@@ -30,9 +31,8 @@ export function rangeBounds(
   if (range === null) return null;
   const { anchor, head } = range;
   const last = rows - 1;
-  const clampRow = (row: number) => Math.min(Math.max(row, -1), last);
-  const clampColumn = (column: number) =>
-    Math.min(Math.max(column, 0), columns - 1);
+  const clampRow = (row: number) => clamp(row, -1, last);
+  const clampColumn = (column: number) => clamp(column, 0, columns - 1);
   return {
     top: clampRow(Math.min(anchor.row, head.row)),
     bottom: clampRow(Math.max(anchor.row, head.row)),

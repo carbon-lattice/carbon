@@ -40,6 +40,7 @@ import {
   type Place,
   type RangeBounds,
 } from "./table-places";
+import { clamp } from "../../../lib/numbers";
 
 /**
  * A selected cell, of a whole table or of cells selected together. Over a
@@ -700,7 +701,7 @@ export class DrawnTable {
           Math.max(head.row + arrow[0], -1),
           this.model.rows.length - 1,
         ),
-        column: Math.min(Math.max(head.column + arrow[1], 0), this.columns - 1),
+        column: clamp(head.column + arrow[1], 0, this.columns - 1),
       };
       if (event.shiftKey) this.select({ anchor, head: to });
       else {

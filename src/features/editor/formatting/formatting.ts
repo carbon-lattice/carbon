@@ -9,6 +9,7 @@ import {
   type TransactionSpec,
 } from "@codemirror/state";
 import type { SyntaxNode } from "@lezer/common";
+import { clamp } from "../../../lib/numbers";
 
 /**
  * Formatting of Markdown, as the buttons of the formatting bar do it.
@@ -392,7 +393,7 @@ export const toggleComment: FormatCommand = (state) => {
         { from: to, insert: "%%" },
       ];
       if (range.empty) {
-        const at = Math.min(Math.max(range.head, from), to) + 2;
+        const at = clamp(range.head, from, to) + 2;
         return { changes, range: EditorSelection.cursor(at) };
       }
       return { changes, range: EditorSelection.range(from + 2, to + 2) };

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { DEFAULT_FILTERS, type GraphFilters } from "./use-graph-data";
 import { readStoredJson, writeStoredJson } from "../../lib/storage";
+import { isRecord } from "../../lib/guards";
 
 const KEY = "carbon.graph.filters";
 
@@ -26,7 +27,7 @@ export function useGraphFilters(): {
 
 function load(): GraphFilters {
   const saved = readStoredJson(KEY);
-  if (typeof saved !== "object" || saved === null) return DEFAULT_FILTERS;
+  if (!isRecord(saved)) return DEFAULT_FILTERS;
   const { tag, orphans, missing, sizeByLinks, colorBy } =
     saved as Partial<GraphFilters>;
   return {

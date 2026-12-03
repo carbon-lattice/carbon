@@ -6,6 +6,7 @@ import {
   writeStored,
   writeStoredJson,
 } from "../../../lib/storage";
+import { isRecord } from "../../../lib/guards";
 
 /**
  * The sidebar width is a share of the window width, not pixels, so the
@@ -80,8 +81,8 @@ function load(): SidebarState {
   const state: SidebarState = { fraction: SIDEBAR_DEFAULT, collapsed: false };
   // Nothing saved yet, or not what this version wrote: the defaults.
   const saved = readStoredJson(STORAGE_KEY);
-  if (typeof saved !== "object" || saved === null) return state;
-  const { fraction, collapsed } = saved as Record<string, unknown>;
+  if (!isRecord(saved)) return state;
+  const { fraction, collapsed } = saved;
   if (typeof fraction === "number" && Number.isFinite(fraction)) {
     state.fraction = savedWidth(fraction, SIDEBAR_DEFAULT);
   }
