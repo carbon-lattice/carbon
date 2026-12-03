@@ -22,6 +22,8 @@ export function DialogCloseButton({
     <Tooltip label={t("common.close")} shortcut="Esc">
       <Dialog.Close
         aria-label={t("common.close")}
+        // Passed over by the focus as the dialog opens (`AppDialog`).
+        data-dialog-close
         className={cx(toolButton, small && "size-7", className)}
       >
         <CloseIcon className={small ? "size-4" : "size-5"} />

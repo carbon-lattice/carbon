@@ -126,8 +126,8 @@ export function Settings({
     <AppDialog
       open={open}
       onClose={() => setOpen(false)}
-      // The group shown, not the first control: that is the close button,
-      // whose tooltip would open. The arrows then go through the groups.
+      // The group shown, not the first control: the arrows then go through
+      // the groups.
       initialFocus={groupTab}
       // Centered by its margins, not moved back by half its size: a move of
       // half an odd size lands between pixels, and the text in it is drawn

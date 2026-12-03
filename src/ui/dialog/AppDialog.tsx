@@ -32,7 +32,10 @@ interface AppDialogProps {
   closeOnOutsidePress?: boolean;
   /** Whether it stays in the page, hidden, while closed. */
   keepMounted?: boolean;
-  /** What takes the focus when it opens: its first control by default. */
+  /**
+   * What takes the focus when it opens: by default its first control but
+   * the close button (`firstControl`).
+   */
   initialFocus?: RefObject<HTMLElement | null>;
   "aria-label"?: string;
   "aria-labelledby"?: string;
@@ -108,7 +111,13 @@ export function AppDialog({
           {...popupProps}
           {...aria}
           ref={popup}
-          initialFocus={initialFocus}
+          initialFocus={
+            initialFocus ??
+            ((openType) =>
+              openType === "touch" || popup.current === null
+                ? popup.current
+                : firstControl(popup.current))
+          }
           // Closed for another dialog: the focus is that one's to keep,
           // not given back to where it was before. Nor to a button, nor
           // when something outside took it already, as a note that was
@@ -125,6 +134,28 @@ export function AppDialog({
       </Dialog.Portal>
     </Dialog.Root>
   );
+}
+
+/** What the focus may be put on with Tab. */
+const FOCUSABLE =
+  "button, a[href], input, select, textarea, [contenteditable='true'], [tabindex]";
+
+/**
+ * The first control of `popup` the focus may go to, the close button left
+ * out: the focus would open its tooltip at once, as if it had been
+ * hovered. With nothing else in it, the dialog itself takes the focus.
+ */
+function firstControl(popup: HTMLElement): HTMLElement {
+  for (const element of popup.querySelectorAll<HTMLElement>(FOCUSABLE)) {
+    if (
+      element.tabIndex >= 0 &&
+      !element.matches(":disabled, [data-dialog-close]") &&
+      element.getClientRects().length > 0
+    ) {
+      return element;
+    }
+  }
+  return popup;
 }
 
 /** Whether an element outside `popup` holds the focus. */
