@@ -2,12 +2,12 @@ import { CommandsProvider } from "./features/commands/CommandsProvider";
 import { AppSettingsProvider } from "./features/settings/AppSettingsProvider";
 import { Settings } from "./features/settings/Settings";
 import { VaultProvider } from "./features/vault/VaultProvider";
-import { TooltipProvider } from "./features/ui/Tooltip";
+import { TooltipProvider } from "./ui/Tooltip";
 import { ThemeSwitch } from "./features/theme/ThemeSwitch";
 import { InterfaceZoom } from "./features/zoom/InterfaceZoom";
 import { Updates } from "./features/updates/Updates";
 import { ClipboardContext } from "./features/editor/clipboard";
-import { WebLinkContext } from "./features/editor/web-link";
+import { WebLinkContext } from "./features/editor/links/web-link";
 import {
   openLogFolder,
   openWebPage,

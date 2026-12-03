@@ -1,5 +1,5 @@
-import { SortMenu } from "../ui/SortMenu";
-import { SORT_BY, type SortOption } from "../ui/sort-option";
+import { SortMenu } from "../../ui/SortMenu";
+import { SORT_BY, type SortOption } from "../../ui/sort-option";
 import { tagSortPreference, type TagSort } from "./tag-sort";
 
 /** The orders of the tags, in pairs, as `TAG_SORTS`. */

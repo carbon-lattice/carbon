@@ -1,11 +1,11 @@
 import { useEffect, useRef, type KeyboardEvent } from "react";
 import { useT } from "../i18n/i18n";
 import { Highlighted } from "../search/Highlighted";
-import { ScrollArea } from "../ui/ScrollArea";
-import { SCROLLBAR_ROOM } from "../ui/scrollbar-room";
-import { Shortcut } from "./Shortcut";
+import { ScrollArea } from "../../ui/ScrollArea";
+import { SCROLLBAR_ROOM } from "../../ui/scrollbar-room";
+import { Shortcut } from "../../ui/Shortcut";
 import type { CommandPalette as Palette } from "./use-command-palette";
-import { AppDialog } from "../dialogs/AppDialog";
+import { AppDialog } from "../../ui/dialog/AppDialog";
 
 /**
  * The command palette dialog. The arrow keys choose a command, Enter runs

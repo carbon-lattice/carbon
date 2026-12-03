@@ -1,8 +1,7 @@
 import type { TrashItem } from "@carbon/core";
 import { oneOf, preference } from "../settings/preference";
 import { byName } from "../vault/by-name";
-import { parentOf } from "../vault/paths";
-import { entryLabel } from "../vault/place";
+import { parentOf, titleOf } from "../../lib/paths";
 
 /** How the items of the trash are ordered, and which way. */
 export type TrashSort =
@@ -48,7 +47,7 @@ export function sortTrash(
   if (sort === "deleted-desc") return items;
   if (sort === "deleted-asc") return [...items].reverse();
   const names = (a: TrashItem, b: TrashItem) =>
-    byName.compare(entryLabel(a.path), entryLabel(b.path));
+    byName.compare(titleOf(a.path), titleOf(b.path));
   // Sorting is stable: items alike stay the latest deleted first.
   if (sort === "name-asc") return [...items].sort(names);
   if (sort === "name-desc") return [...items].sort((a, b) => names(b, a));

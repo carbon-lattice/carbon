@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useCommands } from "../commands/commands";
-import { AppDialog } from "../dialogs/AppDialog";
-import { useAnyDialogOpen } from "../dialogs/dialog-count";
-import { openDialog, useDialog } from "../dialogs/open-dialog";
+import { AppDialog } from "../../ui/dialog/AppDialog";
+import { useAnyDialogOpen } from "../../ui/dialog/dialog-count";
+import { openDialog, useDialog } from "../../ui/dialog/open-dialog";
 import { errorText } from "../i18n/error-text";
 import { useT } from "../i18n/i18n";
 import { log } from "../log/log";

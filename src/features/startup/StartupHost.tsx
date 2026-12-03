@@ -2,8 +2,8 @@ import { Dialog } from "@base-ui/react/dialog";
 import type { IndexStatus, Vault } from "@carbon/core";
 import { useEffect, useId, useMemo } from "react";
 import { useCommands } from "../commands/commands";
-import { AppDialog } from "../dialogs/AppDialog";
-import { useDialog } from "../dialogs/open-dialog";
+import { AppDialog } from "../../ui/dialog/AppDialog";
+import { useDialog } from "../../ui/dialog/open-dialog";
 import { useT } from "../i18n/i18n";
 import { log } from "../log/log";
 import { useIndexStatus } from "../vault/use-index-status";
@@ -14,6 +14,7 @@ import { showStartup } from "./show-startup";
 import { slowStart, slowStartNoticePreference } from "./slow-start";
 import { CopyStartupButton, StartupTable } from "./StartupReport";
 import { startupLine, startupRows } from "./startup-report";
+import { DialogCloseButton } from "../../ui/dialog/DialogHeader";
 
 /**
  * Once the startup scan of the vault is over, writes how the app started
@@ -125,22 +126,7 @@ function StartupDialog({
         <Dialog.Title id={`${id}-title`} className="font-semibold">
           {t("startup.title")}
         </Dialog.Title>
-        <Dialog.Close
-          aria-label={t("common.close")}
-          className="flex size-7 items-center justify-center rounded-md text-muted outline-none hover:bg-raise hover:text-fg focus-visible:ring-1 focus-visible:ring-line-strong"
-        >
-          <svg
-            viewBox="0 0 16 16"
-            aria-hidden
-            className="size-4"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.25"
-            strokeLinecap="round"
-          >
-            <path d="M4 4l8 8M12 4l-8 8" />
-          </svg>
-        </Dialog.Close>
+        <DialogCloseButton small />
       </div>
       <p id={`${id}-text`} className="text-muted">
         {t("startup.text")}

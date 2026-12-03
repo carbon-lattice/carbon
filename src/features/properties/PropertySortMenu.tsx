@@ -1,5 +1,5 @@
-import { SortMenu } from "../ui/SortMenu";
-import { SORT_BY, type SortOption } from "../ui/sort-option";
+import { SortMenu } from "../../ui/SortMenu";
+import { SORT_BY, type SortOption } from "../../ui/sort-option";
 import { propertySortPreference, type PropertySort } from "./property-sort";
 
 /** The orders of the properties, in pairs, as those of the tags. */

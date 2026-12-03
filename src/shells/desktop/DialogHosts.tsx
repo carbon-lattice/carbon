@@ -1,0 +1,36 @@
+import type { Vault } from "@carbon/core";
+import { CommandPalette } from "../../features/commands/CommandPalette";
+import { useCommandPalette } from "../../features/commands/use-command-palette";
+import { SearchDialog } from "../../features/search/SearchDialog";
+import { TabSwitcher } from "../../features/workspace/TabSwitcher";
+import { useTabSwitcher } from "../../features/workspace/use-tab-switcher";
+import { useSearch } from "../../features/search/use-search";
+import { QuickSwitcher } from "../../features/switcher/QuickSwitcher";
+import { useQuickSwitcher } from "../../features/switcher/use-quick-switcher";
+
+/** The command palette, shown while it is open (Ctrl+P). */
+export function CommandPaletteHost() {
+  const palette = useCommandPalette();
+  return palette.isOpen ? <CommandPalette palette={palette} /> : null;
+}
+
+/**
+ * The search dialog, shown while it is open (Ctrl+Shift+F). The hook stays
+ * mounted, for its shortcut and command and to keep the last query.
+ */
+export function SearchHost({ vault }: { vault: Vault }) {
+  const search = useSearch(vault);
+  return search.isOpen ? <SearchDialog search={search} /> : null;
+}
+
+/** The quick switcher, shown while it is open (Ctrl+O). */
+export function QuickSwitcherHost({ vault }: { vault: Vault }) {
+  const switcher = useQuickSwitcher(vault);
+  return switcher.isOpen ? <QuickSwitcher switcher={switcher} /> : null;
+}
+
+/** The tab switcher, shown while it is open (Ctrl+I). */
+export function TabSwitcherHost({ vault }: { vault: Vault }) {
+  const switcher = useTabSwitcher(vault);
+  return switcher.isOpen ? <TabSwitcher switcher={switcher} /> : null;
+}

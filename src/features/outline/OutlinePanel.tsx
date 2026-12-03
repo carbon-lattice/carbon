@@ -1,6 +1,6 @@
 import type { Heading } from "../editor/outline";
 import { useT } from "../i18n/i18n";
-import { Tooltip } from "../ui/Tooltip";
+import { Tooltip } from "../../ui/Tooltip";
 
 interface OutlinePanelProps {
   headings: readonly Heading[];

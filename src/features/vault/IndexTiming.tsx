@@ -1,7 +1,7 @@
 import type { IndexStatus } from "@carbon/core";
 import { timing } from "./timing";
 import { readySinceStart, seconds } from "./index-timing";
-import { Tooltip } from "../ui/Tooltip";
+import { Tooltip } from "../../ui/Tooltip";
 
 /**
  * How long the startup scan took, where it waited, and how long after the

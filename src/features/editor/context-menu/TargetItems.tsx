@@ -1,0 +1,292 @@
+import { Menu } from "@base-ui/react/menu";
+import { useT, type MessageKey } from "../../i18n/i18n";
+import { log } from "../../log/log";
+import {
+  CodeIcon,
+  CodeLineIcon,
+  ColumnLeftIcon,
+  ColumnRightIcon,
+  CopyIcon,
+  EmailIcon,
+  ImageWrapIcon,
+  InlineTitleIcon,
+  LinkIcon,
+  MoveDownIcon,
+  MoveLeftIcon,
+  MoveRightIcon,
+  MoveUpIcon,
+  OpenLinkIcon,
+  RenameIcon,
+  RowAboveIcon,
+  RowBelowIcon,
+  TableColumnIcon,
+  TableRowIcon,
+  TablesWideIcon,
+  TableWideIcon,
+  TrashIcon,
+  type IconComponent,
+} from "../../../ui/icons";
+import {
+  MenuItem,
+  MenuItemBody,
+  MenuRadioGroup,
+  MenuSeparator,
+  MenuSubmenu,
+  MenuToggle,
+} from "../../../ui/menu";
+import { noteNameFromHeading } from "../header/heading-name";
+import { parseImageAlt, type ImageFloat } from "../images/image-layout";
+import { useOpenWebLink } from "../links/web-link";
+import type { TableAction } from "../table/table-edit";
+import {
+  setWideTable,
+  useWideTables,
+  wideTablesPreference,
+} from "../table/wide-tables";
+import type { NoteName } from "../MarkdownEditor";
+import type { EditorMenu } from "./use-editor-menu";
+
+/*
+ * The items of the menu of a note that depend on where it was opened: on
+ * the first heading, a web link, a drawn image, a table or code. Each
+ * group is there only on its target, first in the menu so it is seen at
+ * once, and ends with a line.
+ */
+
+/** On the first heading: the name of the note from it, or it from the name. */
+export function HeadingItems({
+  menu,
+  title,
+}: {
+  menu: EditorMenu;
+  title: NoteName;
+}) {
+  const t = useT();
+  const { heading } = menu.target;
+  if (heading === null) return null;
+  const name = noteNameFromHeading(heading.text);
+  return (
+    <>
+      <MenuItem
+        disabled={name === "" || name === title.name}
+        onClick={() => menu.laterRename(name)}
+      >
+        <MenuItemBody icon={RenameIcon}>
+          {t("editor.nameFromHeading")}
+        </MenuItemBody>
+      </MenuItem>
+      <MenuItem
+        disabled={heading.text === title.name}
+        onClick={menu.headingFromName}
+      >
+        <MenuItemBody icon={InlineTitleIcon}>
+          {t("editor.headingFromName")}
+        </MenuItemBody>
+      </MenuItem>
+      <MenuSeparator />
+    </>
+  );
+}
+
+/** On a web link or an email address: open it, or copy it. */
+export function WebLinkItems({ menu }: { menu: EditorMenu }) {
+  const t = useT();
+  const openWebLink = useOpenWebLink();
+  const { webLink } = menu.target;
+  if (webLink === null) return null;
+  return (
+    <>
+      {openWebLink !== null && (
+        <MenuItem
+          onClick={() =>
+            openWebLink(webLink.url).catch((reason: unknown) =>
+              log.error("Could not open a link", reason),
+            )
+          }
+        >
+          <MenuItemBody icon={webLink.email ? EmailIcon : OpenLinkIcon}>
+            {t(webLink.email ? "editor.writeEmail" : "editor.openLink")}
+          </MenuItemBody>
+        </MenuItem>
+      )}
+      <MenuItem
+        onClick={() =>
+          menu.copyText(
+            webLink.email ? webLink.url.replace(/^mailto:/i, "") : webLink.url,
+          )
+        }
+      >
+        <MenuItemBody icon={webLink.email ? CopyIcon : LinkIcon}>
+          {t(webLink.email ? "editor.copyEmail" : "editor.copyLink")}
+        </MenuItemBody>
+      </MenuItem>
+      <MenuSeparator />
+    </>
+  );
+}
+
+/** On a drawn image: the side of it the text goes round. */
+export function ImageItems({ menu }: { menu: EditorMenu }) {
+  const t = useT();
+  const { image } = menu.target;
+  if (image === null) return null;
+  return (
+    <>
+      <MenuSubmenu
+        icon={ImageWrapIcon}
+        label={t("images.float")}
+        className="min-w-40"
+      >
+        <MenuRadioGroup<ImageFloat | "none">
+          value={parseImageAlt(image.alt).float ?? "none"}
+          options={[
+            ["none", t("images.floatNone")],
+            ["left", t("images.floatLeft")],
+            ["right", t("images.floatRight")],
+          ]}
+          onChange={(value) => menu.floatImage(value === "none" ? null : value)}
+        />
+      </MenuSubmenu>
+      <MenuSeparator />
+    </>
+  );
+}
+
+/** The items of the submenus of a table, in groups split by a line. */
+const TABLE_ITEMS: Record<"row" | "column", [TableAction, IconComponent][][]> =
+  {
+    row: [
+      [
+        ["rowAbove", RowAboveIcon],
+        ["rowBelow", RowBelowIcon],
+      ],
+      [
+        ["rowUp", MoveUpIcon],
+        ["rowDown", MoveDownIcon],
+      ],
+      [
+        ["rowDuplicate", CopyIcon],
+        ["rowDelete", TrashIcon],
+      ],
+    ],
+    column: [
+      [
+        ["columnLeft", ColumnLeftIcon],
+        ["columnRight", ColumnRightIcon],
+      ],
+      [
+        ["columnMoveLeft", MoveLeftIcon],
+        ["columnMoveRight", MoveRightIcon],
+      ],
+      [
+        ["columnDuplicate", CopyIcon],
+        ["columnDelete", TrashIcon],
+      ],
+    ],
+  };
+
+/**
+ * On a cell of a table, drawn or shown as Markdown: the submenus of its
+ * row and its column add, move, duplicate and delete them, and it or all
+ * tables are stretched to the width of the note.
+ */
+export function TableItems({
+  menu,
+  readOnly,
+  notePath,
+}: {
+  menu: EditorMenu;
+  readOnly: boolean;
+  notePath?: string;
+}) {
+  const t = useT();
+  const wide = useWideTables(notePath);
+  const { table } = menu.target;
+  if (table === null) return null;
+  return (
+    <>
+      {!readOnly &&
+        (["row", "column"] as const).map((part) => (
+          <MenuSubmenu
+            key={part}
+            icon={part === "row" ? TableRowIcon : TableColumnIcon}
+            label={t(`table.${part}`)}
+          >
+            {TABLE_ITEMS[part].map((group, index) => (
+              <Menu.Group key={index}>
+                {index > 0 && <MenuSeparator />}
+                {group.map(([action, icon]) => (
+                  <MenuItem
+                    key={action}
+                    className={icon === TrashIcon ? "text-danger" : undefined}
+                    disabled={!table.actions[action]}
+                    onClick={() => menu.editTable(action)}
+                  >
+                    <MenuItemBody icon={icon}>
+                      {t(`table.${action}` as MessageKey)}
+                    </MenuItemBody>
+                  </MenuItem>
+                ))}
+              </Menu.Group>
+            ))}
+          </MenuSubmenu>
+        ))}
+      {notePath !== undefined && (
+        <MenuToggle
+          icon={TableWideIcon}
+          // All of them stretched: this one is too.
+          disabled={wide.all}
+          checked={wide.all || wide.keys.includes(table.key)}
+          onChange={(checked) => setWideTable(notePath, table.key, checked)}
+        >
+          {t("table.wide")}
+        </MenuToggle>
+      )}
+      <MenuToggle
+        icon={TablesWideIcon}
+        checked={wide.all}
+        onChange={wideTablesPreference.set}
+      >
+        {t("table.wideAll")}
+      </MenuToggle>
+      <MenuSeparator />
+    </>
+  );
+}
+
+/**
+ * On inline code or a code block: that code alone, without its backticks
+ * or fences, and in a block the line clicked or the lines selected.
+ */
+export function CodeItems({ menu }: { menu: EditorMenu }) {
+  const t = useT();
+  const { code } = menu.target;
+  if (code === null) return null;
+  return (
+    <>
+      <MenuItem onClick={() => menu.copyText(code.text)}>
+        {/* "All" sets it apart from the line, in a block. */}
+        <MenuItemBody icon={CodeIcon}>
+          {t(code.block ? "editor.copyAllCode" : "editor.copyCode")}
+        </MenuItemBody>
+      </MenuItem>
+      {code.lines !== null && code.lines.count > 1 ? (
+        // Lines selected: they, in place of the line clicked.
+        <MenuItem onClick={() => menu.copyText(code.lines!.text)}>
+          <MenuItemBody icon={CodeLineIcon}>
+            {t("editor.copyCodeLines", { count: code.lines.count })}
+          </MenuItemBody>
+        </MenuItem>
+      ) : (
+        code.line !== null && (
+          <MenuItem onClick={() => menu.copyText(code.line!)}>
+            <MenuItemBody icon={CodeLineIcon}>
+              {t("editor.copyCodeLine")}
+            </MenuItemBody>
+          </MenuItem>
+        )
+      )}
+      <MenuSeparator />
+    </>
+  );
+}

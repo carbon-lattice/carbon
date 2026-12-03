@@ -1,5 +1,5 @@
 import { useT } from "../i18n/i18n";
-import { AppDialog } from "../dialogs/AppDialog";
+import { AppDialog } from "../../ui/dialog/AppDialog";
 
 interface ConflictDialogProps {
   /** The note, as the user knows it. */

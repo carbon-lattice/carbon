@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { DEFAULT_FILTERS, type GraphFilters } from "./use-graph-data";
+import { readStoredJson, writeStoredJson } from "../../lib/storage";
+import { isRecord } from "../../lib/guards";
 
 const KEY = "carbon.graph.filters";
 
@@ -13,11 +15,7 @@ export function useGraphFilters(): {
 } {
   const [filters, setFilters] = useState(load);
   useEffect(() => {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(filters));
-    } catch {
-      // Without storage the filters work, they are only forgotten.
-    }
+    writeStoredJson(KEY, filters);
   }, [filters]);
   const change = useCallback(
     (patch: Partial<GraphFilters>) =>
@@ -28,25 +26,21 @@ export function useGraphFilters(): {
 }
 
 function load(): GraphFilters {
-  try {
-    const saved: unknown = JSON.parse(localStorage.getItem(KEY) ?? "null");
-    if (typeof saved !== "object" || saved === null) return DEFAULT_FILTERS;
-    const { tag, orphans, missing, sizeByLinks, colorBy } =
-      saved as Partial<GraphFilters>;
-    return {
-      tag: typeof tag === "string" ? tag : DEFAULT_FILTERS.tag,
-      sizeByLinks:
-        typeof sizeByLinks === "boolean"
-          ? sizeByLinks
-          : DEFAULT_FILTERS.sizeByLinks,
-      colorBy:
-        colorBy === "none" || colorBy === "folder" || colorBy === "tag"
-          ? colorBy
-          : DEFAULT_FILTERS.colorBy,
-      orphans: typeof orphans === "boolean" ? orphans : DEFAULT_FILTERS.orphans,
-      missing: typeof missing === "boolean" ? missing : DEFAULT_FILTERS.missing,
-    };
-  } catch {
-    return DEFAULT_FILTERS;
-  }
+  const saved = readStoredJson(KEY);
+  if (!isRecord(saved)) return DEFAULT_FILTERS;
+  const { tag, orphans, missing, sizeByLinks, colorBy } =
+    saved as Partial<GraphFilters>;
+  return {
+    tag: typeof tag === "string" ? tag : DEFAULT_FILTERS.tag,
+    sizeByLinks:
+      typeof sizeByLinks === "boolean"
+        ? sizeByLinks
+        : DEFAULT_FILTERS.sizeByLinks,
+    colorBy:
+      colorBy === "none" || colorBy === "folder" || colorBy === "tag"
+        ? colorBy
+        : DEFAULT_FILTERS.colorBy,
+    orphans: typeof orphans === "boolean" ? orphans : DEFAULT_FILTERS.orphans,
+    missing: typeof missing === "boolean" ? missing : DEFAULT_FILTERS.missing,
+  };
 }

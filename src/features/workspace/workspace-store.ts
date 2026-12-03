@@ -1,5 +1,7 @@
 import { log } from "../log/log";
-import { parseWorkspace, type WorkspaceState } from "./workspace-state";
+import { parseWorkspace } from "./workspace-parse";
+import { type WorkspaceState } from "./workspace-state";
+import { readStoredJson } from "../../lib/storage";
 
 /**
  * The panes and tabs of each vault, remembered on this device between
@@ -11,13 +13,9 @@ const keyOf = (root: string) => `carbon.workspace:${root}`;
 
 /** What was left open in the vault at `root`, or `null` if nothing valid. */
 export function loadWorkspace(root: string): WorkspaceState | null {
-  try {
-    const stored = localStorage.getItem(keyOf(root));
-    return stored === null ? null : parseWorkspace(JSON.parse(stored));
-  } catch {
-    // Damaged or no storage: the vault opens as it would the first time.
-    return null;
-  }
+  // Damaged or no storage: the vault opens as it would the first time.
+  const stored = readStoredJson(keyOf(root));
+  return stored === null ? null : parseWorkspace(stored);
 }
 
 /** Remembers what is open in the vault at `root`. */

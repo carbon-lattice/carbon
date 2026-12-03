@@ -1,15 +1,16 @@
 import { useEffect, useRef, type KeyboardEvent } from "react";
-import { Shortcut } from "../commands/Shortcut";
-import { AppDialog } from "../dialogs/AppDialog";
+import { Shortcut } from "../../ui/Shortcut";
+import { AppDialog } from "../../ui/dialog/AppDialog";
 import { useT } from "../i18n/i18n";
 import { Highlighted } from "../search/Highlighted";
-import { ScrollArea } from "../ui/ScrollArea";
-import { SCROLLBAR_ROOM } from "../ui/scrollbar-room";
-import { entryLabel } from "../vault/place";
+import { ScrollArea } from "../../ui/ScrollArea";
+import { SCROLLBAR_ROOM } from "../../ui/scrollbar-room";
 import type {
   TabSwitcher as Switcher,
   TabSwitcherRow,
 } from "./use-tab-switcher";
+import { CloseIcon } from "../../ui/icons";
+import { folderLabel, titleOf } from "../../lib/paths";
 
 /**
  * The tab switcher dialog, in the look of the quick switcher. The arrow
@@ -105,7 +106,7 @@ export function TabSwitcher({ switcher }: { switcher: Switcher }) {
                 }
                 closeLabel={
                   row.kind === "tab"
-                    ? t("tabs.close", { name: entryLabel(row.tab.path) })
+                    ? t("tabs.close", { name: titleOf(row.tab.path) })
                     : ""
                 }
                 paneLabel={
@@ -205,7 +206,7 @@ function Row({
                 row.shown ? "font-semibold text-fg" : ""
               }`}
             >
-              {entryLabel(row.tab.path)}
+              {titleOf(row.tab.path)}
             </span>
             {paneLabel !== "" && (
               <span className="shrink-0 text-small text-faint">
@@ -213,7 +214,7 @@ function Row({
               </span>
             )}
             <span className="max-w-1/3 shrink-0 truncate rounded-sm border border-line-strong bg-panel px-1 text-small text-faint">
-              {folderOf(row.tab.path)}
+              {folderLabel(row.tab.path)}
             </span>
             <button
               type="button"
@@ -229,14 +230,7 @@ function Row({
                 onClose();
               }}
             >
-              <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4">
-                <path
-                  d="M4 4l8 8M12 4l-8 8"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                />
-              </svg>
+              <CloseIcon className="size-4" />
             </button>
           </>
         ) : (
@@ -252,17 +246,11 @@ function Row({
               )}
             </span>
             <span className="max-w-1/2 shrink-0 truncate rounded-sm border border-line-strong bg-panel px-1 text-small text-faint">
-              {folderOf(row.hit.path)}
+              {folderLabel(row.hit.path)}
             </span>
           </>
         )}
       </li>
     </>
   );
-}
-
-/** The folder of a note from the vault root: "/projects", "/" for the root. */
-function folderOf(path: string): string {
-  const slash = path.lastIndexOf("/");
-  return `/${slash === -1 ? "" : path.slice(0, slash)}`;
 }

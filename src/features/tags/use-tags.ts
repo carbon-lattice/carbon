@@ -96,7 +96,7 @@ export function useTags(vault: Vault, enabled: boolean): TagsView {
           setTree({ status: "ready", tags, partial });
         },
         (reason: unknown) => {
-          if (fresh()) setTree({ status: "error", message: messageOf(reason) });
+          if (fresh()) setTree({ status: "error", message: errorText(reason) });
         },
       );
       if (selected === null) return;
@@ -109,7 +109,7 @@ export function useTags(vault: Vault, enabled: boolean): TagsView {
           if (fresh()) {
             setAnswer({
               tag: selected,
-              state: { status: "error", message: messageOf(reason) },
+              state: { status: "error", message: errorText(reason) },
             });
           }
         },
@@ -193,7 +193,7 @@ export function useTags(vault: Vault, enabled: boolean): TagsView {
         },
         (reason: unknown) => {
           setRenameError(
-            t("tags.renameFailed", { tag, reason: messageOf(reason) }),
+            t("tags.renameFailed", { tag, reason: errorText(reason) }),
           );
           done();
         },
@@ -272,8 +272,4 @@ function renamedTree(
   };
   walk(nodes);
   return tagTree([...counts.values()]);
-}
-
-function messageOf(reason: unknown): string {
-  return errorText(reason);
 }

@@ -1,6 +1,8 @@
 import { Combobox } from "@base-ui/react/combobox";
 import { useT } from "../i18n/i18n";
 import { cssFamily, familyOf, familyValue, type SystemFont } from "./fonts";
+import { ChevronUpDownIcon, SelectCheckIcon } from "../../ui/icons";
+import { selectTrigger } from "../../ui/control-styles";
 
 /** A font in the list: its setting, its name, and the CSS to show it in. */
 interface FontItem {
@@ -85,7 +87,7 @@ export function FontPicker({
     >
       <Combobox.Trigger
         aria-label={label}
-        className="flex h-7 max-w-56 min-w-36 items-center justify-between gap-3 rounded-md border border-line-strong bg-panel pr-1.5 pl-2.5 outline-none hover:bg-raise focus-visible:ring-1 focus-visible:ring-line-strong data-popup-open:bg-raise"
+        className={`${selectTrigger} max-w-56`}
       >
         <span
           className="min-w-0 truncate"
@@ -94,17 +96,7 @@ export function FontPicker({
           <Combobox.Value />
         </span>
         <Combobox.Icon className="shrink-0 text-faint">
-          <svg
-            viewBox="0 0 10 10"
-            width="12"
-            height="12"
-            aria-hidden="true"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.25"
-          >
-            <path d="M2.5 4l2.5-2.5 2.5 2.5M2.5 6l2.5 2.5 2.5-2.5" />
-          </svg>
+          <ChevronUpDownIcon />
         </Combobox.Icon>
       </Combobox.Trigger>
       <Combobox.Portal>
@@ -146,19 +138,7 @@ export function FontPicker({
                         className="grid h-7 cursor-default grid-cols-[14px_1fr] items-center gap-2 rounded-sm pr-3 pl-2 outline-none select-none data-highlighted:bg-raise"
                       >
                         <Combobox.ItemIndicator className="col-start-1">
-                          <svg
-                            viewBox="0 0 12 12"
-                            width="14"
-                            height="14"
-                            aria-hidden="true"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="1.5"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          >
-                            <path d="M2.5 6.3l2.4 2.4 4.6-5" />
-                          </svg>
+                          <SelectCheckIcon />
                         </Combobox.ItemIndicator>
                         <span
                           className="col-start-2 truncate"

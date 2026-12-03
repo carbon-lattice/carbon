@@ -3,15 +3,13 @@ import {
   activePaneOf,
   activeTabOf,
   initialWorkspace,
-  noteOf,
-  panesOf,
-  parseWorkspace,
   workspaceReducer,
-  type LayoutNode,
   type OpenTarget,
   type WorkspaceAction,
   type WorkspaceState,
 } from "./workspace-state";
+import { noteOf, panesOf, type LayoutNode } from "./layout-tree";
+import { parseWorkspace } from "./workspace-parse";
 
 const run = (state: WorkspaceState, ...actions: WorkspaceAction[]) =>
   actions.reduce(workspaceReducer, state);

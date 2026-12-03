@@ -4,7 +4,7 @@ import { useCommands } from "../commands/commands";
 import { useT } from "../i18n/i18n";
 import { useAppSettings } from "../settings/app-settings";
 import { useWorkspace } from "../workspace/workspace";
-import { useDialog } from "../dialogs/open-dialog";
+import { useDialog } from "../../ui/dialog/open-dialog";
 import { matchesShortcut, useShortcutLabel } from "../shortcuts/shortcuts";
 import { newNotePath } from "./new-note-path";
 import { errorText } from "../i18n/error-text";

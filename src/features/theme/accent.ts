@@ -1,7 +1,7 @@
 import { useLayoutEffect } from "react";
 import type { MessageKey } from "../i18n/i18n";
 import { preference } from "../settings/preference";
-import { withRecent } from "../ui/color";
+import { withRecent } from "../../ui/color";
 
 /*
  * The accent color of the app: a switch that is on, a done task,

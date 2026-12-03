@@ -3,35 +3,29 @@ import type { TreeNode, Vault } from "@carbon/core";
 import {
   Fragment,
   useEffect,
-  useMemo,
   useRef,
   useState,
   type CSSProperties,
-  type DragEvent,
-  type KeyboardEvent,
   type MouseEvent,
 } from "react";
-import { isWithin, joinPath, nameOf, parentOf } from "../vault/paths";
-import {
-  labelOf,
-  useFileTree,
-  type FileTree as Tree,
-  type TreeRow,
-  type TreeScope,
-} from "./use-file-tree";
+import { isWithin, joinPath, nameOf, parentOf } from "../../lib/paths";
+import { labelOf, type TreeRow, type TreeScope } from "./tree-rows";
+import { useFileTree } from "./use-file-tree";
 import { useVirtualRows } from "./use-virtual-rows";
 import { useTreeMotion } from "./use-tree-motion";
-import { ScrollArea } from "../ui/ScrollArea";
+import { ScrollArea } from "../../ui/ScrollArea";
 import { NameInput } from "./NameInput";
 import { RowTooltip } from "./RowTooltip";
-import { shortcutLetter } from "../workspace/shortcut-letter";
-import { keys, useCommands } from "../commands/commands";
-import { treeControls } from "./tree-controls";
 import { useT } from "../i18n/i18n";
 import { canBookmark, type BookmarksView } from "../bookmarks/use-bookmarks";
 import { log } from "../log/log";
 import { imageTypeOf } from "../image/image-file";
-import { MenuItemBody } from "../ui/MenuItemBody";
+import { DisclosureChevron } from "../../ui/DisclosureChevron";
+import { TreeMenu } from "./TreeMenu";
+import { TreeNotice } from "./TreeNotice";
+import { handleTreeKey } from "./tree-keys";
+import { useTreeCommands } from "./use-tree-commands";
+import { useTreeDrag } from "./use-tree-drag";
 
 /**
  * Room for the scrollbar at the right of the rows, as `SCROLLBAR_ROOM`,
@@ -87,52 +81,18 @@ export function FileTree({
 }) {
   const t = useT();
   const tree = useFileTree(vault, scope);
-  // For the buttons above the tree, which make new things in it and open
-  // or close all its folders.
-  useEffect(() => {
-    treeControls.publish(
-      scope,
-      { hasFolders: tree.hasFolders, anyOpen: tree.anyExpanded },
-      { setAllExpanded: tree.setAllExpanded, startNew: tree.startNew },
-    );
-  });
-  useEffect(() => () => treeControls.withdraw(scope), [scope]);
-  // The latest, so the commands stay the same while the tree changes.
-  const startNewRef = useRef(tree.startNew);
-  useEffect(() => {
-    startNewRef.current = tree.startNew;
-  });
-  useCommands(
-    useMemo(
-      () => [
-        scope === "drafts"
-          ? {
-              id: "drafts.new",
-              title: t("drafts.new"),
-              run: () => {
-                onReveal?.();
-                startNewRef.current("note");
-              },
-            }
-          : {
-              id: "fileTree.newFolder",
-              title: t("tree.newFolder"),
-              run: () => {
-                onReveal?.();
-                startNewRef.current("folder");
-              },
-            },
-      ],
-      [t, onReveal, scope],
-    ),
-  );
+  useTreeCommands(tree, scope, onReveal);
   const { viewportRef, onScroll, first, end, totalHeight, scrollToIndex } =
     useVirtualRows(tree.rows.length, ROW_STEP, LIST_PADDING);
   const { motion, done } = useTreeMotion(tree.rows);
-  /** The rows being dragged: the one pressed, or the picked ones with it. */
-  const [dragging, setDragging] = useState<readonly string[] | null>(null);
-  /** The folder a drop would go to; `tree.root` is the root of the tree. */
-  const [dropFolder, setDropFolder] = useState<string | null>(null);
+  const {
+    dragging,
+    setDragging,
+    dropFolder,
+    setDropFolder,
+    endDrag,
+    dropZone,
+  } = useTreeDrag(tree);
   /**
    * Whether the tree is being moved through with the arrows: only then is
    * the row the keys act on outlined. A click shows what it opened, not a
@@ -181,58 +141,6 @@ export function FileTree({
     pendingEdit.current = action;
   }
 
-  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    // Keys typed into a name field belong to the field.
-    if (event.target !== event.currentTarget) return;
-    const command = event.ctrlKey || event.metaKey;
-    const row = tree.rows[tree.selectedIndex];
-    if (event.key === "ArrowDown") tree.step(1, event.shiftKey);
-    else if (event.key === "ArrowUp") tree.step(-1, event.shiftKey);
-    else if (event.key === "ArrowRight") tree.expandOrEnter();
-    else if (event.key === "ArrowLeft") tree.collapseOrLeave();
-    else if (event.key === "Enter" && row?.kind === "node") {
-      tree.activate(row.node, command);
-    } else if (event.key === "F2") tree.startRename();
-    else if (event.key === "Delete") tree.remove();
-    else if (command && shortcutLetter(event) === "x") tree.cutSelected();
-    else if (command && shortcutLetter(event) === "c") tree.copySelected();
-    else if (command && shortcutLetter(event) === "z") {
-      if (event.shiftKey) tree.redo();
-      else tree.undo();
-    } else if (command && shortcutLetter(event) === "y") tree.redo();
-    else if (command && shortcutLetter(event) === "v") tree.paste();
-    else if (event.key === "Escape") tree.cancelCut();
-    else return;
-    event.preventDefault();
-  }
-
-  function endDrag() {
-    setDragging(null);
-    setDropFolder(null);
-  }
-
-  /** Handlers that make `folder` a place to drop what is being dragged. */
-  function dropZone(folder: string) {
-    return {
-      onDragOver(event: DragEvent) {
-        if (dragging === null) return;
-        // The innermost zone decides; the tree behind it is the vault root.
-        event.stopPropagation();
-        if (tree.canMove(dragging, folder)) {
-          event.preventDefault();
-          event.dataTransfer.dropEffect = "move";
-          setDropFolder(folder);
-        } else setDropFolder(null);
-      },
-      onDrop(event: DragEvent) {
-        event.stopPropagation();
-        event.preventDefault();
-        if (dragging !== null) tree.move(dragging, folder);
-        endDrag();
-      },
-    };
-  }
-
   const renderRow = (row: TreeRow) => {
     const indent = { paddingLeft: row.depth * INDENT + 6 };
     if (row.kind === "new") {
@@ -242,7 +150,7 @@ export function FileTree({
           className="flex shrink-0 items-center gap-1 pr-2"
           style={{ ...indent, height: ROW_HEIGHT }}
         >
-          <Chevron hidden />
+          <DisclosureChevron hidden />
           <NameInput
             label={t(
               row.what === "note" ? "tree.newNoteName" : "tree.newFolderName",
@@ -328,7 +236,7 @@ export function FileTree({
         onDragEnd={endDrag}
         {...dropZone(isFolder ? node.path : parentOf(node.path))}
       >
-        <Chevron
+        <DisclosureChevron
           hidden={!isFolder}
           open={isFolder && tree.isExpanded(node.path)}
         />
@@ -407,7 +315,7 @@ export function FileTree({
 
   return (
     <div className="flex h-full flex-col">
-      <Notice tree={tree} />
+      <TreeNotice tree={tree} />
 
       <ContextMenu.Root
         onOpenChangeComplete={(open) => {
@@ -443,7 +351,7 @@ export function FileTree({
               // Only the arrows move the row the keys act on: Escape or
               // Delete leave nothing to show.
               if (event.key.startsWith("Arrow")) setByKeys(true);
-              onKeyDown(event);
+              handleTreeKey(event, tree);
             }}
             onPointerDown={() => setByKeys(false)}
             onBlur={(event) => {
@@ -548,306 +456,6 @@ export function FileTree({
         />
       </ContextMenu.Root>
     </div>
-  );
-}
-
-interface TreeMenuProps {
-  /** The row it was opened on, or `null` for the root. */
-  target: TreeNode | null;
-  /**
-   * How many rows it acts on: more than one when it was opened on one of
-   * the rows picked with Shift. Then a row alone has nothing to offer:
-   * no new tab, no bookmark, no rename.
-   */
-  count: number;
-  finalFocus: () => HTMLElement | false | null;
-  /**
-   * Offered for a row that opens in a tab, a note or an image: in a new
-   * tab, or in a new pane of the tab shown, at the right or below.
-   */
-  onOpen?: (target: "newTab" | "splitRight" | "splitDown") => void;
-  onNewNote: () => void;
-  onNewFolder: () => void;
-  onRename: () => void;
-  onDelete: () => void;
-  onCut: () => void;
-  onCopy: () => void;
-  onPaste: () => void;
-  /** Whether there is something to paste into the folder of the row. */
-  canPaste: boolean;
-  onUndo: () => void;
-  /** Whether there is a move, rename or copy to take back. */
-  canUndo: boolean;
-  onRedo: () => void;
-  /** Whether there is a change taken back to make again. */
-  canRedo: boolean;
-  /** Offered for a row in a folder, not for one at the root already. */
-  onMoveToRoot?: () => void;
-  moveToRootLabel: string;
-  /** Whether the row is a bookmark, and a way to change it; for notes. */
-  bookmark?: { on: boolean; toggle: () => void };
-  /** Moves a row to the other tree: to the drafts, or out of them. */
-  onMoveAcross: () => void;
-  moveAcrossLabel: string;
-  /** Offered when the system file manager can be opened. */
-  onShowInFileManager?: () => void;
-}
-
-const menuItem =
-  "flex h-7 cursor-default items-center gap-2 rounded-sm px-2 outline-none select-none data-highlighted:bg-raise data-disabled:text-faint";
-
-const separator = "mx-1 my-1 h-px bg-line";
-
-/**
- * The menu of the right button: new things in the folder of the row, or
- * at the root; cut, copy and paste; moving a row to the root and showing
- * it in the file manager of the system; renaming and deleting a row.
- */
-function TreeMenu({
-  target,
-  count,
-  finalFocus,
-  onOpen,
-  onNewNote,
-  onNewFolder,
-  onRename,
-  onDelete,
-  onCut,
-  onCopy,
-  onPaste,
-  canPaste,
-  onUndo,
-  canUndo,
-  onRedo,
-  canRedo,
-  onMoveToRoot,
-  moveToRootLabel,
-  bookmark,
-  onMoveAcross,
-  moveAcrossLabel,
-  onShowInFileManager,
-}: TreeMenuProps) {
-  const t = useT();
-  return (
-    <ContextMenu.Portal>
-      <ContextMenu.Positioner className="z-50 outline-none">
-        <ContextMenu.Popup
-          finalFocus={finalFocus}
-          className="min-w-64 rounded-md border border-line bg-bg p-1 text-ui text-fg shadow-dialog outline-none"
-        >
-          {count > 1 && (
-            <>
-              <div className="flex h-7 items-center px-2 text-small text-muted select-none">
-                {t("tree.pickedCount", { count })}
-              </div>
-              <ContextMenu.Separator className={separator} />
-            </>
-          )}
-          {onOpen !== undefined && (
-            <>
-              <ContextMenu.Item
-                className={menuItem}
-                onClick={() => onOpen("newTab")}
-              >
-                <MenuItemBody icon="newTab">
-                  {t("tree.openInNewTab")}
-                </MenuItemBody>
-              </ContextMenu.Item>
-              <ContextMenu.Item
-                className={menuItem}
-                onClick={() => onOpen("splitRight")}
-              >
-                <MenuItemBody icon="splitRight">
-                  {t("tree.openToRight")}
-                </MenuItemBody>
-              </ContextMenu.Item>
-              <ContextMenu.Item
-                className={menuItem}
-                onClick={() => onOpen("splitDown")}
-              >
-                <MenuItemBody icon="splitDown">
-                  {t("tree.openBelow")}
-                </MenuItemBody>
-              </ContextMenu.Item>
-              <ContextMenu.Separator className={separator} />
-            </>
-          )}
-          <ContextMenu.Item className={menuItem} onClick={onNewNote}>
-            <MenuItemBody icon="newNote">{t("tree.newNote")}</MenuItemBody>
-          </ContextMenu.Item>
-          <ContextMenu.Item className={menuItem} onClick={onNewFolder}>
-            <MenuItemBody icon="newFolder">{t("tree.newFolder")}</MenuItemBody>
-          </ContextMenu.Item>
-          <ContextMenu.Separator className={separator} />
-          {target !== null && (
-            <>
-              <ContextMenu.Item className={menuItem} onClick={onCut}>
-                <MenuItemBody icon="cut" keys={keys("Mod+X")}>
-                  {t("tree.cut")}
-                </MenuItemBody>
-              </ContextMenu.Item>
-              <ContextMenu.Item className={menuItem} onClick={onCopy}>
-                <MenuItemBody icon="copy" keys={keys("Mod+C")}>
-                  {t("tree.copy")}
-                </MenuItemBody>
-              </ContextMenu.Item>
-            </>
-          )}
-          <ContextMenu.Item
-            className={menuItem}
-            disabled={!canPaste}
-            onClick={onPaste}
-          >
-            <MenuItemBody icon="paste" keys={keys("Mod+V")}>
-              {t("tree.paste")}
-            </MenuItemBody>
-          </ContextMenu.Item>
-          <ContextMenu.Item
-            className={menuItem}
-            disabled={!canUndo}
-            onClick={onUndo}
-          >
-            <MenuItemBody icon="undo" keys={keys("Mod+Z")}>
-              {t("tree.undo")}
-            </MenuItemBody>
-          </ContextMenu.Item>
-          <ContextMenu.Item
-            className={menuItem}
-            disabled={!canRedo}
-            onClick={onRedo}
-          >
-            <MenuItemBody icon="redo" keys={keys("Mod+Shift+Z")}>
-              {t("tree.redo")}
-            </MenuItemBody>
-          </ContextMenu.Item>
-          {(target !== null || onShowInFileManager !== undefined) && (
-            <ContextMenu.Separator className={separator} />
-          )}
-          {target !== null && bookmark !== undefined && (
-            <ContextMenu.Item className={menuItem} onClick={bookmark.toggle}>
-              <MenuItemBody icon="bookmark">
-                {t(bookmark.on ? "bookmarks.remove" : "bookmarks.add")}
-              </MenuItemBody>
-            </ContextMenu.Item>
-          )}
-          {target !== null && onMoveToRoot !== undefined && (
-            <ContextMenu.Item className={menuItem} onClick={onMoveToRoot}>
-              <MenuItemBody icon="moveToRoot">{moveToRootLabel}</MenuItemBody>
-            </ContextMenu.Item>
-          )}
-          {target !== null && (
-            <ContextMenu.Item className={menuItem} onClick={onMoveAcross}>
-              <MenuItemBody icon="moveAcross">{moveAcrossLabel}</MenuItemBody>
-            </ContextMenu.Item>
-          )}
-          {onShowInFileManager !== undefined && (
-            <ContextMenu.Item
-              className={menuItem}
-              onClick={onShowInFileManager}
-            >
-              <MenuItemBody icon="fileManager">
-                {t("tree.showInFileManager")}
-              </MenuItemBody>
-            </ContextMenu.Item>
-          )}
-          {target !== null && (
-            <>
-              <ContextMenu.Separator className={separator} />
-              {count === 1 && (
-                <ContextMenu.Item className={menuItem} onClick={onRename}>
-                  <MenuItemBody icon="rename" keys="F2">
-                    {t("tree.rename")}
-                  </MenuItemBody>
-                </ContextMenu.Item>
-              )}
-              <ContextMenu.Item
-                className={`${menuItem} text-danger`}
-                onClick={onDelete}
-              >
-                <MenuItemBody icon="delete" keys="Del">
-                  {t("tree.delete")}
-                </MenuItemBody>
-              </ContextMenu.Item>
-            </>
-          )}
-        </ContextMenu.Popup>
-      </ContextMenu.Positioner>
-    </ContextMenu.Portal>
-  );
-}
-
-/** What went wrong, with a way out. */
-function Notice({ tree }: { tree: Tree }) {
-  const t = useT();
-  if (tree.trashFailure !== null) {
-    const name = nameOf(tree.trashFailure.path);
-    return (
-      <div
-        role="alert"
-        className="flex shrink-0 flex-col gap-1.5 border-b border-line px-3 py-2 text-small"
-      >
-        <p>
-          {t("tree.trashFailed", {
-            name,
-            reason: tree.trashFailure.message,
-          })}
-        </p>
-        <div className="flex gap-2">
-          <button
-            type="button"
-            className="h-6 rounded-sm bg-danger px-2 text-on-danger"
-            onClick={tree.removeForGood}
-          >
-            {t("tree.deleteForGood")}
-          </button>
-          <button
-            type="button"
-            className="h-6 rounded-sm border border-line-strong px-2"
-            onClick={tree.dismiss}
-          >
-            {t("tree.keep")}
-          </button>
-        </div>
-      </div>
-    );
-  }
-  if (tree.error !== null) {
-    return (
-      <div
-        role="alert"
-        className="flex shrink-0 items-start gap-2 border-b border-line px-3 py-2 text-small"
-      >
-        <p className="min-w-0 flex-1 text-danger">{tree.error}</p>
-        <button
-          type="button"
-          className="shrink-0 rounded-sm px-1 text-muted hover:bg-raise hover:text-fg"
-          onClick={tree.dismiss}
-        >
-          {t("common.dismiss")}
-        </button>
-      </div>
-    );
-  }
-  return null;
-}
-
-/** The arrow of a folder; `hidden` keeps its place for files. */
-function Chevron({ hidden, open }: { hidden?: boolean; open?: boolean }) {
-  return (
-    <svg
-      viewBox="0 0 16 16"
-      aria-hidden="true"
-      className={`size-3.5 shrink-0 text-faint transition-transform duration-150 motion-reduce:transition-none ${hidden ? "invisible" : ""} ${
-        open ? "rotate-90" : ""
-      }`}
-    >
-      <path
-        d="M6 4l4 4-4 4"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-      />
-    </svg>
   );
 }
 

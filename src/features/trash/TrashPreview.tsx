@@ -1,12 +1,14 @@
 import type { TrashItem, Vault } from "@carbon/core";
 import { useEffect, useState } from "react";
-import { AppDialog } from "../dialogs/AppDialog";
+import { AppDialog } from "../../ui/dialog/AppDialog";
 import { MarkdownEditor } from "../editor/MarkdownEditor";
 import { errorText } from "../i18n/error-text";
 import { useT } from "../i18n/i18n";
 import { FittedImage } from "../image/FittedImage";
 import { imageTypeOf } from "../image/image-file";
-import { entryLabel } from "../vault/place";
+import { IconButton } from "../../ui/IconButton";
+import { CloseIcon } from "../../ui/icons";
+import { titleOf } from "../../lib/paths";
 
 type Loaded =
   | { status: "loading" }
@@ -32,7 +34,7 @@ export function TrashPreview({
 }) {
   const t = useT();
   const loaded = useTrashFile(vault, item);
-  const name = entryLabel(item.path);
+  const name = titleOf(item.path);
 
   return (
     <AppDialog
@@ -54,24 +56,12 @@ export function TrashPreview({
         >
           {t("trash.restore")}
         </button>
-        <button
-          type="button"
-          aria-label={t("common.close")}
-          className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted outline-none hover:bg-selected hover:text-fg focus-visible:ring-2 focus-visible:ring-line-strong"
+        <IconButton
+          label={t("common.close")}
+          icon={CloseIcon}
+          iconClassName="size-5"
           onClick={onClose}
-        >
-          <svg
-            viewBox="0 0 16 16"
-            aria-hidden="true"
-            className="size-5"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.25"
-            strokeLinecap="round"
-          >
-            <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" />
-          </svg>
-        </button>
+        />
       </header>
       <div
         className="min-h-0 flex-1 overflow-auto"

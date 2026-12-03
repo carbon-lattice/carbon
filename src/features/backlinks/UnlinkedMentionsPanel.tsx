@@ -2,7 +2,7 @@ import type { Mention, NotePath } from "@carbon/core";
 import { useT } from "../i18n/i18n";
 import { Highlighted } from "../search/Highlighted";
 import type { UnlinkedMentions } from "./use-unlinked-mentions";
-import { Tooltip } from "../ui/Tooltip";
+import { Tooltip } from "../../ui/Tooltip";
 
 interface UnlinkedMentionsPanelProps {
   mentions: UnlinkedMentions;

@@ -4,10 +4,11 @@ import type { Vault } from "@carbon/core";
 import { useEffect, useState, type ReactNode } from "react";
 import { useT } from "../i18n/i18n";
 import { log } from "../log/log";
-import { SettingSelect, SettingSwitch } from "../ui/controls";
-import { Tooltip } from "../ui/Tooltip";
+import { SettingSelect, SettingSwitch } from "../../ui/controls";
+import { Tooltip } from "../../ui/Tooltip";
 import type { ColorBy } from "./node-style";
 import type { GraphFilters } from "./use-graph-data";
+import { FilterIcon } from "../../ui/icons";
 
 /** How long typing in the tag field pauses before the graph follows, ms. */
 const TAG_DELAY_MS = 300;
@@ -66,18 +67,7 @@ export function GraphFilterBar({
               the grid of the pixels it is shown at, 20 by 20, with nothing
               filled: each stroke starts on the edge of a pixel, so it is
               sharp on that side and the icon is not blurred. */}
-          <svg
-            viewBox="0 0 20 20"
-            aria-hidden="true"
-            className="size-5"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="square"
-          >
-            <path d="M3.75 5.75h12.5M3.75 10.25h12.5M3.75 14.75h12.5" />
-            <path d="M7.25 3.75v4M12.75 8.25v4M9.25 12.75v4" />
-          </svg>
+          <FilterIcon className="size-5" />
         </Popover.Trigger>
       </Tooltip>
       <Popover.Portal>

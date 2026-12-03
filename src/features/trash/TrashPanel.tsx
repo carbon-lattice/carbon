@@ -1,13 +1,15 @@
 import type { TrashItem, Vault } from "@carbon/core";
-import { useMemo, useRef, type ReactNode } from "react";
+import { useMemo, useRef } from "react";
 import { useLanguage, useT } from "../i18n/i18n";
-import { Tooltip } from "../ui/Tooltip";
-import { nameOf } from "../vault/paths";
+import { Tooltip } from "../../ui/Tooltip";
+import { nameOf } from "../../lib/paths";
 import { placeOf } from "../vault/place";
 import { canPreview, type TrashConfirm, type TrashView } from "./use-trash";
-import { AppDialog } from "../dialogs/AppDialog";
 import { TrashPreview } from "./TrashPreview";
 import { sortTrash, trashSortPreference } from "./trash-sort";
+import { ErrorBanner } from "../../ui/ErrorBanner";
+import { QuestionButton, QuestionDialog } from "../../ui/dialog/QuestionDialog";
+import { CloseIcon, RestoreIcon, type IconComponent } from "../../ui/icons";
 
 /**
  * The trash of the vault: what was deleted, in the order picked
@@ -99,16 +101,14 @@ export function TrashPanel({
                 <RowButton
                   label={t("trash.restore")}
                   onClick={() => trash.restore(item)}
-                >
-                  <path d="M3 6.5h6.5a3.5 3.5 0 0 1 0 7H6M5.5 4L3 6.5 5.5 9" />
-                </RowButton>
+                  icon={RestoreIcon}
+                />
                 <RowButton
                   label={t("trash.discard")}
                   danger
                   onClick={() => trash.askRemove(item)}
-                >
-                  <path d="M4 4l8 8M12 4l-8 8" />
-                </RowButton>
+                  icon={CloseIcon}
+                />
               </li>
             ))}
           </ul>
@@ -160,12 +160,12 @@ function RowButton({
   label,
   danger = false,
   onClick,
-  children,
+  icon: ButtonIcon,
 }: {
   label: string;
   danger?: boolean;
   onClick: () => void;
-  children: ReactNode;
+  icon: IconComponent;
 }) {
   return (
     <Tooltip label={label}>
@@ -177,18 +177,7 @@ function RowButton({
         }`}
         onClick={onClick}
       >
-        <svg
-          viewBox="0 0 16 16"
-          aria-hidden="true"
-          className="size-5"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          {children}
-        </svg>
+        <ButtonIcon className="size-5" strokeWidth={1.5} />
       </button>
     </Tooltip>
   );
@@ -212,76 +201,40 @@ function ConfirmDialog({
   // good.
   const toSystem = useRef<HTMLButtonElement>(null);
 
-  const button = "h-8 rounded-md px-3 outline-none focus-visible:ring-2";
   return (
-    <AppDialog
-      aria-labelledby="trash-confirm-title"
-      aria-describedby="trash-confirm-text"
+    <QuestionDialog
       onClose={trash.cancel}
       initialFocus={toSystem}
-      // In the middle of the window, as the settings: a question, not a
-      // list that grows down as in the palette.
-      className="dialog-center h-fit max-h-(--cb-dialog-max-h) w-full max-w-[min(440px,var(--cb-dialog-max-w))] overflow-auto rounded-lg border border-line bg-bg p-4 shadow-dialog"
-    >
-      <h2 id="trash-confirm-title" className="font-medium">
-        {confirm.kind === "all"
+      title={
+        confirm.kind === "all"
           ? t("trash.emptyAll")
-          : t("trash.discardTitle", { name: labelOf(confirm.item) })}
-      </h2>
-      <p id="trash-confirm-text" className="mt-1.5 text-muted">
-        {t(
-          confirm.kind === "all" ? "trash.confirmEmpty" : "trash.confirmDelete",
-        )}
-      </p>
-      <div className="mt-4 flex flex-wrap justify-end gap-2">
-        <button
-          type="button"
-          className={`${button} border border-line-strong hover:bg-raise focus-visible:ring-line-strong`}
-          onClick={trash.cancel}
-        >
-          {t("trash.cancel")}
-        </button>
-        <button
-          ref={toSystem}
-          type="button"
-          className={`${button} bg-raise hover:bg-selected focus-visible:ring-line-strong`}
-          onClick={() => trash.confirmed(true)}
-        >
-          {t("trash.toSystem")}
-        </button>
-        <button
-          type="button"
-          className={`${button} bg-danger text-on-danger focus-visible:ring-line-strong`}
-          onClick={() => trash.confirmed(false)}
-        >
-          {t("trash.deleteForGood")}
-        </button>
-      </div>
-    </AppDialog>
+          : t("trash.discardTitle", { name: labelOf(confirm.item) })
+      }
+      text={t(
+        confirm.kind === "all" ? "trash.confirmEmpty" : "trash.confirmDelete",
+      )}
+    >
+      <QuestionButton onClick={trash.cancel}>
+        {t("trash.cancel")}
+      </QuestionButton>
+      <QuestionButton
+        ref={toSystem}
+        kind="raised"
+        onClick={() => trash.confirmed(true)}
+      >
+        {t("trash.toSystem")}
+      </QuestionButton>
+      <QuestionButton kind="danger" onClick={() => trash.confirmed(false)}>
+        {t("trash.deleteForGood")}
+      </QuestionButton>
+    </QuestionDialog>
   );
 }
 
 /** What went wrong with the last action, until dismissed. */
 function Notice({ trash }: { trash: TrashView }) {
-  const t = useT();
-  if (trash.error !== null) {
-    return (
-      <div
-        role="alert"
-        className="flex shrink-0 items-start gap-2 border-b border-line px-3 py-2 text-small"
-      >
-        <p className="min-w-0 flex-1 text-danger">{trash.error}</p>
-        <button
-          type="button"
-          className="shrink-0 rounded-sm px-1 text-muted hover:bg-raise hover:text-fg"
-          onClick={trash.dismiss}
-        >
-          {t("common.dismiss")}
-        </button>
-      </div>
-    );
-  }
-  return null;
+  if (trash.error === null) return null;
+  return <ErrorBanner message={trash.error} onDismiss={trash.dismiss} />;
 }
 
 /** How an item is named: a note without its `.md`, as in the file tree. */

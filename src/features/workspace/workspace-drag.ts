@@ -1,4 +1,5 @@
-import { useSyncExternalStore, type DragEvent } from "react";
+import { type DragEvent } from "react";
+import { createSignal, useSignal } from "../../lib/signal";
 
 /** What is being dragged: a tab of the row, or a pane by its header. */
 export interface DraggedItem {
@@ -12,7 +13,7 @@ export interface DraggedItem {
  * read from the drag, which tells its data only on the drop.
  */
 let dragged: DraggedItem | null = null;
-const listeners = new Set<() => void>();
+const changes = createSignal();
 
 /** What a drag carries, so nothing else takes it as text. */
 const DRAG_TYPE = "application/x-carbon-workspace";
@@ -20,7 +21,7 @@ const DRAG_TYPE = "application/x-carbon-workspace";
 function set(next: DraggedItem | null): void {
   if (dragged === next) return;
   dragged = next;
-  for (const listener of listeners) listener();
+  changes.notify();
 }
 
 /** A tab or a pane starts being dragged. */
@@ -52,12 +53,7 @@ export function draggedItem(): DraggedItem | null {
   return dragged;
 }
 
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-};
-
 /** `draggedItem`, kept up to date in a component. */
 export function useDraggedItem(): DraggedItem | null {
-  return useSyncExternalStore(subscribe, draggedItem);
+  return useSignal(changes, draggedItem);
 }

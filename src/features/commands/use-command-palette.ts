@@ -2,7 +2,7 @@ import type { TextRange } from "@carbon/core";
 import fuzzysort from "fuzzysort";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useT } from "../i18n/i18n";
-import { useDialog } from "../dialogs/open-dialog";
+import { useDialog } from "../../ui/dialog/open-dialog";
 import { matchesShortcut, useShortcutLabel } from "../shortcuts/shortcuts";
 import { useCommandList, useCommands, type Command } from "./commands";
 

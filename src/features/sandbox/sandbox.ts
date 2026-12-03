@@ -1,6 +1,6 @@
 import type { FileSystem } from "@carbon/core";
 import type { Language } from "../i18n/i18n";
-import { joinPath, parentOf } from "../vault/paths";
+import { joinPath, parentOf } from "../../lib/paths";
 
 /** Where the notes of the sandbox live in the source, by language. */
 const SOURCE = "/src/features/sandbox/vault/";

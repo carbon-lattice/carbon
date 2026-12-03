@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { TreeNode } from "@carbon/core";
-import type { TreeRow } from "./use-file-tree";
+import type { TreeRow } from "./tree-rows";
 import { findMotion } from "./use-tree-motion";
 
 const folder = (path: string, depth: number): TreeRow => ({

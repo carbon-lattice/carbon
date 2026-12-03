@@ -4,6 +4,7 @@ import { useT } from "../i18n/i18n";
 import { preference } from "../settings/preference";
 import { isRecordingShortcut } from "../shortcuts/shortcuts";
 import { log } from "../log/log";
+import { clamp } from "../../lib/numbers";
 
 /**
  * The zoom levels, three on each side of 1, which is 100%. Past these ends
@@ -21,9 +22,7 @@ export const zoomPreference = preference<number>("carbon.zoom", 1, (stored) =>
 /** Moves the zoom `steps` levels up or down, stopping at the ends. */
 function step(steps: number) {
   const at = ZOOM_LEVELS.indexOf(zoomPreference.get()) + steps;
-  zoomPreference.set(
-    ZOOM_LEVELS[Math.min(Math.max(at, 0), ZOOM_LEVELS.length - 1)],
-  );
+  zoomPreference.set(ZOOM_LEVELS[clamp(at, 0, ZOOM_LEVELS.length - 1)]);
 }
 const zoomIn = () => step(1);
 const zoomOut = () => step(-1);

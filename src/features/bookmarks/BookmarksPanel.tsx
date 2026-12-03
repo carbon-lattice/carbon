@@ -1,10 +1,12 @@
 import type { Vault } from "@carbon/core";
 import { useT } from "../i18n/i18n";
-import { Tooltip } from "../ui/Tooltip";
-import { entryLabel, placeOf } from "../vault/place";
+import { Tooltip } from "../../ui/Tooltip";
+import { placeOf } from "../vault/place";
 import type { BookmarksView } from "./use-bookmarks";
-import { BOOKMARK } from "./bookmark-icon";
 import { useBookmarkOrder } from "./use-bookmark-order";
+import { BookmarkFilledIcon } from "../../ui/icons";
+import { ErrorBanner } from "../../ui/ErrorBanner";
+import { titleOf } from "../../lib/paths";
 
 interface BookmarksPanelProps {
   vault: Vault;
@@ -33,19 +35,7 @@ export function BookmarksPanel({
   return (
     <div className="flex h-full flex-col">
       {bookmarks.error !== null && (
-        <div
-          role="alert"
-          className="flex shrink-0 items-start gap-2 border-b border-line px-3 py-2 text-small"
-        >
-          <p className="min-w-0 flex-1 text-danger">{bookmarks.error}</p>
-          <button
-            type="button"
-            className="shrink-0 rounded-sm px-1 text-muted hover:bg-raise hover:text-fg"
-            onClick={bookmarks.dismiss}
-          >
-            {t("common.dismiss")}
-          </button>
-        </div>
+        <ErrorBanner message={bookmarks.error} onDismiss={bookmarks.dismiss} />
       )}
       {paths.length === 0 ? (
         <p className="px-3 py-4 text-center text-faint">
@@ -83,7 +73,7 @@ export function BookmarksPanel({
                   }
                 }}
               >
-                <span className="block truncate">{entryLabel(path)}</span>
+                <span className="block truncate">{titleOf(path)}</span>
                 <span className="block truncate text-small text-faint">
                   {placeOf(path, t)}
                 </span>
@@ -98,17 +88,7 @@ export function BookmarksPanel({
                     bookmarks.remove(path);
                   }}
                 >
-                  <svg
-                    viewBox="0 0 16 16"
-                    aria-hidden="true"
-                    className="size-5"
-                    fill="currentColor"
-                    stroke="currentColor"
-                    strokeWidth="1.25"
-                    strokeLinejoin="round"
-                  >
-                    <path d={BOOKMARK} />
-                  </svg>
+                  <BookmarkFilledIcon className="size-5" />
                 </button>
               </Tooltip>
             </li>

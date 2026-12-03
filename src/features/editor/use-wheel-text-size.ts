@@ -5,6 +5,7 @@ import {
   resetNoteSize,
   wheelTextSizePreference,
 } from "../settings/note-style";
+import { clamp } from "../../lib/numbers";
 
 /**
  * How far a touchpad must go, in pixels, for one size step: a pinch on
@@ -44,7 +45,7 @@ export function useWheelTextSize(): (element: HTMLElement | null) => void {
       const step = gone < 0 ? 1 : -1;
       gone = 0;
       const at = NOTE_SIZES.indexOf(noteSizePreference.get());
-      const next = Math.min(Math.max(at + step, 0), NOTE_SIZES.length - 1);
+      const next = clamp(at + step, 0, NOTE_SIZES.length - 1);
       noteSizePreference.set(NOTE_SIZES[next]);
     };
 

@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useT } from "../i18n/i18n";
 import { imageTypeOf } from "./image-file";
 import { FittedImage } from "./FittedImage";
-import { Tooltip } from "../ui/Tooltip";
+import { Tooltip } from "../../ui/Tooltip";
 import { errorText } from "../i18n/error-text";
 
 type Loaded =

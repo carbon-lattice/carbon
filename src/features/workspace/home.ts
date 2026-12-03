@@ -1,34 +1,24 @@
-import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { useEffect, useMemo } from "react";
 import { useCommands } from "../commands/commands";
 import { useT } from "../i18n/i18n";
 import { matchesShortcut, useShortcutLabel } from "../shortcuts/shortcuts";
+import { createSignal, useSignal } from "../../lib/signal";
 
 /** The id of the command that goes to the start page and back. */
 export const TOGGLE_HOME = "shell.home";
 
 // Whether the start page is shown: the button of the toolbar, its keys
 // and the workspace all change it.
-const listeners = new Set<() => void>();
+const changes = createSignal();
 let home = false;
 // Whether the start page is on the screen: asked for, or no note open.
 let shown = false;
 
-function notify() {
-  for (const listener of listeners) listener();
-}
-
 function set(next: boolean) {
   if (next === home) return;
   home = next;
-  notify();
+  changes.notify();
 }
-
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-};
 
 /**
  * Shows the start page in place of the notes, or the notes again. On the
@@ -45,12 +35,12 @@ export function toggleHome(): void {
 export function setStartShown(next: boolean): void {
   if (next === shown) return;
   shown = next;
-  notify();
+  changes.notify();
 }
 
 /** Whether the start page is on the screen: the button of the toolbar. */
 export function useStartShown(): boolean {
-  return useSyncExternalStore(subscribe, () => shown);
+  return useSignal(changes, () => shown);
 }
 
 /**
@@ -63,7 +53,7 @@ export function leaveHome(): void {
 
 /** Whether the start page is shown in place of the open notes. */
 export function useHome(): boolean {
-  return useSyncExternalStore(subscribe, () => home);
+  return useSignal(changes, () => home);
 }
 
 /**

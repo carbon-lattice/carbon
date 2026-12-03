@@ -97,6 +97,8 @@ carbon/
       test/
         fakes/              # in-memory platform (file system, watcher, SQLite, trash) for tests
   src/                      # the Carbon application: one Tauri project for all platforms
+    lib/                    # shared helpers: signals, storage, paths, numbers
+    ui/                     # base components: icons, menus, dialogs, buttons, tooltips
     features/               # editor, file-tree, backlinks, search, tags, graph, settings
     shells/
       desktop/              # desktop layout: sidebars, tabs, panels
@@ -421,7 +423,60 @@ Measured on 2026-11-16 on the author's Linux machine, in a release build made wi
 - Feature folders: `editor`, `file-tree`, `backlinks`, `search`, `tags`, `graph`, `settings`.
 - State: a small store for app state (open vault, open notes, panels). Core data is fetched through the core API and refreshed on core events.
 - Long lists (file tree, search results) are virtualized.
-- Theme: dark and light, built on CSS variables that Tailwind reads. Default palette: graphite and silver tones. One accent color stands out of them, sparingly: a switch that is on, a done task, selected text, a progress bar (`--cb-accent`, `bg-accent`). By default it is teal, `#00a896`, which holds up on both backgrounds; the settings offer a few others and a color of the user's own, from a color picker of our own in place of the GTK dialog (`ui/ColorPicker.tsx`, with the colors picked last), the same in both themes (`accentPreference`, set on the root element). The default is still set in each theme (`--cb-accent-default`, with `--cb-on-accent` for marks drawn on it), so the themes can get shades of their own if one color stops fitting both.
+- Theme: dark and light, built on CSS variables that Tailwind reads. Default palette: graphite and silver tones. One accent color stands out of them, sparingly: a switch that is on, a done task, selected text, a progress bar (`--cb-accent`, `bg-accent`). By default it is teal, `#00a896`, which holds up on both backgrounds; the settings offer a few others and a color of the user's own, from a color picker of our own in place of the GTK dialog (`src/ui/ColorPicker.tsx`, with the colors picked last), the same in both themes (`accentPreference`, set on the root element). The default is still set in each theme (`--cb-accent-default`, with `--cb-on-accent` for marks drawn on it), so the themes can get shades of their own if one color stops fitting both.
+
+### Layers of the app
+
+The application in `src/` has three layers of React code over shared helpers and the core. Each may import only from the layers below it; ESLint enforces it (`no-restricted-imports` in `eslint.config.ts`).
+
+| Layer                | Folder                          | Knows about                                                |
+| -------------------- | ------------------------------- | ---------------------------------------------------------- |
+| Shell                | `src/shells/*`                  | Features, base components, the core                        |
+| Features             | `src/features/*`                | Other features, base components, the core (never a shell)  |
+| Base components      | `src/ui/`                       | React, base-ui and the translations (`features/i18n`) only |
+| Shared helpers       | `src/lib/`                      | React and the types of the core only                       |
+| Platform and workers | `src/platform/`, `src/workers/` | The core interfaces                                        |
+
+**Shared helpers (`src/lib/`).** Small functions every layer uses, with tests, knowing nothing of the app above them:
+
+- `signal.ts`: `createSignal()` and `useSignal(signal, read)`, the state of a module read by components (which dialog is open, what is dragged, the preferences). A module that keeps state of its own uses it, not a set of listeners of its own.
+- `storage.ts`: `readStored`, `readStoredJson`, `writeStored`, `writeStoredJson`, `removeStored`: localStorage that may be missing or full, read as nothing and written as a no-op then.
+- `paths.ts`: vault-relative paths (`parentOf`, `nameOf`, `titleOf`, `folderLabel`, `joinPath`, `isWithin`, `rebase`, `findNode`).
+- `numbers.ts` (`clamp`), `guards.ts` (`isRecord`), `motion.ts` (`prefersReducedMotion`).
+
+A helper written a second time moves here. The translation of errors stays in `features/i18n/error-text.ts` (`errorText`): it needs the texts.
+
+**Base components (`src/ui/`).** What every feature draws with, in the look of the app (ADR-036). No feature logic, no vault, no Tauri:
+
+- `icons/`: every icon of the app is a component, `<CloseIcon className="size-5" />`, drawn in the frame of `Icon` (16 by 16, lines in the colour of the text, 1.25 wide, round ends). A new icon is made with `createIcon(name, shapes, defaults?)` in the file of its group (`app-`, `common-`, `edit-`, `file-`, `format-`, `link-`, `note-`, `settings-`, `table-`, `window-icons.tsx`) and imported from `ui/icons`. Data that names an icon, such as a menu item or a toolbar button, holds the component (`IconComponent`), not a string. `PanelIcon` is the one icon with props of its own. The icons that CodeMirror widgets draw as HTML strings (callouts, the image and find bars) stay in their editor files.
+- `menu/`: the parts of a menu in the look of the app, for both `Menu` and `ContextMenu` of base-ui, which share them: `MenuPanel` (portal, positioner and box in one), `MenuItem`, `MenuSeparator`, `MenuLabel`, `MenuItemBody` (icon, text, keys), `MenuToggle` (an item on or off with its tick), `MenuRadioGroup`, `MenuSubmenu`, and the ticks `MenuCheckboxMark`, `MenuRadioMark`, `MenuMark`. Their classes are in `menu-styles.ts`.
+- `dialog/`: `AppDialog` (the dialog over the window that leaves the top row out), `DialogHeader` and `DialogCloseButton`, `QuestionDialog` and `QuestionButton` (asks before something that cannot be undone, the safe answer focused), and the count and the id of the open dialog.
+- Buttons and controls: `button-styles.ts` (`toolButton`, `secondaryButton`, `solidButton`, `textButton`, `dialogButton`), `IconButton` (a square with an icon and its tooltip), `ToolbarIconButton` (the look of the strip at the left edge), `TopRowButton` (the look of the buttons in the top row: the panels, the graph, the calendar, the notifications), `controls.tsx` (`SettingSelect`, `SettingSwitch`), `ColorPicker`, `SortMenu` and `sort-option`.
+- Small parts: `Tooltip`, `ScrollArea`, `Shortcut` (keys in boxes), `ErrorBanner` (a problem to read and close, across a panel), `DisclosureChevron` (the arrow of a row that opens), `use-scroll-fade.ts`, `pointer-outside.ts`, `cx` (joins classes).
+
+Before writing markup in a feature, look in `src/ui/` for the part: a button with an icon is an `IconButton`, a menu is made of `menu/`, a question is a `QuestionDialog`. A part used by two features or more moves to `src/ui/` once it has no feature logic left.
+
+**Features (`src/features/<name>/`).** The logic of one thing the app does (hooks, state, loading from the core) and the components that show it, shared by any shell. A large feature is split into folders by what they are about; the editor is the largest:
+
+- `editor/`: `NoteEditor` (one open note), `MarkdownEditor` (the React component of CodeMirror), with `editor-setup.ts` (the extensions of a note in their order, the hosts that reach the note), `use-editor-compartments.ts` (options switched in place) and `editor-text.ts` (a new text shown, the place in the view kept); `note-session.ts` and `use-note-document.ts`, and helpers shared by the parts below.
+- `editor/header/`: the bar above a note (`NoteHeader`, the name and title fields, the mode menu, the menu of more, the menu of its parts). `editor/stats/`: the bar below it and the save indicator.
+- `editor/context-menu/`: the menu of the right button: `useEditorMenu` (what it was opened on, what its items do), `TargetItems` (heading, link, image, table, code), `EditItems`, `NoteLookItems`, `PaneItems` (split, close the pane or the tab).
+- `editor/formatting/`: the formatting commands (`inline-marks.ts`, `insert-links.ts`, `comments.ts`, `block-format.ts` over the shared helpers of `formatting.ts`), the formatting bar (`FormatBar`, `FormatBarMenu`, `HeadingMenu`, `format-buttons.ts`), tidying a note, list input.
+- `editor/live-preview/`, `editor/code/`, `editor/table/`, `editor/images/`, `editor/links/`: the decorations of live preview and the code, tables, images, links and tags they draw. A large preview is split by layer, the decorations on top: `images/` has `live-preview-image.ts` over `image-widgets.ts`, `image-reveal.ts`, `image-sizes.ts` and `image-host.ts`, with `image-input.ts` apart; `table/` has `live-preview-table.ts` over `drawn-table.ts`, `table-selection-frame.ts`, `table-cells.ts`, `table-model.ts` and `table-places.ts`; `live-preview/` has `live-preview-frontmatter.ts` over `frontmatter-widget.ts`, `frontmatter-source.ts`, `frontmatter-theme.ts` and `frontmatter-state.ts`, `live-preview.ts` over `live-preview-widgets.ts` and `live-preview-theme.ts`, `live-preview-embed.ts` over `embed-lines.ts` and `embed-widget.ts`. Find and replace is `find-replace.ts` over `find-panel.ts` and `find-matches.ts`; the DOM of CodeMirror panels and widgets is built with `widget-dom.ts`.
+
+Other large features follow the same rule: `settings/groups/` holds one file per group of the settings dialog with the rows they share (`SettingsRows`); `graph/` parts the canvas (`GraphCanvas`, with `use-graph-pointer.ts` and the pure `graph-highlight.ts`) from the views that use it (`GraphView`, `LocalGraphView`); `emoji/` parts where an emoji goes (`emoji-target.ts`) from the panel and the grid; `file-tree/` has its menu and notices beside the tree, and its hook (`use-file-tree.ts`) over the pure `tree-rows.ts` and `tree-history.ts` (undo and redo) and `use-tree-listing.ts`; `FileTree.tsx` takes its keys (`tree-keys.ts`), dragging (`use-tree-drag.ts`) and commands (`use-tree-commands.ts`) from beside it; `workspace/` has the reducer of the tabs (`workspace-state.ts`) over the tree of splits (`layout-tree.ts`), and reading it back (`workspace-parse.ts`). What two features share and no base component should know (it opens notes) goes in a feature of its own: `facets/` holds what the tags and the properties panels share, the rename menu of a list (`RenameContextMenu`) and the notes of the key picked (`FacetNotes`).
+
+**Shells (`src/shells/<form factor>/`).** Where the features are mounted and how the panels are arranged, nothing more. The desktop shell:
+
+- `DesktopShell.tsx`: the window, its commands and what is mounted where; `DialogHosts.tsx`: the dialogs shown while open (palette, search, switchers); `graph-views.ts`: the graph views, loaded when first shown.
+- `top-row/`: the mark, the tabs and their menu, the panel, graph and calendar buttons, the window buttons and the menu of the row. `toolbar/`: the strip at the left edge (`Toolbar`, its menu, the sortable group and `useSortableColumn`, `ToolbarHost` that fills it, the vault menu). `sidebar/`: the left panel and its views. `note-area/`: the panes of a tab as a split layout (`SplitLayout`, `split-layout.ts`, `PaneDropZone`), the graph and the watermark. `right-panel/`: the outline, backlinks and local graph. `panels/`: sliding and resizing panels and the sizes they share. `guards/`: hooks that keep the WebView from doing what the app does itself.
+
+Rules that keep this layout easy to work in:
+
+1. A component file holds one main component and the small parts only it uses; once it passes about 300 lines or does two things, its parts go to files beside it, and its logic to a `use-*.ts` hook.
+2. Duplicated markup becomes a base component, duplicated classes a constant in a `*-styles.ts` file: Tailwind needs whole class names, so a style is a string, not built from pieces.
+3. No icon is drawn inline: an `<svg>` in a feature or a shell is a bug, but for the logo (`brand/`).
+4. Logic that needs no React or DOM goes in a plain module beside the hook or the widget that uses it (`tree-rows.ts`, `layout-tree.ts`, `graph-highlight.ts`, `table-places.ts`), with a test of its own. A module split by layer imports downwards only: no two modules import each other.
 
 ### Shells
 
@@ -597,6 +652,7 @@ Behavior of a platform or its WebView that the app cannot change. Each was check
 | ADR-032 | Every dialog is a Base UI `Dialog` (`AppDialog`), not a native modal `<dialog>`                                                                                                                                                          | Accepted                   | A modal `<dialog>` makes the whole page inert, the window buttons with it: with the palette open the window could not be minimized or closed. Base UI keeps the focus inside and closes on Escape as well, and its backdrop starts below the top row, so the window buttons stay in reach while the panel buttons wait                                                                                                                 |
 | ADR-034 | Updates come through the official `updater` plugin from the GitHub releases: `latest.json` of the latest release, packages signed with a key of the project. The app checks at start (a setting turns it off) and asks before installing | Accepted                   | An official plugin and the release workflow already in place; tauri-action writes `latest.json`. The signature, apart from code signing, keeps a changed package out. The AppImage and the Windows installer replace themselves, a deb installs through `pkexec`. Releases are no longer pre-releases, which `releases/latest` skips. The unsaved edits are written before the app closes for the update                               |
 | ADR-035 | The font settings offer every font family of the system, listed by a custom Rust command (`list_fonts`, the `fontdb` crate)                                                                                                              | Accepted                   | The WebView cannot list the fonts: `queryLocalFonts` is in Chromium only, and a name typed in is hard to get right. `fontdb` is pure Rust and reads the font folders itself, those of fontconfig on Linux; about 1.5 s for 3,000 faces, so it runs once a run, off the main thread, as the Fonts group first opens. A setting stores a family as `family:` and its name                                                                |
+| ADR-036 | A base layer of components (`src/ui/`): every icon a component, menus, dialogs and buttons built once, the layers checked by ESLint                                                                                                      | Accepted                   | The same `<svg>` frame was written in some fifty places and menu, dialog and button classes were copied between features, so a change of look meant a search across the app. Base components keep the look in one place, and a lint rule keeps them free of features and features free of the shell. Inline SVG components, not an icon font or a library: the icons are our own drawings, tree-shaken and themed by `currentColor`.   |
 
 ## 13. Open questions
 

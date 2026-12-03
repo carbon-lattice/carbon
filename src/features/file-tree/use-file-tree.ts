@@ -1,60 +1,31 @@
-import {
-  DRAFTS_FOLDER,
-  type FileTimes,
-  type TreeNode,
-  type Vault,
-} from "@carbon/core";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { DRAFTS_FOLDER, type TreeNode, type Vault } from "@carbon/core";
+import { useTreeListing } from "./use-tree-listing";
+import { useTreeHistory, type Undoable } from "./tree-history";
+import { useMemo, useState } from "react";
 import { imageTypeOf } from "../image/image-file";
 import { deleteToPreference } from "../trash/delete-to";
-import { findNode, isWithin, joinPath, parentOf, rebase } from "../vault/paths";
+import {
+  findNode,
+  isWithin,
+  joinPath,
+  parentOf,
+  rebase,
+} from "../../lib/paths";
 import { t } from "../i18n/i18n";
 import { useWorkspace } from "../workspace/workspace";
 import { errorText } from "../i18n/error-text";
-import { sortTree, treeSortPreference } from "./tree-sort";
-
-/**
- * What a tree shows: the vault without its hidden folders, or the drafts
- * (ADR-031), which are a tree of their own with `DRAFTS_FOLDER` as root.
- */
-export type TreeScope = "vault" | "drafts";
-
-/** The folder at the root of a tree of `scope`; "" is the vault root. */
-export function scopeRoot(scope: TreeScope): string {
-  return scope === "drafts" ? DRAFTS_FOLDER : "";
-}
-
-/** Whether `path` belongs in a tree of `scope`. */
-export function inScope(path: string, scope: TreeScope): boolean {
-  return scope === "drafts"
-    ? path.startsWith(`${DRAFTS_FOLDER}/`)
-    : !path.startsWith(".");
-}
-
-/** What is being typed into the tree: a new name, or a name for a new item. */
-export type TreeEdit =
-  | { kind: "rename"; path: string }
-  | { kind: "new"; what: "note" | "folder"; parent: string };
-
-/**
- * A change made in the tree that "undo" can take back and "redo" make
- * again: a move or a rename (from `from` to `to`), or a copy of `source`
- * made at `path`.
- */
-type Undoable =
-  | { kind: "move"; from: string; to: string; folder: boolean }
-  | { kind: "copy"; source: string; path: string; folder: boolean }
-  /** Changes made together, to several picked rows: taken back as one. */
-  | { kind: "batch"; changes: Undoable[] };
-
-/** How many changes "undo" and "redo" each keep, the latest first. */
-const UNDO_LIMIT = 50;
-
-/** One line of the tree as it is shown: folders that are closed hide theirs. */
-export type TreeRow =
-  | { kind: "node"; node: TreeNode; depth: number }
-  /** The line where the name of a new note or folder is typed. */
-  | { kind: "new"; what: "note" | "folder"; depth: number };
+import {
+  TreeEdit,
+  TreeRow,
+  TreeScope,
+  flatten,
+  foldersOf,
+  freeName,
+  inScope,
+  scopeRoot,
+  withMd,
+  withParents,
+} from "./tree-rows";
 
 export interface FileTree {
   /** True until the vault has been listed for the first time. */
@@ -176,18 +147,9 @@ export function useFileTree(
 ): FileTree {
   const active = useWorkspace();
   const root = scopeRoot(scope);
-  /** The tree as the vault lists it, by name. */
-  const [listed, setTree] = useState<TreeNode[] | null>(null);
-  const sort = treeSortPreference.use();
-  /** When the files were made and changed, for a sort by time. */
-  const [times, setTimes] = useState<ReadonlyMap<string, FileTimes>>(
-    () => new Map(),
-  );
-  /** The tree in the order picked (`treeSortPreference`), as it is shown. */
-  const tree = useMemo(
-    () => (listed === null ? null : sortTree(listed, sort, times)),
-    [listed, sort, times],
-  );
+  const [error, setError] = useState<string | null>(null);
+  /** The tree in the order picked, as it is shown; `null` until listed. */
+  const tree = useTreeListing(vault, scope, setError);
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const [selected, setSelected] = useState<string | null>(active.path);
   /** The rows picked with Shift (`picked` of `FileTree`). */
@@ -200,78 +162,10 @@ export function useFileTree(
     paths: readonly string[];
     mode: "cut" | "copy";
   } | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [trashFailure, setTrashFailure] =
     useState<FileTree["trashFailure"]>(null);
-  /**
-   * The changes `undo` can take back and the ones `redo` can make again,
-   * the latest last in each.
-   */
-  const changes = useRef<{ undo: Undoable[]; redo: Undoable[] }>({
-    undo: [],
-    redo: [],
-  });
-  const [canUndo, setCanUndo] = useState(false);
-  const [canRedo, setCanRedo] = useState(false);
-  function syncHistory() {
-    setCanUndo(changes.current.undo.length > 0);
-    setCanRedo(changes.current.redo.length > 0);
-  }
-  /** A new change: it can be taken back, and what was taken back is gone. */
-  function remember(change: Undoable) {
-    changes.current = {
-      undo: [...changes.current.undo, change].slice(-UNDO_LIMIT),
-      redo: [],
-    };
-    syncHistory();
-  }
-  /** Raised to list the vault again: after a change, here or outside. */
-  const [version, setVersion] = useState(0);
-
-  useEffect(() => {
-    const reload = () => setVersion((v) => v + 1);
-    // "tree" is this app changing the vault, from the tree or from the
-    // editor saving an attachment; "changed" is everyone else.
-    const stopOwn = vault.on("tree", reload);
-    const stopOutside = vault.on("changed", reload);
-    return () => {
-      stopOwn();
-      stopOutside();
-    };
-  }, [vault]);
-
-  useEffect(() => {
-    // An older listing must not replace a newer one.
-    let stale = false;
-    (scope === "drafts" ? vault.drafts() : vault.tree()).then(
-      (nodes) => {
-        if (!stale) setTree(nodes);
-      },
-      (reason: unknown) => {
-        if (!stale) setError(messageOf(reason));
-      },
-    );
-    return () => {
-      stale = true;
-    };
-  }, [vault, scope, version]);
-
-  // The times, for a sort by them: asked for again as the vault changes.
-  useEffect(() => {
-    if (sort.startsWith("name")) return;
-    let stale = false;
-    vault.fileTimes(scope === "drafts").then(
-      (found) => {
-        if (!stale) setTimes(found);
-      },
-      // Without them the files keep the order of their names.
-      () => {},
-    );
-    return () => {
-      stale = true;
-    };
-  }, [vault, scope, version, sort]);
-
+  const history = useTreeHistory();
+  const { remember } = history;
   /** The node at `path`, which is relative to the vault root. */
   const find = (path: string): TreeNode | undefined =>
     tree === null || !isWithin(path, root) || path === root
@@ -381,7 +275,7 @@ export function useFileTree(
       await active.flush();
       await action();
     } catch (reason) {
-      setError(messageOf(reason));
+      setError(errorText(reason));
     }
   }
 
@@ -606,19 +500,12 @@ export function useFileTree(
 
   /** Takes back the last change ("undo"), or does again the last taken back. */
   function step(direction: "undo" | "redo") {
-    const history = changes.current;
-    const change = history[direction].at(-1);
-    if (change === undefined) return;
-    // Taken off first: a change that cannot be redone or undone, as one
-    // whose entry was moved or deleted since, must not stand in the way
-    // of the ones before it. The failure is told as any other.
-    history[direction] = history[direction].slice(0, -1);
-    syncHistory();
+    const change = history.take(direction);
+    if (change === null) return;
+    // Taken off first (`takeLast`); the failure is told as any other.
     void run(async () => {
       await apply(change, direction === "redo");
-      const other = direction === "undo" ? "redo" : "undo";
-      history[other] = [...history[other], change].slice(-UNDO_LIMIT);
-      syncHistory();
+      history.done(direction, change);
     });
   }
 
@@ -713,7 +600,7 @@ export function useFileTree(
           try {
             await removeNode(node, false);
           } catch (reason) {
-            setTrashFailure({ path: node.path, message: messageOf(reason) });
+            setTrashFailure({ path: node.path, message: errorText(reason) });
             return;
           }
           forget(node.path);
@@ -761,94 +648,14 @@ export function useFileTree(
       setClipboard(null);
       setPicked([]);
     },
-    canUndo,
+    canUndo: history.canUndo,
     undo: () => step("undo"),
-    canRedo,
+    canRedo: history.canRedo,
     redo: () => step("redo"),
   };
-}
-
-/** The visible lines of the tree, top to bottom. */
-function flatten(
-  tree: readonly TreeNode[],
-  expanded: ReadonlySet<string>,
-  edit: TreeEdit | null,
-  root: string,
-): TreeRow[] {
-  const rows: TreeRow[] = [];
-  const add = (nodes: readonly TreeNode[], folder: string, depth: number) => {
-    if (edit?.kind === "new" && edit.parent === folder) {
-      rows.push({ kind: "new", what: edit.what, depth });
-    }
-    for (const node of nodes) {
-      rows.push({ kind: "node", node, depth });
-      if (node.kind === "folder" && expanded.has(node.path)) {
-        add(node.children, node.path, depth + 1);
-      }
-    }
-  };
-  add(tree, root, 0);
-  return rows;
-}
-
-/** The paths of every folder in `tree`, at any depth. */
-function foldersOf(tree: readonly TreeNode[]): string[] {
-  const paths: string[] = [];
-  const add = (nodes: readonly TreeNode[]) => {
-    for (const node of nodes) {
-      if (node.kind !== "folder") continue;
-      paths.push(node.path);
-      add(node.children);
-    }
-  };
-  add(tree);
-  return paths;
-}
-
-/** `expanded` plus every folder above `path`, below the tree's `root`. */
-function withParents(
-  expanded: ReadonlySet<string>,
-  path: string,
-  root: string,
-): ReadonlySet<string> {
-  const next = new Set(expanded);
-  for (let p = parentOf(path); p !== root && p !== ""; p = parentOf(p)) {
-    next.add(p);
-  }
-  return next.size === expanded.size ? expanded : next;
-}
-
-/**
- * The name of `node`, or, if it is taken (`taken` holds lower-case names),
- * the first free one with a number before the ending: "Note 1.md",
- * "Photo 2.png", "Folder 1".
- */
-function freeName(node: TreeNode, taken: ReadonlySet<string>): string {
-  if (!taken.has(node.name.toLowerCase())) return node.name;
-  const ending =
-    node.kind === "folder" ? "" : (/(?<=.)\.[^.]+$/.exec(node.name)?.[0] ?? "");
-  const base = node.name.slice(0, node.name.length - ending.length);
-  for (let n = 1; ; n++) {
-    const name = `${base} ${n}${ending}`;
-    if (!taken.has(name.toLowerCase())) return name;
-  }
 }
 
 /** Whether deleting goes to the system trash, as the settings say. */
 function isSystem(): boolean {
   return deleteToPreference.get() === "system";
-}
-
-/** A note is a `.md` file, so the user does not have to type the ending. */
-function withMd(name: string): string {
-  return /\.md$/i.test(name) ? name : `${name}.md`;
-}
-
-function messageOf(reason: unknown): string {
-  return errorText(reason);
-}
-
-/** How a tree entry is shown: a note without its `.md`. */
-export function labelOf(node: TreeNode): string {
-  return node.kind === "note" ? node.name.replace(/\.md$/i, "") : node.name;
 }

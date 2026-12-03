@@ -2,9 +2,9 @@ import { ensureSyntaxTree, syntaxTree } from "@codemirror/language";
 import { Facet, type EditorState } from "@codemirror/state";
 import { EditorView, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import type { SyntaxNode } from "@lezer/common";
-import { frontmatterEnd } from "./frontmatter-range";
+import { frontmatterEnd } from "./live-preview/frontmatter-range";
 import { glideTo, glideToTop } from "./glide";
-import { wikiLinkLabel } from "./wiki-link";
+import { wikiLinkLabel } from "./links/wiki-link";
 
 /** A heading of the note, as the outline shows it. */
 export interface Heading {

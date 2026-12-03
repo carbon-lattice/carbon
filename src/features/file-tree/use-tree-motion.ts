@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
-import type { TreeRow } from "./use-file-tree";
+import type { TreeRow } from "./tree-rows";
+import { prefersReducedMotion } from "../../lib/motion";
 
 /**
  * A folder of the tree opening or closing, drawn as its rows sliding out
@@ -30,15 +31,11 @@ export function useTreeMotion(rows: readonly TreeRow[]): {
   const [motion, setMotion] = useState<TreeMotion | null>(null);
   if (previous !== rows) {
     setPrevious(rows);
-    const found = reducedMotion() ? null : findMotion(previous, rows);
+    const found = prefersReducedMotion() ? null : findMotion(previous, rows);
     setMotion(found === null ? null : { key: nextKey++, ...found });
   }
   const done = useCallback(() => setMotion(null), []);
   return { motion, done };
-}
-
-function reducedMotion(): boolean {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
 function keyOf(row: TreeRow): string {

@@ -1,7 +1,7 @@
 import type { FileTimes } from "@carbon/core";
 import { oneOf, preference } from "../settings/preference";
 import { byName } from "../vault/by-name";
-import { entryLabel } from "../vault/place";
+import { titleOf } from "../../lib/paths";
 
 /** How the bookmarks are ordered, and which way. */
 export type BookmarkSort =
@@ -47,7 +47,7 @@ export function sortBookmarks(
   if (sort === "added-asc") return paths;
   if (sort === "added-desc") return [...paths].reverse();
   const names = (a: string, b: string) =>
-    byName.compare(entryLabel(a), entryLabel(b)) || byName.compare(a, b);
+    byName.compare(titleOf(a), titleOf(b)) || byName.compare(a, b);
   if (sort === "name-asc") return [...paths].sort(names);
   if (sort === "name-desc") return [...paths].sort((a, b) => names(b, a));
   const newest = sort === "modified-desc";
