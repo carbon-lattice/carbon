@@ -46,7 +46,7 @@ const INDENT = 14;
 
 /**
  * The file tree of the sidebar. Works with the mouse (a click selects a
- * row, in the accent color, a double click opens a note, a folder opens
+ * row, a double click opens a note, a folder opens
  * or closes with one; drag to move, the right button for a menu of what
  * can be done) and with the keyboard
  * alone: arrows, Enter, F2, Delete, Ctrl+X or Ctrl+C then Ctrl+V to move
@@ -182,19 +182,21 @@ export function FileTree({
         aria-selected={selected || picked}
         aria-expanded={isFolder ? tree.isExpanded(node.path) : undefined}
         draggable={!renaming}
-        // All in the accent: a light tint under the pointer, a stronger
-        // one on the selected and picked rows and the folder a drop goes
-        // to, and a thin frame around the open note, as around the cell
-        // being edited in a table.
+        // A faint tint under the pointer, a gray one on the selected and
+        // picked rows and the folder a drop goes to; the open note in the
+        // accent, its tint and a thin frame, as the cell being edited in a
+        // table, whatever else it is: a little stronger while selected too.
         className={`flex shrink-0 cursor-default items-center gap-1 rounded-md pr-2 select-none ${
-          inDrop || picked || selected ? "bg-accent/15" : "hover:bg-accent/8"
-        } ${
           tree.activePath === node.path
-            ? "shadow-[inset_0_0_0_1px_var(--cb-accent)]"
-            : ""
+            ? `shadow-[inset_0_0_0_1px_var(--cb-accent)] ${
+                inDrop || picked || selected ? "bg-accent/20" : "bg-accent/12"
+              }`
+            : inDrop || picked || selected
+              ? "bg-selected"
+              : "hover:bg-raise"
         } ${
           selected && byKeys
-            ? "outline-1 -outline-offset-1 outline-accent/60"
+            ? "outline-1 -outline-offset-1 outline-line-strong"
             : ""
         } ${
           tree.isCut(node.path) || dragging?.includes(node.path)
