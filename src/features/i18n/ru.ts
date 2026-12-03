@@ -747,6 +747,7 @@ export const ru: Record<keyof typeof en, Message> = {
   "tree.sortNameDesc": "Имя (Я → А)",
   "tree.trashFailed": "Не удалось переместить «{name}» в корзину: {reason}",
   "tree.undo": "Отменить",
+  "uniqueNote.new": "Новая заметка с уникальным ID",
   "updates.available": "Доступен Carbon {version}",
   "updates.availableText":
     "У вас {current}. Обновление скачается и установится, затем Carbon перезапустится.",

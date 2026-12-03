@@ -60,6 +60,17 @@ export const RandomNoteIcon = createIcon(
   </>,
 );
 
+/** A note with a clock on its corner: one named by when it is made. */
+export const UniqueNoteIcon = createIcon(
+  "UniqueNoteIcon",
+  <>
+    <path d="M7 14.5H4a.5.5 0 0 1-.5-.5V2a.5.5 0 0 1 .5-.5h5l3.5 3.5v2" />
+    <path d="M9 1.5V5h3.5" />
+    <circle cx="11.5" cy="11.5" r="3" />
+    <path d="M11.5 10v1.5l1 .75" />
+  </>,
+);
+
 /** Three notes and the links between them. */
 export const GraphIcon = createIcon(
   "GraphIcon",

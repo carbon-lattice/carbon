@@ -1,6 +1,7 @@
 import { useCommandList } from "../../../features/commands/commands";
 import { OPEN_PALETTE } from "../../../features/commands/use-command-palette";
 import { OPEN_RANDOM_NOTE } from "../../../features/random-note/use-random-note";
+import { NEW_UNIQUE_NOTE } from "../../../features/unique-note/use-unique-note";
 import { useT } from "../../../features/i18n/i18n";
 import {
   hiddenToolsPreference,
@@ -25,6 +26,7 @@ import {
   SlidersIcon,
   TagsIcon,
   TrashIcon,
+  UniqueNoteIcon,
 } from "../../../ui/icons";
 import type { IconComponent } from "../../../ui/icons";
 
@@ -104,6 +106,7 @@ export function ToolbarHost({
     sidebarItem("drafts", t("shell.drafts"), DraftsIcon),
     sidebarItem("trash", t("shell.trash"), TrashIcon),
     ...command("switcher.open", NoteIcon),
+    ...command(NEW_UNIQUE_NOTE, UniqueNoteIcon),
     ...command(OPEN_RANDOM_NOTE, RandomNoteIcon),
     ...command(OPEN_PALETTE, CommandsIcon),
   ];

@@ -692,6 +692,7 @@ export const en = {
   "tree.sortNameDesc": "Name (Z to A)",
   "tree.trashFailed": "“{name}” could not be moved to the trash: {reason}",
   "tree.undo": "Undo",
+  "uniqueNote.new": "New unique note",
   "updates.available": "Carbon {version} is available",
   "updates.availableText":
     "You have {current}. The update is downloaded and installed, then Carbon starts again.",
