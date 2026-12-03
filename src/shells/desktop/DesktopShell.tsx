@@ -32,6 +32,7 @@ import { useClickFocusGuard } from "./guards/use-click-focus-guard";
 import { useReadyToShow } from "./guards/use-ready-to-show";
 import { useFileDropGuard } from "./guards/use-file-drop-guard";
 import { AppMark } from "./top-row/AppMark";
+import { HomeButton } from "./top-row/HomeButton";
 import { PanelToggle } from "./top-row/PanelToggle";
 import { GraphButton } from "./top-row/GraphButton";
 import { CalendarButton } from "./top-row/CalendarButton";
@@ -292,7 +293,7 @@ export function DesktopShell({
         shown ? "" : "*:opacity-0"
       }`}
     >
-      <AppMark />
+      <AppMark home={vault !== null ? <HomeButton /> : undefined} />
       <HeaderMenu enabled={vault !== null} />
       <WindowControls
         frame={frame}

@@ -7,7 +7,7 @@ import { createSignal, useSignal } from "../../lib/signal";
 /** The id of the command that goes to the start page and back. */
 export const TOGGLE_HOME = "shell.home";
 
-// Whether the start page is shown: the button of the toolbar, its keys
+// Whether the start page is shown: the button in the top row, its keys
 // and the workspace all change it.
 const changes = createSignal();
 let home = false;
@@ -38,7 +38,7 @@ export function setStartShown(next: boolean): void {
   changes.notify();
 }
 
-/** Whether the start page is on the screen: the button of the toolbar. */
+/** Whether the start page is on the screen: its button in the top row. */
 export function useStartShown(): boolean {
   return useSignal(changes, () => shown);
 }
@@ -58,9 +58,9 @@ export function useHome(): boolean {
 
 /**
  * The start page, the mark of the app and a few commands, shown in place
- * of the notes without closing their tabs: from the toolbar, the palette
- * and its keys (Ctrl+Shift+H). The same again, or a note opened, shows
- * the notes.
+ * of the notes without closing their tabs: from its button in the top
+ * row, the palette and its keys (Ctrl+Shift+H). The same again, or a note
+ * opened, shows the notes.
  */
 export function useHomeCommand(): void {
   const t = useT();

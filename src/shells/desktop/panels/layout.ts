@@ -2,10 +2,11 @@
 // components that draw them, so those refresh on their own while coding.
 
 /**
- * Room to leave at the left end of the top row, under the mark: a square
- * as tall as the row.
+ * Room to leave at the left end of the top row, under the mark and the
+ * button of the start page: as wide as they are, which `AppMark` keeps in
+ * `--cb-mark-room`; before that, a square as tall as the row.
  */
-export const APP_MARK_ROOM = "pl-bar";
+export const APP_MARK_ROOM = "pl-[var(--cb-mark-room,var(--spacing-bar))]";
 
 /**
  * Room to leave at the right end of the top row, under the buttons in the

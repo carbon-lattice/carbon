@@ -1,6 +1,5 @@
 import { useCommandList } from "../../../features/commands/commands";
 import { OPEN_PALETTE } from "../../../features/commands/use-command-palette";
-import { TOGGLE_HOME, useStartShown } from "../../../features/workspace/home";
 import { OPEN_RANDOM_NOTE } from "../../../features/random-note/use-random-note";
 import { useT } from "../../../features/i18n/i18n";
 import {
@@ -20,7 +19,6 @@ import {
   CommandsIcon,
   DraftsIcon,
   FolderIcon,
-  HomeIcon,
   NoteIcon,
   PropertiesIcon,
   RandomNoteIcon,
@@ -98,12 +96,7 @@ export function ToolbarHost({
   };
   const hidden = hiddenToolsPreference.use();
   const order = useToolOrder();
-  const home = useStartShown();
   const tools = [
-    ...command(TOGGLE_HOME, HomeIcon).map((item) => ({
-      ...item,
-      pressed: home,
-    })),
     filesItem,
     sidebarItem("bookmarks", t("shell.bookmarks"), BookmarkIcon),
     sidebarItem("tags", t("shell.tags"), TagsIcon),
