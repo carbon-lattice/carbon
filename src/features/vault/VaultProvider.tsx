@@ -3,6 +3,7 @@ import {
   Vault,
   VaultError as CoreError,
   type Platform,
+  type VaultOptions,
 } from "@carbon/core";
 import {
   useCallback,
@@ -101,9 +102,9 @@ export function VaultProvider({
 
   /** Opens a vault, noting when for the timings (C-602). */
   const openVault = useCallback(
-    (root: string) => {
+    (root: string, options?: VaultOptions) => {
       timing.openedAt = performance.now();
-      return Vault.open(root, platform);
+      return Vault.open(root, platform, options);
     },
     [platform],
   );
@@ -167,7 +168,8 @@ export function VaultProvider({
           await cacheFolder(),
           currentLanguage(),
         );
-        return openVault(root);
+        // Made afresh, its history too: nothing kept for it to pile up.
+        return openVault(root, { temporaryHistory: true });
       },
       false,
     );

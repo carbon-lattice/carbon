@@ -40,6 +40,8 @@ import { NoteHeader } from "./header/NoteHeader";
 import { SaveIndicator } from "./stats/SaveIndicator";
 import { ErrorBanner } from "../../ui/ErrorBanner";
 import { useDeleteNote } from "./header/use-delete-note";
+import { useVersionPreview } from "../history/history-preview";
+import { VersionView } from "../history/VersionView";
 
 interface NoteEditorProps {
   vault: Vault;
@@ -127,6 +129,9 @@ export function NoteEditor({
   // At full width the column has no sides of its own: no lines.
   const borders = showBorders && width !== "full";
   const formatBar = formatBarPreference.use();
+  const preview = useVersionPreview();
+  // A version of the note, shown over its text in the active pane.
+  const version = active && preview?.path === path ? preview : null;
   const formatNote = useFormatNote(getView, active, readingMode);
   useInsertFootnote(getView, active, readingMode);
   const scroll = useRef<HTMLDivElement>(null);
@@ -268,8 +273,14 @@ export function NoteEditor({
             }}
           />
         </ScrollArea>
-        {formatBar && !readingMode && (
+        {formatBar && !readingMode && version === null && (
           <FormatBar view={() => editorView.current} />
+        )}
+        {/* Over the text, which stays: a version put back goes into it. */}
+        {version !== null && (
+          <div className="absolute inset-0 z-10 flex flex-col bg-bg">
+            <VersionView vault={vault} path={path} preview={version} />
+          </div>
         )}
       </div>
       <NoteStatsBar

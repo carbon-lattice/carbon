@@ -15,7 +15,13 @@ import { ViewTabs } from "./ViewTabs";
 import { WINDOW_CONTROLS_ROOM } from "../panels/layout";
 import { type RightPanelView } from "./use-panels";
 import { useSidePanel } from "./use-side-panel";
-import { BacklinksIcon, GraphIcon, OutlineIcon } from "../../../ui/icons";
+import {
+  BacklinksIcon,
+  GraphIcon,
+  OutlineIcon,
+  VersionsIcon,
+} from "../../../ui/icons";
+import { HistoryPanel } from "../../../features/history/HistoryPanel";
 import { LocalGraphView } from "../graph-views";
 
 interface RightPanelProps {
@@ -53,6 +59,8 @@ function RightPanelForNote(props: RightPanelProps & { path: string }) {
         outline
       ) : view === "graph" ? (
         <LocalGraphHost vault={vault} path={path} />
+      ) : view === "history" ? (
+        <HistoryPanel vault={vault} path={path} />
       ) : (
         <BacklinksView vault={vault} path={path} backlinks={backlinks} />
       )}
@@ -109,6 +117,11 @@ function RightPanelFrame({
               label: t("shell.graph"),
               icon: GraphIcon,
             },
+            {
+              view: "history",
+              label: t("shell.history"),
+              icon: VersionsIcon,
+            },
           ]}
           current={view}
           onShow={onShow}
@@ -116,8 +129,11 @@ function RightPanelFrame({
         <div
           role="tabpanel"
           // The graph fills the panel and moves within it: no scrolling.
+          // The history scrolls its list, below the button that stays.
           className={`min-h-0 flex-1 ${
-            view === "graph" ? "overflow-hidden" : "overflow-auto"
+            view === "graph" || view === "history"
+              ? "overflow-hidden"
+              : "overflow-auto"
           }`}
         >
           {children}

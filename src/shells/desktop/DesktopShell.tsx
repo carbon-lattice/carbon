@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo } from "react";
 import { useCommands } from "../../features/commands/commands";
+import { onHistoryPanelAsked } from "../../features/history/history-preview";
 import { useT } from "../../features/i18n/i18n";
 import { useAppSettings } from "../../features/settings/app-settings";
 import {
@@ -148,7 +149,12 @@ export function DesktopShell({
 
   const sidebarView = useSidebarView();
   const { show: showSidebarView } = sidebarView;
-  const { toggleView: toggleRightView } = rightPanel;
+  const { toggleView: toggleRightView, show: showRightView } = rightPanel;
+  // The menu of a note asks for its history.
+  useEffect(
+    () => onHistoryPanelAsked(() => showRightView("history")),
+    [showRightView],
+  );
   usePanelShortcuts(
     // A dialog open too: the panels show or hide below it, as the window
     // buttons work (`AppDialog` leaves the top row out).
@@ -199,6 +205,11 @@ export function DesktopShell({
           id: "shell.localGraph",
           title: t("shell.toggleLocalGraph"),
           run: () => toggleRightView("graph"),
+        },
+        {
+          id: "shell.history",
+          title: t("shell.toggleHistory"),
+          run: () => toggleRightView("history"),
         },
         {
           id: "shell.tabs",

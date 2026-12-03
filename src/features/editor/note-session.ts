@@ -199,6 +199,25 @@ export class NoteSession {
     void this.saver?.flush();
   }
 
+  /**
+   * Puts `text` in every editor of the note and saves it: an earlier
+   * version put back. The edits before it are saved first, so the history
+   * keeps them, and the text is a version of its own there. Resolves once
+   * saved; rejects if it could not be, as on a conflict.
+   */
+  async restore(text: string): Promise<void> {
+    const saver = this.saver;
+    if (saver === null) throw new Error("The note is not open");
+    await saver.flush();
+    if (saver.state.status !== "saved") throw new Error(saveProblem(saver));
+    this.vault.history.seal(this.path, "restore");
+    this.current = text;
+    saver.edit(text);
+    for (const apply of this.editors.values()) apply(text);
+    await saver.flush();
+    if (saver.state.status !== "saved") throw new Error(saveProblem(saver));
+  }
+
   /** Resolves a conflict: the text in the editors replaces the disk version. */
   keepMine(): void {
     const saver = this.saver;
@@ -367,4 +386,12 @@ export class NoteSession {
     void saver?.close();
     this.forget();
   }
+}
+
+/** Why the edits of a note are not saved, for an error. */
+function saveProblem(saver: Autosave): string {
+  const state = saver.state;
+  return state.status === "failed"
+    ? state.message
+    : `The note is not saved: ${state.status}`;
 }

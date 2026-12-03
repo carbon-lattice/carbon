@@ -47,6 +47,8 @@ import { DragStrip } from "../top-row/WindowControls";
 import { GraphView } from "../graph-views";
 import { RightPanelContent } from "../right-panel/RightPanelContent";
 import { Watermark } from "./Watermark";
+import { useHistoryOptions } from "../../../features/history/history-options";
+import { closeVersion } from "../../../features/history/history-preview";
 import { nameOf } from "../../../lib/paths";
 
 interface NoteAreaProps {
@@ -88,8 +90,12 @@ export function NoteArea({
   const outline = useOutline();
   const graph = useGraphView();
   useHomeCommand();
+  useHistoryOptions(vault);
   const home = useHome();
   const { path, open } = workspace;
+  // A version shown is of the note it was picked for: another note, or
+  // none, puts it away.
+  useEffect(() => closeVersion(), [path]);
   const { close: closeGraph } = graph;
   // The start page takes the place of the graph too.
   const [homeBefore, setHomeBefore] = useState(home);

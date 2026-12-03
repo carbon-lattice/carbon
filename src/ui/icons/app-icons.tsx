@@ -122,6 +122,12 @@ export const BacklinksIcon = createIcon(
   <path d="M7.5 2.5h4.5a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5H7.5M2 8h7.5M7 5.5 9.5 8 7 10.5" />,
 );
 
+/** A clock with an arrow turning back round it: earlier versions of a note. */
+export const VersionsIcon = createIcon(
+  "VersionsIcon",
+  <path d="M2 8a6 6 0 1 0 6-6 6.5 6.5 0 0 0-4.5 1.83L2 5.33M2 2v3.33h3.33M8 4.67V8l2.67 1.33" />,
+);
+
 /** A safe: its door, the dial on it and its feet. */
 export const VaultIcon = createIcon(
   "VaultIcon",

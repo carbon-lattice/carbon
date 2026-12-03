@@ -1,7 +1,13 @@
 import { Menu } from "@base-ui/react/menu";
 import { useT } from "../../i18n/i18n";
 import { barButton } from "../../../ui/button-styles";
-import { ExportIcon, MoreIcon, TrashIcon } from "../../../ui/icons";
+import {
+  ExportIcon,
+  MoreIcon,
+  TrashIcon,
+  VersionsIcon,
+} from "../../../ui/icons";
+import { showHistoryPanel } from "../../history/history-preview";
 import {
   MenuItem,
   MenuItemBody,
@@ -12,9 +18,9 @@ import { Tooltip } from "../../../ui/Tooltip";
 
 /**
  * "More" at the right end of the bar above a note: three dots, one above
- * another, and a menu of what can be done with the note besides: "Export
- * to PDF", greyed out, planned and not made yet, and at the end, apart,
- * "Move to trash".
+ * another, and a menu of what can be done with the note besides: its
+ * history of versions, "Export to PDF", greyed out, planned and not made
+ * yet, and at the end, apart, "Move to trash".
  */
 export function NoteMoreMenu({ onDelete }: { onDelete: () => void }) {
   const t = useT();
@@ -37,6 +43,11 @@ export function NoteMoreMenu({ onDelete }: { onDelete: () => void }) {
         popup={{ finalFocus: false }}
         className="w-max"
       >
+        <MenuItem onClick={showHistoryPanel}>
+          <MenuItemBody icon={VersionsIcon}>
+            {t("editor.versionHistory")}
+          </MenuItemBody>
+        </MenuItem>
         <MenuItem disabled>
           <MenuItemBody icon={ExportIcon}>{t("editor.exportPdf")}</MenuItemBody>
         </MenuItem>
