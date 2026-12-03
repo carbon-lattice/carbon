@@ -212,14 +212,6 @@ export function DesktopShell({
           run: () => toggleRightView("history"),
         },
         {
-          id: "shell.tabs",
-          title: t("shell.showTabs"),
-          run: () => {
-            revealSidebar();
-            showSidebarView("tabs");
-          },
-        },
-        {
           id: "shell.files",
           title: t("shell.showFiles"),
           run: () => {

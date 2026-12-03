@@ -18,18 +18,6 @@ export const HomeIcon = createIcon(
   </g>,
 );
 
-/**
- * Cards stacked one under another, the open notes: Lucide's
- * "gallery-vertical-end", drawn on 24 by 24, brought to 16 by 16.
- */
-export const TabsIcon = createIcon(
-  "TabsIcon",
-  <g transform="scale(0.6667)" strokeWidth="1.875">
-    <path d="M7 2h10M5 6h14" />
-    <rect x="3" y="10" width="18" height="12" rx="2" />
-  </g>,
-);
-
 export const TagsIcon = createIcon(
   "TagsIcon",
   <>

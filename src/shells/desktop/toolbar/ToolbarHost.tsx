@@ -25,7 +25,6 @@ import {
   PropertiesIcon,
   RandomNoteIcon,
   SlidersIcon,
-  TabsIcon,
   TagsIcon,
   TrashIcon,
 } from "../../../ui/icons";
@@ -105,7 +104,6 @@ export function ToolbarHost({
       ...item,
       pressed: home,
     })),
-    sidebarItem("tabs", t("shell.tabs"), TabsIcon),
     filesItem,
     sidebarItem("bookmarks", t("shell.bookmarks"), BookmarkIcon),
     sidebarItem("tags", t("shell.tags"), TagsIcon),

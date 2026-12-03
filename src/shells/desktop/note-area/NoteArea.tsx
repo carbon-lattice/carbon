@@ -20,7 +20,6 @@ import {
   useHome,
   useHomeCommand,
 } from "../../../features/workspace/home";
-import { tabsPlacementPreference } from "../../../features/settings/tabs-placement";
 import { useRandomNote } from "../../../features/random-note/use-random-note";
 import { useOutline } from "../../../features/outline/use-outline";
 import { useGraphView } from "../../../features/graph/use-graph-view";
@@ -43,7 +42,6 @@ import { ResizeHandle } from "../panels/ResizeHandle";
 import { SlidePanel } from "../panels/SlidePanel";
 import { noteMinFraction, panelWidth } from "../panels/layout";
 import { type RightPanel } from "../right-panel/use-panels";
-import { DragStrip } from "../top-row/WindowControls";
 import { GraphView } from "../graph-views";
 import { RightPanelContent } from "../right-panel/RightPanelContent";
 import { Watermark } from "./Watermark";
@@ -86,7 +84,6 @@ export function NoteArea({
   useWorkspaceShortcuts();
   useRandomNote(vault);
   const noteMode = useNoteMode();
-  const tabsPlacement = tabsPlacementPreference.use();
   const outline = useOutline();
   const graph = useGraphView();
   useHomeCommand();
@@ -222,7 +219,7 @@ export function NoteArea({
       leaveRoomStart
       leaveRoom
     />
-  ) : tabsPlacement === "top" ? (
+  ) : (
     <TabBar
       tabs={workspace.tabs.map((tab) => ({
         id: tab.id,
@@ -244,10 +241,6 @@ export function NoteArea({
       leaveRoomStart
       leaveRoom
     />
-  ) : (
-    // The tabs are in the sidebar (`TabsPanel`): the top row stays, to drag
-    // the window by and for its buttons.
-    <DragStrip room roomStart />
   );
 
   const renderPane = (pane: PaneInfo) => {

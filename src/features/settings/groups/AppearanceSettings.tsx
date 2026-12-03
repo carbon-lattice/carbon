@@ -12,7 +12,6 @@ import { ColorPicker } from "../../../ui/ColorPicker";
 import { ZOOM_LEVELS, zoomPreference } from "../../zoom/use-zoom";
 import { Tooltip } from "../../../ui/Tooltip";
 import { SettingSelect, SettingSwitch } from "../../../ui/controls";
-import { TABS_PLACEMENTS, tabsPlacementPreference } from "../tabs-placement";
 import {
   hiddenToolsPreference,
   setToolShown,
@@ -33,7 +32,6 @@ export function AppearanceSettings() {
   const theme = themePreference.use();
   const zoom = zoomPreference.use();
   const toolbar = toolbarPreference.use();
-  const tabsPlacement = tabsPlacementPreference.use();
   const hiddenTools = hiddenToolsPreference.use();
   // In the order they stand on the toolbar.
   const order = useToolOrder();
@@ -66,17 +64,6 @@ export function AppearanceSettings() {
               label: `${Math.round(level * 100)}%`,
             }))}
             onChange={zoomPreference.set}
-          />
-        </Row>
-        <Row label={t("settings.tabsPlacement")}>
-          <SettingSelect
-            label={t("settings.tabsPlacement")}
-            value={tabsPlacement}
-            items={TABS_PLACEMENTS.map(({ value, label }) => ({
-              value,
-              label: t(label),
-            }))}
-            onChange={tabsPlacementPreference.set}
           />
         </Row>
         <Row label={t("shell.toolbar")}>
