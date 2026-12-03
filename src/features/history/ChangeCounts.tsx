@@ -1,4 +1,4 @@
-import type { NoteVersion } from "@carbon/core";
+import type { NoteVersion } from "@carbon-lattice/core";
 import { useT } from "../i18n/i18n";
 
 /** How many lines a version added and removed: "+3 −1", in green and red. */

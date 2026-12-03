@@ -1,4 +1,4 @@
-import type { NotePath, Vault } from "@carbon/core";
+import type { NotePath, Vault } from "@carbon-lattice/core";
 import { useMemo } from "react";
 import type { TagHost } from "./tag-completion";
 

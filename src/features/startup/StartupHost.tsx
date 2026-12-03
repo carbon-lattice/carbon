@@ -1,5 +1,5 @@
 import { Dialog } from "@base-ui/react/dialog";
-import type { IndexStatus, Vault } from "@carbon/core";
+import type { IndexStatus, Vault } from "@carbon-lattice/core";
 import { useEffect, useId, useMemo } from "react";
 import { useCommands } from "../commands/commands";
 import { AppDialog } from "../../ui/dialog/AppDialog";

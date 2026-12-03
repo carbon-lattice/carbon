@@ -1,4 +1,4 @@
-import type { Vault } from "@carbon/core";
+import type { Vault } from "@carbon-lattice/core";
 import { useT } from "../../../features/i18n/i18n";
 import { IndexTiming } from "../../../features/vault/IndexTiming";
 import { useIndexStatus } from "../../../features/vault/use-index-status";

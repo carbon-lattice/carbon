@@ -1,4 +1,4 @@
-import type { IndexStatus } from "@carbon/core";
+import type { IndexStatus } from "@carbon-lattice/core";
 import { preference } from "../settings/preference";
 
 /**

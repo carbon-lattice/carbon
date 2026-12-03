@@ -1,4 +1,4 @@
-import type { SettingsStore } from "@carbon/core";
+import type { SettingsStore } from "@carbon-lattice/core";
 import { appConfigDir } from "@tauri-apps/api/path";
 import {
   exists,

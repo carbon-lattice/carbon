@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { IndexStatus } from "@carbon/core";
+import type { IndexStatus } from "@carbon-lattice/core";
 import { timing } from "../vault/timing";
 import { startupLine, startupRows, startupText } from "./startup-report";
 

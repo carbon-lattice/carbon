@@ -1,4 +1,4 @@
-import type { Vault } from "@carbon/core";
+import type { Vault } from "@carbon-lattice/core";
 import { useEffect } from "react";
 import { preference } from "../settings/preference";
 

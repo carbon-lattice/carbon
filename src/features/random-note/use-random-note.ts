@@ -1,4 +1,4 @@
-import type { NotePath, TreeNode, Vault } from "@carbon/core";
+import type { NotePath, TreeNode, Vault } from "@carbon-lattice/core";
 import { useCallback, useMemo } from "react";
 import { useCommands } from "../commands/commands";
 import { useT } from "../i18n/i18n";

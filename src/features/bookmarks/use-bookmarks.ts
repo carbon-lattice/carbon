@@ -1,4 +1,4 @@
-import type { Vault } from "@carbon/core";
+import type { Vault } from "@carbon-lattice/core";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useCommands } from "../commands/commands";
 import { useT } from "../i18n/i18n";

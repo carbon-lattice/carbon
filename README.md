@@ -2,9 +2,11 @@
 
 Fast, local-first notes with links. A simpler, more human alternative to Obsidian.
 
+Carbon is also known as Carbon Lattice, the name it goes by where a name must be unique: the site is [carbon-lattice.dev](https://carbon-lattice.dev), the code is in [carbon-lattice/carbon](https://github.com/carbon-lattice/carbon).
+
 ## Install
 
-Download the latest release from [GitHub Releases](https://github.com/hexlabelposition/carbon/releases/latest):
+Download the latest release from [GitHub Releases](https://github.com/carbon-lattice/carbon/releases/latest):
 
 - **Linux:** the `.AppImage` runs as is (make it executable first), the `.deb` installs on Debian and Ubuntu.
 - **Windows:** the `-setup.exe` installs Carbon for your user, without administrator rights. The installer is not signed yet: if Windows says it protected your PC, choose "More info", then "Run anyway".
@@ -45,15 +47,15 @@ Carbon is open to everyone, but it is built to solve its author's own note-takin
 
 ## Tech stack
 
-| Layer                              | Choice                                                            |
-| ---------------------------------- | ----------------------------------------------------------------- |
-| Language                           | TypeScript everywhere                                             |
-| Core (notes, index, search, links) | `@carbon/core`, a private workspace package, not published to npm |
-| App shell                          | Tauri 2 with official plugins and a few small commands            |
-| UI                                 | React + Vite + Tailwind CSS                                       |
-| Editor                             | CodeMirror 6                                                      |
-| Storage                            | Markdown files + SQLite index                                     |
-| Package manager and test runner    | Bun                                                               |
+| Layer                              | Choice                                                                    |
+| ---------------------------------- | ------------------------------------------------------------------------- |
+| Language                           | TypeScript everywhere                                                     |
+| Core (notes, index, search, links) | `@carbon-lattice/core`, a private workspace package, not published to npm |
+| App shell                          | Tauri 2 with official plugins and a few small commands                    |
+| UI                                 | React + Vite + Tailwind CSS                                               |
+| Editor                             | CodeMirror 6                                                              |
+| Storage                            | Markdown files + SQLite index                                             |
+| Package manager and test runner    | Bun                                                                       |
 
 The reasoning behind each choice is in [ARCHITECTURE.md](ARCHITECTURE.md).
 
@@ -65,7 +67,7 @@ One repository, one Tauri project for every platform.
 carbon/
   package.json          # the Carbon application and Bun workspaces root
   packages/
-    core/               # @carbon/core: vault, parser, index, search, links
+    core/               # @carbon-lattice/core: vault, parser, index, search, links
   src/                  # the Carbon application
     features/           # editor, file tree, backlinks, search, tags, graph
     shells/             # layout per form factor (desktop first)
@@ -86,7 +88,7 @@ Prerequisites:
 - Tauri system dependencies for your OS (see the Tauri prerequisites guide)
 
 ```bash
-git clone https://github.com/hexlabelposition/carbon
+git clone https://github.com/carbon-lattice/carbon
 cd carbon
 bun install
 bun tauri dev         # run the app in dev mode

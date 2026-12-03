@@ -1,4 +1,4 @@
-import type { Trash } from "@carbon/core";
+import type { Trash } from "@carbon-lattice/core";
 import { invoke } from "@tauri-apps/api/core";
 
 /** `Trash` on top of the `move_to_trash` command in `src-tauri/src/lib.rs`. */

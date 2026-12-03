@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { FileTimes } from "@carbon/core";
+import type { FileTimes } from "@carbon-lattice/core";
 import { sortBookmarks } from "./bookmark-sort";
 
 // In the order they were added.

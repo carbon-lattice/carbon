@@ -1,4 +1,4 @@
-import type { NotePath, NoteVersion, Vault } from "@carbon/core";
+import type { NotePath, NoteVersion, Vault } from "@carbon-lattice/core";
 import { useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useLanguage, useT } from "../i18n/i18n";
 import { errorText } from "../i18n/error-text";

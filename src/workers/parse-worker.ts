@@ -1,4 +1,4 @@
-import { parseFiles } from "@carbon/core";
+import { parseFiles } from "@carbon-lattice/core";
 import type { ParseReply, ParseRequest } from "./parse-messages";
 
 // The app's TypeScript setup knows the window, not workers: this is the

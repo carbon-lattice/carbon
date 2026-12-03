@@ -1,4 +1,4 @@
-import type { TreeNode } from "@carbon/core";
+import type { TreeNode } from "@carbon-lattice/core";
 import { keys } from "../commands/commands";
 import { useT } from "../i18n/i18n";
 import {

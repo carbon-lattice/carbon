@@ -1,4 +1,4 @@
-import type { NoteGraph, NotePath, Vault } from "@carbon/core";
+import type { NoteGraph, NotePath, Vault } from "@carbon-lattice/core";
 import type { GraphDisplay } from "./node-style";
 import { useEffect, useState } from "react";
 import { errorText } from "../i18n/error-text";

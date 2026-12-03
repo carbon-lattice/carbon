@@ -12,7 +12,7 @@ import {
   hashtag,
   noteComment,
   wikiLink,
-} from "@carbon/core";
+} from "@carbon-lattice/core";
 import { Compartment, EditorState, type Extension } from "@codemirror/state";
 import { drawSelection, EditorView, keymap } from "@codemirror/view";
 import {

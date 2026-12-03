@@ -1,4 +1,4 @@
-import type { TrashItem, Vault } from "@carbon/core";
+import type { TrashItem, Vault } from "@carbon-lattice/core";
 import { useEffect, useState } from "react";
 import { AppDialog } from "../../ui/dialog/AppDialog";
 import { MarkdownEditor } from "../editor/MarkdownEditor";

@@ -4,9 +4,9 @@
 // when a release is published. If GitHub does not answer, the page leads
 // to the page of the latest release instead.
 
-export const REPO_URL = "https://github.com/hexlabelposition/carbon";
+export const REPO_URL = "https://github.com/carbon-lattice/carbon";
 const API_URL =
-  "https://api.github.com/repos/hexlabelposition/carbon/releases/latest";
+  "https://api.github.com/repos/carbon-lattice/carbon/releases/latest";
 
 export interface Release {
   /** Such as "0.4.0", or null when GitHub did not answer. */

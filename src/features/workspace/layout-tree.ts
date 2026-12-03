@@ -2,7 +2,7 @@
  * The layout of a tab: a tree of splits whose leaves are panes, and the
  * plain functions that find, insert, remove and tidy its parts.
  */
-import type { NotePath } from "@carbon/core";
+import type { NotePath } from "@carbon-lattice/core";
 
 /**
  * A pane: one note at a time, with the notes it has shown, oldest first.

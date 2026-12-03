@@ -1,4 +1,4 @@
-import type { NotePath, RecentVault } from "@carbon/core";
+import type { NotePath, RecentVault } from "@carbon-lattice/core";
 import { createContext, useContext } from "react";
 
 /** The app settings as the UI sees them. */

@@ -1,4 +1,4 @@
-import type { NotePath } from "@carbon/core";
+import type { NotePath } from "@carbon-lattice/core";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useT } from "../i18n/i18n";
 import { canvasRenderer } from "./canvas-renderer";

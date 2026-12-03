@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { IndexStatus } from "@carbon/core";
+import type { IndexStatus } from "@carbon-lattice/core";
 import { slowStart } from "./slow-start";
 
 /** A vault ready `readyAt` ms after the start of the app. */

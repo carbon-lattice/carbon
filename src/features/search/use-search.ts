@@ -1,4 +1,4 @@
-import type { SearchHit, Vault } from "@carbon/core";
+import type { SearchHit, Vault } from "@carbon-lattice/core";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useCommands } from "../commands/commands";
 import { useDialog } from "../../ui/dialog/open-dialog";

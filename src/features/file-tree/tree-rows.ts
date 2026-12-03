@@ -2,7 +2,7 @@
  * The rows of a file tree as it is shown, worked out from the listing:
  * plain functions, kept apart from the hook that holds its state.
  */
-import { DRAFTS_FOLDER, type TreeNode } from "@carbon/core";
+import { DRAFTS_FOLDER, type TreeNode } from "@carbon-lattice/core";
 import { parentOf } from "../../lib/paths";
 
 /**

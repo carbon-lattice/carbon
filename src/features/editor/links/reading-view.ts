@@ -8,7 +8,7 @@ import {
   hashtag,
   noteComment,
   wikiLink,
-} from "@carbon/core";
+} from "@carbon-lattice/core";
 import { codeLanguage } from "../code/code-languages";
 import { editorTheme, markdownHighlight } from "../editor-theme";
 import { listHangingIndent } from "../live-preview/list-hanging-indent";

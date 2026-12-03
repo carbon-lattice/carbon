@@ -1,4 +1,4 @@
-import type { IndexStatus, Vault } from "@carbon/core";
+import type { IndexStatus, Vault } from "@carbon-lattice/core";
 import { useCallback, useSyncExternalStore } from "react";
 
 /** Where the index of the vault is, kept up to date. */

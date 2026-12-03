@@ -1,7 +1,7 @@
-// Tauri implementations of the @carbon/core platform interfaces.
+// Tauri implementations of the @carbon-lattice/core platform interfaces.
 // This folder is the only place in the app that imports `@tauri-apps/*`.
 
-import type { Platform } from "@carbon/core";
+import type { Platform } from "@carbon-lattice/core";
 import { tauriFileSystem } from "./file-system";
 import { tauriSettingsStore } from "./settings-store";
 import { tauriSqlDatabases } from "./sql";

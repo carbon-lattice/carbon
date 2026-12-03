@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { TrashItem } from "@carbon/core";
+import type { TrashItem } from "@carbon-lattice/core";
 import { sortTrash } from "./trash-sort";
 
 const item = (path: string, deletedAt: number): TrashItem => ({

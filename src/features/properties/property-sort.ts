@@ -1,4 +1,4 @@
-import type { PropertyCount } from "@carbon/core";
+import type { PropertyCount } from "@carbon-lattice/core";
 import { oneOf, preference } from "../settings/preference";
 import { byName } from "../vault/by-name";
 import { TAG_SORTS, type TagSort } from "../tags/tag-sort";

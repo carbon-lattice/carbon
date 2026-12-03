@@ -1,5 +1,5 @@
 {
-  "name": "@carbon/core",
+  "name": "@carbon-lattice/core",
   "private": true,
   "version": "0.1.0",
   "description": "Carbon core: vault, parser, index, links and search. No React, no Tauri",

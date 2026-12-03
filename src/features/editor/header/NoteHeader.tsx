@@ -1,4 +1,4 @@
-import type { NotePath } from "@carbon/core";
+import type { NotePath } from "@carbon-lattice/core";
 import type { DragEvent, ReactNode } from "react";
 import { useT } from "../../i18n/i18n";
 import { NoteNameField } from "./NoteNameField";

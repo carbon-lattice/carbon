@@ -9,7 +9,7 @@ import {
   type DecorationSet,
   type ViewUpdate,
 } from "@codemirror/view";
-import { noteFootnotes, type NoteFootnotes } from "@carbon/core";
+import { noteFootnotes, type NoteFootnotes } from "@carbon-lattice/core";
 import { frontmatterEnd } from "./frontmatter-range";
 import { holdingChanged, keepsFocus } from "../held-selection";
 

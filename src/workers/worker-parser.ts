@@ -1,4 +1,4 @@
-import type { NoteFile, NoteParser, ParsedFile } from "@carbon/core";
+import type { NoteFile, NoteParser, ParsedFile } from "@carbon-lattice/core";
 import type { ParseReply, ParseRequest } from "./parse-messages";
 
 interface Pending {

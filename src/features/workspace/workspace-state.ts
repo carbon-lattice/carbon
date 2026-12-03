@@ -1,4 +1,4 @@
-import type { NotePath } from "@carbon/core";
+import type { NotePath } from "@carbon-lattice/core";
 import { isWithin, rebase } from "../../lib/paths";
 import {
   Edge,

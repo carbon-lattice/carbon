@@ -1,6 +1,6 @@
 import { Autocomplete } from "@base-ui/react/autocomplete";
 import { Popover } from "@base-ui/react/popover";
-import type { Vault } from "@carbon/core";
+import type { Vault } from "@carbon-lattice/core";
 import { useEffect, useState, type ReactNode } from "react";
 import { useT } from "../i18n/i18n";
 import { log } from "../log/log";

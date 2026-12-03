@@ -1,4 +1,4 @@
-import type { VersionSource } from "@carbon/core";
+import type { VersionSource } from "@carbon-lattice/core";
 import { useMemo } from "react";
 import { useLanguage, useT, type MessageKey } from "../i18n/i18n";
 

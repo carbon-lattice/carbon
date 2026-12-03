@@ -1,4 +1,4 @@
-import type { NotePath } from "@carbon/core";
+import type { NotePath } from "@carbon-lattice/core";
 import { createContext, useContext } from "react";
 import type { DropTarget, OpenTarget } from "./workspace-state";
 import type { SplitDirection } from "./layout-tree";

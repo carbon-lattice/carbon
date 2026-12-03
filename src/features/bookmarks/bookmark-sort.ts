@@ -1,4 +1,4 @@
-import type { FileTimes } from "@carbon/core";
+import type { FileTimes } from "@carbon-lattice/core";
 import { oneOf, preference } from "../settings/preference";
 import { byName } from "../vault/by-name";
 import { titleOf } from "../../lib/paths";

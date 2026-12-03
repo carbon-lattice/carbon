@@ -1,5 +1,5 @@
 import { ContextMenu } from "@base-ui/react/context-menu";
-import type { TreeNode, Vault } from "@carbon/core";
+import type { TreeNode, Vault } from "@carbon-lattice/core";
 import {
   Fragment,
   useEffect,

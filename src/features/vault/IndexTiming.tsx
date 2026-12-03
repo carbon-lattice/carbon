@@ -1,4 +1,4 @@
-import type { IndexStatus } from "@carbon/core";
+import type { IndexStatus } from "@carbon-lattice/core";
 import { timing } from "./timing";
 import { readySinceStart, seconds } from "./index-timing";
 import { Tooltip } from "../../ui/Tooltip";

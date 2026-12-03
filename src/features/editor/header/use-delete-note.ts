@@ -1,4 +1,4 @@
-import type { NotePath, Vault } from "@carbon/core";
+import type { NotePath, Vault } from "@carbon-lattice/core";
 import { useCallback, useState } from "react";
 import { errorText } from "../../i18n/error-text";
 import { deleteToPreference } from "../../trash/delete-to";

@@ -1,4 +1,4 @@
-import type { Vault } from "@carbon/core";
+import type { Vault } from "@carbon-lattice/core";
 import { useT } from "../i18n/i18n";
 import { Tooltip } from "../../ui/Tooltip";
 import { placeOf } from "../vault/place";

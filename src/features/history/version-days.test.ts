@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { NoteVersion } from "@carbon/core";
+import type { NoteVersion } from "@carbon-lattice/core";
 import { dayGroups } from "./version-days";
 
 const version = (id: number, time: Date): NoteVersion => ({

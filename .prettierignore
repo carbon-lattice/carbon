@@ -17,5 +17,5 @@ packaging/arch/pkg/
 test/fixtures/
 
 # The landing page is formatted by its own package, with its plugin
-# (bun run --filter @carbon/website format)
+# (bun run --filter @carbon-lattice/website format)
 website/

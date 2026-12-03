@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { ensureSyntaxTree } from "@codemirror/language";
 import { EditorState } from "@codemirror/state";
-import { wikiLink } from "@carbon/core";
+import { wikiLink } from "@carbon-lattice/core";
 import { noteNameFromHeading } from "./heading-name";
 import { firstHeading } from "../outline";
 

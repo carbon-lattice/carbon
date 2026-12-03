@@ -6,7 +6,7 @@
       "name": "carbon",
       "dependencies": {
         "@base-ui/react": "^1.9.0",
-        "@carbon/core": "workspace:*",
+        "@carbon-lattice/core": "workspace:*",
         "@codemirror/autocomplete": "^6.20.4",
         "@codemirror/commands": "^6.11.2",
         "@codemirror/lang-markdown": "^6.5.3",
@@ -62,7 +62,7 @@
       },
     },
     "packages/core": {
-      "name": "@carbon/core",
+      "name": "@carbon-lattice/core",
       "version": "0.1.0",
       "dependencies": {
         "@lezer/highlight": "^1.2.5",
@@ -75,7 +75,7 @@
       },
     },
     "website": {
-      "name": "@carbon/website",
+      "name": "@carbon-lattice/website",
       "version": "0.1.0",
       "dependencies": {
         "@astrojs/sitemap": "^3.7.6",
@@ -205,9 +205,9 @@
 
     "@capsizecss/unpack": ["@capsizecss/unpack@4.0.1", "", { "dependencies": { "fontkitten": "^1.0.3" } }, "sha512-CuNiSqg7+e1cO/GjffyMOm5Tt2jUF9CWHHnvQ/UkqvtkGfHdgwEC0wpmq7fkN3gxwpRnrAN0WzO3vREKmNolMQ=="],
 
-    "@carbon/core": ["@carbon/core@workspace:packages/core"],
+    "@carbon-lattice/core": ["@carbon-lattice/core@workspace:packages/core"],
 
-    "@carbon/website": ["@carbon/website@workspace:website"],
+    "@carbon-lattice/website": ["@carbon-lattice/website@workspace:website"],
 
     "@clack/core": ["@clack/core@1.6.0", "", { "dependencies": { "fast-string-width": "^3.0.2", "fast-wrap-ansi": "^0.2.0", "sisteransi": "^2.0.0" } }, "sha512-4GZynIB2IIe431odxesswvWTCP6orvqd6e2b07b3VFWBQRqUqIHc/EPIZwFoKS692QBp+ooPuXKaJV8g4kXuYA=="],
 

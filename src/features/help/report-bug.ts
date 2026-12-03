@@ -1,5 +1,5 @@
 /** Where bugs of Carbon are reported and ideas are suggested. */
-const ISSUES = "https://github.com/hexlabelposition/carbon/issues";
+const ISSUES = "https://github.com/carbon-lattice/carbon/issues";
 
 /** The system the app runs on, for a bug report. */
 function systemName(): string {

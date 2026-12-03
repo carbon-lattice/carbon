@@ -1,4 +1,4 @@
-import type { NotePath } from "@carbon/core";
+import type { NotePath } from "@carbon-lattice/core";
 import { createSignal, useSignal } from "../../lib/signal";
 
 /** What a version shown in place of its note is compared with. */

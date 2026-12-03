@@ -1,4 +1,4 @@
-import type { NotePath, Vault } from "@carbon/core";
+import type { NotePath, Vault } from "@carbon-lattice/core";
 import { useEffect, useState } from "react";
 import { useT } from "../i18n/i18n";
 import { useLocalGraphData } from "./use-graph-data";

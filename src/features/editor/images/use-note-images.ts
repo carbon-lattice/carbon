@@ -1,4 +1,8 @@
-import { attachmentLink, type NotePath, type Vault } from "@carbon/core";
+import {
+  attachmentLink,
+  type NotePath,
+  type Vault,
+} from "@carbon-lattice/core";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { t } from "../../i18n/i18n";
 import { imageEndingOf, imageTypeOf } from "../../image/image-file";

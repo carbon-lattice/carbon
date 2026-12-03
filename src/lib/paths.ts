@@ -1,4 +1,4 @@
-import type { TreeNode } from "@carbon/core";
+import type { TreeNode } from "@carbon-lattice/core";
 
 // Helpers for vault-relative paths: `/` separated, "" is the vault root.
 

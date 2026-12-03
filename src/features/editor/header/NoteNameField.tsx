@@ -1,4 +1,4 @@
-import { DRAFTS_FOLDER } from "@carbon/core";
+import { DRAFTS_FOLDER } from "@carbon-lattice/core";
 import { useRef } from "react";
 import { useT } from "../../i18n/i18n";
 import { Tooltip } from "../../../ui/Tooltip";

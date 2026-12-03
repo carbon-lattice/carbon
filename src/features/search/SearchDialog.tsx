@@ -1,4 +1,4 @@
-import type { SearchHit } from "@carbon/core";
+import type { SearchHit } from "@carbon-lattice/core";
 import { useEffect, useRef, type KeyboardEvent } from "react";
 import { useT } from "../i18n/i18n";
 import { ScrollArea } from "../../ui/ScrollArea";

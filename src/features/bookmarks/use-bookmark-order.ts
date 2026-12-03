@@ -1,4 +1,8 @@
-import { DRAFTS_FOLDER, type FileTimes, type Vault } from "@carbon/core";
+import {
+  DRAFTS_FOLDER,
+  type FileTimes,
+  type Vault,
+} from "@carbon-lattice/core";
 import { useEffect, useMemo, useState } from "react";
 import { bookmarkSortPreference, sortBookmarks } from "./bookmark-sort";
 

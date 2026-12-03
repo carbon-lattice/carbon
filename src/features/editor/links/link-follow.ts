@@ -1,7 +1,7 @@
 import { syntaxTree } from "@codemirror/language";
 import type { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import { fragmentRange, parseNote, type Link } from "@carbon/core";
+import { fragmentRange, parseNote, type Link } from "@carbon-lattice/core";
 import type { OpenTarget } from "../../workspace/workspace";
 import type { SyntaxNode } from "@lezer/common";
 import { linkHost } from "./link-completion";

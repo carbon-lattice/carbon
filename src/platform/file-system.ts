@@ -1,4 +1,4 @@
-import type { Entry, FileSystem, NoteStat, Stat } from "@carbon/core";
+import type { Entry, FileSystem, NoteStat, Stat } from "@carbon-lattice/core";
 import { invoke } from "@tauri-apps/api/core";
 import {
   exists,

@@ -6,7 +6,7 @@ import {
   propertyValue,
   readFrontmatter,
   type FrontmatterEntry,
-} from "@carbon/core";
+} from "@carbon-lattice/core";
 import { EditorView, WidgetType } from "@codemirror/view";
 import { t } from "../../i18n/i18n";
 import { frontmatterEnd } from "./frontmatter-range";

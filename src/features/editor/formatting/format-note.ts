@@ -1,4 +1,4 @@
-import { formatNote } from "@carbon/core";
+import { formatNote } from "@carbon-lattice/core";
 import type { EditorView } from "@codemirror/view";
 
 /**

@@ -1,4 +1,4 @@
-import type { NotePath, Vault } from "@carbon/core";
+import type { NotePath, Vault } from "@carbon-lattice/core";
 import { useCallback } from "react";
 import { useT } from "../i18n/i18n";
 import { GraphFilterBar } from "./GraphFilterBar";

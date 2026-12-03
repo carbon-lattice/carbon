@@ -1,4 +1,4 @@
-import type { Vault } from "@carbon/core";
+import type { Vault } from "@carbon-lattice/core";
 import { CommandPalette } from "../../features/commands/CommandPalette";
 import { useCommandPalette } from "../../features/commands/use-command-palette";
 import { SearchDialog } from "../../features/search/SearchDialog";

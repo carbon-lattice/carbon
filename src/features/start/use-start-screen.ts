@@ -1,4 +1,4 @@
-import type { RecentVault } from "@carbon/core";
+import type { RecentVault } from "@carbon-lattice/core";
 import { useCallback, useState } from "react";
 import { useAppSettings } from "../settings/app-settings";
 import { useVaultSession, type VaultError } from "../vault/vault-session";

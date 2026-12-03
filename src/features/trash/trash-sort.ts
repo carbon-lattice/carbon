@@ -1,4 +1,4 @@
-import type { TrashItem } from "@carbon/core";
+import type { TrashItem } from "@carbon-lattice/core";
 import { oneOf, preference } from "../settings/preference";
 import { byName } from "../vault/by-name";
 import { parentOf, titleOf } from "../../lib/paths";

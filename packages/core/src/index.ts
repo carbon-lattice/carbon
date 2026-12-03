@@ -1,4 +1,4 @@
-// Public API of @carbon/core. The UI imports only from here.
+// Public API of @carbon-lattice/core. The UI imports only from here.
 
 export { AppSettings } from "./config/app-settings";
 export type { RecentVault } from "./config/app-settings";

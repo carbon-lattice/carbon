@@ -1,4 +1,4 @@
-import type { EntryInfo, TreeNode, Vault } from "@carbon/core";
+import type { EntryInfo, TreeNode, Vault } from "@carbon-lattice/core";
 import { useState, type ReactElement } from "react";
 import { useT } from "../i18n/i18n";
 import { Tooltip } from "../../ui/Tooltip";

@@ -10,7 +10,8 @@ pkgver=0.10.0
 pkgrel=1
 pkgdesc='Fast, local-first notes with links'
 arch=('x86_64' 'aarch64')
-url='https://github.com/hexlabelposition/carbon'
+url='https://carbon-lattice.dev'
+_repo='https://github.com/carbon-lattice/carbon'
 license=('MIT')
 depends=(
   'gcc-libs'
@@ -29,7 +30,7 @@ makedepends=(
 )
 # LTO from makepkg.conf breaks the link of Rust crates with C code.
 options=('!lto' '!debug')
-source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+source=("$pkgname-$pkgver.tar.gz::$_repo/archive/refs/tags/v$pkgver.tar.gz")
 sha256sums=('SKIP')
 
 prepare() {

@@ -1,4 +1,4 @@
-import type { FsEvent, Watcher } from "@carbon/core";
+import type { FsEvent, Watcher } from "@carbon-lattice/core";
 import { watchImmediate, type WatchEvent } from "@tauri-apps/plugin-fs";
 import { toCorePath } from "./paths";
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { TreeNode } from "@carbon/core";
+import type { TreeNode } from "@carbon-lattice/core";
 import type { TreeRow } from "./tree-rows";
 import { findMotion } from "./use-tree-motion";
 

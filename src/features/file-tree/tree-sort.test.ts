@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { FileTimes, TreeNode } from "@carbon/core";
+import type { FileTimes, TreeNode } from "@carbon-lattice/core";
 import { sortTree } from "./tree-sort";
 
 const tree: TreeNode[] = [

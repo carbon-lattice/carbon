@@ -6,7 +6,7 @@ import type {
 import { syntaxTree } from "@codemirror/language";
 import { Facet, type EditorState } from "@codemirror/state";
 import type { SyntaxNode } from "@lezer/common";
-import type { TagCount } from "@carbon/core";
+import type { TagCount } from "@carbon-lattice/core";
 import { frontmatterEnd } from "../live-preview/frontmatter-range";
 
 /** What the editor needs to suggest tags. */

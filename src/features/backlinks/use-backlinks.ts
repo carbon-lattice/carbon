@@ -1,4 +1,4 @@
-import type { Backlink, NotePath, Vault } from "@carbon/core";
+import type { Backlink, NotePath, Vault } from "@carbon-lattice/core";
 import { useEffect, useState } from "react";
 import { errorText } from "../i18n/error-text";
 

@@ -2,7 +2,7 @@
  * What the parts of the properties block share: the requests to open a
  * field, whether the block is shown, and making an edit in the YAML.
  */
-import { editFrontmatter, type PropertyEdit } from "@carbon/core";
+import { editFrontmatter, type PropertyEdit } from "@carbon-lattice/core";
 import { EditorState, Facet, StateEffect } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { frontmatterEnd, textStart } from "./frontmatter-range";

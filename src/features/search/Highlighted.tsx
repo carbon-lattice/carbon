@@ -1,4 +1,4 @@
-import type { TextRange } from "@carbon/core";
+import type { TextRange } from "@carbon-lattice/core";
 import type { ReactNode } from "react";
 
 interface HighlightedProps {

@@ -21,7 +21,7 @@ import {
   hashtag,
   noteComment,
   wikiLink,
-} from "@carbon/core";
+} from "@carbon-lattice/core";
 import { markdownHighlight } from "../editor-theme";
 import { codeLanguage } from "../code/code-languages";
 import { livePreview } from "../live-preview/live-preview";

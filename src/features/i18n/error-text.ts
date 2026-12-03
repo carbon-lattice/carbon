@@ -1,4 +1,4 @@
-import { VaultError } from "@carbon/core";
+import { VaultError } from "@carbon-lattice/core";
 import { describe, log } from "../log/log";
 import { t as currentT, type MessageKey, type Translate } from "./i18n";
 

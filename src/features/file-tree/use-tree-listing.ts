@@ -1,4 +1,4 @@
-import type { FileTimes, TreeNode, Vault } from "@carbon/core";
+import type { FileTimes, TreeNode, Vault } from "@carbon-lattice/core";
 import { useEffect, useMemo, useState } from "react";
 import { errorText } from "../i18n/error-text";
 import { sortTree, treeSortPreference } from "./tree-sort";

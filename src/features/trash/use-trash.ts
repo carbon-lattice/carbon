@@ -1,4 +1,4 @@
-import type { TrashItem, Vault } from "@carbon/core";
+import type { TrashItem, Vault } from "@carbon-lattice/core";
 import { useCallback, useEffect, useState } from "react";
 import { useDialog } from "../../ui/dialog/open-dialog";
 import { errorText } from "../i18n/error-text";

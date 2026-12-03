@@ -9,7 +9,7 @@ import {
   hashtag,
   noteComment,
   wikiLink,
-} from "@carbon/core";
+} from "@carbon-lattice/core";
 import { codeLanguage } from "../editor/code/code-languages";
 import { editorTheme, markdownHighlight } from "../editor/editor-theme";
 

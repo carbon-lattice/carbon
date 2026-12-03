@@ -1,4 +1,4 @@
-import type { NotePath } from "@carbon/core";
+import type { NotePath } from "@carbon-lattice/core";
 import { useT } from "../i18n/i18n";
 import { titleOf } from "../../lib/paths";
 import { CloseIcon } from "../../ui/icons";

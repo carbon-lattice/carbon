@@ -41,7 +41,7 @@ flowchart TB
     Editor["Editor (CodeMirror 6)"]
     Panels["File tree, backlinks, search, tags, graph"]
   end
-  subgraph Core["@carbon/core: plain TypeScript, no React, no Tauri"]
+  subgraph Core["@carbon-lattice/core: plain TypeScript, no React, no Tauri"]
     Vault["vault: notes, tree, external changes"]
     Parser["parser: links, tags, frontmatter, headings"]
     Index["index: indexer and queries"]
@@ -63,12 +63,12 @@ flowchart TB
 
 Everything runs inside the Tauri WebView. Tauri itself is used as a thin native layer through its official plugins.
 
-| Layer             | Responsibility                                        | Knows about                      |
-| ----------------- | ----------------------------------------------------- | -------------------------------- |
-| UI                | Rendering, editor state, user interaction             | The public API of `@carbon/core` |
-| Core              | Everything about notes: parsing, index, links, search | Only its own platform interfaces |
-| Platform adapters | Implement the interfaces with Tauri plugins           | Tauri APIs                       |
-| Tauri shell       | Window, native file access, SQLite                    | Nothing in Carbon                |
+| Layer             | Responsibility                                        | Knows about                              |
+| ----------------- | ----------------------------------------------------- | ---------------------------------------- |
+| UI                | Rendering, editor state, user interaction             | The public API of `@carbon-lattice/core` |
+| Core              | Everything about notes: parsing, index, links, search | Only its own platform interfaces         |
+| Platform adapters | Implement the interfaces with Tauri plugins           | Tauri APIs                               |
+| Tauri shell       | Window, native file access, SQLite                    | Nothing in Carbon                        |
 
 Two rules:
 
@@ -83,7 +83,7 @@ Why this matters: the core can be tested with `bun test` using a fake file syste
 carbon/
   package.json              # the Carbon application and Bun workspaces root
   packages/
-    core/                   # @carbon/core
+    core/                   # @carbon-lattice/core
       src/
         platform/           # interfaces: FileSystem, Watcher, SqlDatabases, Trash, SettingsStore
         vault/              # open vault, read/write, tree, external changes
@@ -114,8 +114,8 @@ carbon/
 
 - The application lives in the repository root, not in a separate `app/` folder. There is only one app, so the root `package.json` is both the app package and the workspaces root.
 
-- This is one repository: `hexlabelposition/carbon`. There are no separate repositories per platform, because Tauri builds every target from the same project.
-- `@carbon/core` is a private workspace package. It is not published to npm, so the name only matters inside the repository.
+- This is one repository: `carbon-lattice/carbon`. There are no separate repositories per platform, because Tauri builds every target from the same project.
+- `@carbon-lattice/core` is a private workspace package. It is not published to npm, so the name only matters inside the repository.
 - A separate repository is justified only for something that lives on its own, such as a sync server or a website.
 - The Tauri folder keeps the default name `src-tauri/`, which the Tauri CLI, `tauri-action` and other tools expect without settings.
 
@@ -491,7 +491,7 @@ Desktop and phone layouts differ too much to stretch one layout over both. Carbo
 
 | Part                                           | Shared?                               |
 | ---------------------------------------------- | ------------------------------------- |
-| Core (`@carbon/core`)                          | Fully shared                          |
+| Core (`@carbon-lattice/core`)                  | Fully shared                          |
 | Feature logic (hooks, state, data loading)     | Shared                                |
 | Small components (buttons, list items, inputs) | Shared, adapted with Tailwind         |
 | Shell (how panels and navigation are arranged) | One per form factor, in `src/shells/` |
@@ -623,7 +623,7 @@ Behavior of a platform or its WebView that the app cannot change. Each was check
 
 | ID      | Decision                                                                                                                                                                                                                                           | Status                     | Why                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ADR-001 | Core logic in a standalone TypeScript library (`@carbon/core`). Replaces the earlier plan of a Rust core                                                                                                                                           | Accepted                   | One language for the whole app, fastest route to MVP, parser shared with the editor. Rust stays possible for hot paths behind the platform interfaces                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ADR-001 | Core logic in a standalone TypeScript library (`@carbon-lattice/core`). Replaces the earlier plan of a Rust core                                                                                                                                   | Accepted                   | One language for the whole app, fastest route to MVP, parser shared with the editor. Rust stays possible for hot paths behind the platform interfaces                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | ADR-002 | Tauri 2 as the desktop shell, used through official plugins only                                                                                                                                                                                   | Accepted                   | System WebView means small binaries and lower memory than Electron. No custom Rust needed                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | ADR-003 | Markdown files are the source of truth, the index is a rebuildable cache                                                                                                                                                                           | Accepted                   | No lock-in, works with git and other editors                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | ADR-004 | React + TypeScript for the UI                                                                                                                                                                                                                      | Accepted                   | Known stack, largest ecosystem                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |

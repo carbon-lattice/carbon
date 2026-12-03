@@ -1,4 +1,4 @@
-import type { Mention, NotePath } from "@carbon/core";
+import type { Mention, NotePath } from "@carbon-lattice/core";
 import { useT } from "../i18n/i18n";
 import { Highlighted } from "../search/Highlighted";
 import type { UnlinkedMentions } from "./use-unlinked-mentions";

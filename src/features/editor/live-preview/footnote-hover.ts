@@ -2,7 +2,7 @@ import { syntaxTree } from "@codemirror/language";
 import type { EditorState } from "@codemirror/state";
 import { hoverTooltip } from "@codemirror/view";
 import type { SyntaxNode } from "@lezer/common";
-import { footnoteText } from "@carbon/core";
+import { footnoteText } from "@carbon-lattice/core";
 import { t } from "../../i18n/i18n";
 import { imageHost } from "../images/image-host";
 import { footnotesOf } from "./live-preview-footnote";

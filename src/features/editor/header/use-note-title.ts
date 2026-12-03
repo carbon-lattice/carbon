@@ -1,4 +1,4 @@
-import type { NotePath, Vault } from "@carbon/core";
+import type { NotePath, Vault } from "@carbon-lattice/core";
 import type { EditorView } from "@codemirror/view";
 import { useCallback, useState } from "react";
 import { t } from "../../i18n/i18n";

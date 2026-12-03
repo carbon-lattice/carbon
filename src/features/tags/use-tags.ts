@@ -5,7 +5,7 @@ import {
   type TagCount,
   type TagNode,
   type Vault,
-} from "@carbon/core";
+} from "@carbon-lattice/core";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useT } from "../i18n/i18n";
 import { errorText } from "../i18n/error-text";

@@ -1,4 +1,4 @@
-import { DRAFTS_FOLDER, type TreeNode, type Vault } from "@carbon/core";
+import { DRAFTS_FOLDER, type TreeNode, type Vault } from "@carbon-lattice/core";
 import { useTreeListing } from "./use-tree-listing";
 import { useTreeHistory, type Undoable } from "./tree-history";
 import { useMemo, useState } from "react";

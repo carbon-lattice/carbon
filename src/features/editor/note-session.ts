@@ -4,7 +4,7 @@ import {
   type NotePath,
   type SaveState,
   type Vault,
-} from "@carbon/core";
+} from "@carbon-lattice/core";
 import { errorText } from "../i18n/error-text";
 import { isWithin } from "../../lib/paths";
 

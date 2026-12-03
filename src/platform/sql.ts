@@ -1,4 +1,4 @@
-import type { SqlDatabase, SqlDatabases } from "@carbon/core";
+import type { SqlDatabase, SqlDatabases } from "@carbon-lattice/core";
 import { invoke } from "@tauri-apps/api/core";
 import { appCacheDir, appDataDir } from "@tauri-apps/api/path";
 import { mkdir } from "@tauri-apps/plugin-fs";

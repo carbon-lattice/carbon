@@ -47,7 +47,7 @@ CI runs typecheck, lint, format:check and `bun test`; run them all before consid
 
 Three layers, with two hard rules:
 
-1. **`packages/core` (`@carbon/core`) never imports React or `@tauri-apps/*`.** It receives a `Platform` object (interfaces in `packages/core/src/platform/`: `FileSystem`, `Watcher`, `SqlDatabases`, `Trash`, `SettingsStore`, optional `NoteParser`) and touches the outside world only through it.
+1. **`packages/core` (`@carbon-lattice/core`) never imports React or `@tauri-apps/*`.** It receives a `Platform` object (interfaces in `packages/core/src/platform/`: `FileSystem`, `Watcher`, `SqlDatabases`, `Trash`, `SettingsStore`, optional `NoteParser`) and touches the outside world only through it.
 2. **UI code never calls Tauri APIs directly.** It goes through the core. The Tauri implementations of the platform interfaces live in `src/platform/`.
 
 This is why the core is fully testable with `bun test`: `packages/core/test/fakes/` provides an in-memory platform (file system, watcher, trash, settings, and SQLite via Bun's in-memory database).

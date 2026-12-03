@@ -1,4 +1,4 @@
-import { readFrontmatter } from "@carbon/core";
+import { readFrontmatter } from "@carbon-lattice/core";
 import { EditorState, Prec, StateField } from "@codemirror/state";
 import {
   Decoration,

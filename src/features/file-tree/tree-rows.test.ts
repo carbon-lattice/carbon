@@ -1,4 +1,4 @@
-import type { TreeNode } from "@carbon/core";
+import type { TreeNode } from "@carbon-lattice/core";
 import { describe, expect, test } from "bun:test";
 import { flatten, foldersOf, freeName, withParents } from "./tree-rows";
 

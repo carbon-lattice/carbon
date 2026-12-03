@@ -1,4 +1,4 @@
-import type { Vault } from "@carbon/core";
+import type { Vault } from "@carbon-lattice/core";
 import { createContext, useContext } from "react";
 
 /** The vault the app is working with, and how to change it. */

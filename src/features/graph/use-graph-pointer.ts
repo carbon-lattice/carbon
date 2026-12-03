@@ -1,5 +1,5 @@
 import { useEffect, type RefObject } from "react";
-import type { NotePath } from "@carbon/core";
+import type { NotePath } from "@carbon-lattice/core";
 import { CameraMotion } from "./camera-motion";
 import {
   MIN_NODE_PIXELS,

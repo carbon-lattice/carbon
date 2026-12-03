@@ -1,4 +1,4 @@
-import type { FileTimes, TreeNode } from "@carbon/core";
+import type { FileTimes, TreeNode } from "@carbon-lattice/core";
 import { oneOf, preference } from "../settings/preference";
 import { byName } from "../vault/by-name";
 

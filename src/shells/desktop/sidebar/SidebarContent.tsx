@@ -1,4 +1,4 @@
-import type { Vault } from "@carbon/core";
+import type { Vault } from "@carbon-lattice/core";
 import { Fragment, useCallback } from "react";
 import { FileTree } from "../../../features/file-tree/FileTree";
 import { TreeSortMenu } from "../../../features/file-tree/TreeSortMenu";

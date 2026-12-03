@@ -35,7 +35,7 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDRGNjIwMEMyQ0NDNjY0QjAKUldTd1pNYk13Z0JpVDVBdldyVGdwVHFUQWZER1ozMThLazE1RStzc1BpUkRmcHhxN2ptZWE1eTAK",
       "endpoints": [
-        "https://github.com/hexlabelposition/carbon/releases/latest/download/latest.json"
+        "https://github.com/carbon-lattice/carbon/releases/latest/download/latest.json"
       ],
       "windows": {
         "installMode": "passive"
@@ -51,7 +51,7 @@
     "publisher": "Vladyslav Kudriashov",
     "copyright": "Copyright (c) 2026 Vladyslav Kudriashov",
     "license": "MIT",
-    "homepage": "https://github.com/hexlabelposition/carbon",
+    "homepage": "https://carbon-lattice.dev",
     "icon": [
       "icons/32x32.png",
       "icons/64x64.png",

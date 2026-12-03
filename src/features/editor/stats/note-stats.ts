@@ -1,4 +1,4 @@
-import { readFrontmatter } from "@carbon/core";
+import { readFrontmatter } from "@carbon-lattice/core";
 
 /** What the bar below a note tells about its text, or about a part of it. */
 export interface TextStats {

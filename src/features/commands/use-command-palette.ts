@@ -1,4 +1,4 @@
-import type { TextRange } from "@carbon/core";
+import type { TextRange } from "@carbon-lattice/core";
 import fuzzysort from "fuzzysort";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useT } from "../i18n/i18n";

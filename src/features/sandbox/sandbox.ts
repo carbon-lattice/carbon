@@ -1,4 +1,4 @@
-import type { FileSystem } from "@carbon/core";
+import type { FileSystem } from "@carbon-lattice/core";
 import type { Language } from "../i18n/i18n";
 import { joinPath, parentOf } from "../../lib/paths";
 

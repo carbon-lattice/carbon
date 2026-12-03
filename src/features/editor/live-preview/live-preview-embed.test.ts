@@ -3,7 +3,7 @@ import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { ensureSyntaxTree } from "@codemirror/language";
 import { EditorSelection, EditorState } from "@codemirror/state";
 import { EditorView, type DecorationSet } from "@codemirror/view";
-import { wikiLink } from "@carbon/core";
+import { wikiLink } from "@carbon-lattice/core";
 import { linkHost, type LinkHost } from "../links/link-completion";
 import { embedPreview } from "./live-preview-embed";
 

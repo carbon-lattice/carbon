@@ -1,5 +1,5 @@
 import { EditorView, hoverTooltip } from "@codemirror/view";
-import type { Link, NotePath } from "@carbon/core";
+import type { Link, NotePath } from "@carbon-lattice/core";
 import { t } from "../../i18n/i18n";
 import { linkHost } from "./link-completion";
 import { linkAt } from "./link-follow";

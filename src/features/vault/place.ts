@@ -1,4 +1,4 @@
-import { DRAFTS_FOLDER } from "@carbon/core";
+import { DRAFTS_FOLDER } from "@carbon-lattice/core";
 import type { Translate } from "../i18n/i18n";
 import { parentOf } from "../../lib/paths";
 

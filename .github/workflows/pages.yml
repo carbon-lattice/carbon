@@ -53,13 +53,13 @@ jobs:
         uses: actions/checkout@v7
       - uses: ./.github/actions/bun
       - name: Check types
-        run: bun run --filter @carbon/website typecheck
+        run: bun run --filter @carbon-lattice/website typecheck
       - name: Lint
         run: bun run lint website
       - name: Check formatting
-        run: bun run --filter @carbon/website format:check
+        run: bun run --filter @carbon-lattice/website format:check
       - name: Build the site
-        run: bun run --filter @carbon/website build
+        run: bun run --filter @carbon-lattice/website build
         env:
           # For the GitHub API, so the build stays clear of its rate limit.
           GITHUB_TOKEN: ${{ github.token }}

@@ -1,4 +1,4 @@
-import type { TrashItem, Vault } from "@carbon/core";
+import type { TrashItem, Vault } from "@carbon-lattice/core";
 import { useMemo, useRef } from "react";
 import { useLanguage, useT } from "../i18n/i18n";
 import { Tooltip } from "../../ui/Tooltip";

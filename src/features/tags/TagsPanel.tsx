@@ -1,4 +1,4 @@
-import type { NotePath, TagNode } from "@carbon/core";
+import type { NotePath, TagNode } from "@carbon-lattice/core";
 import { useEffect, useMemo, useRef } from "react";
 import { NameInput } from "../file-tree/NameInput";
 import { useT } from "../i18n/i18n";
