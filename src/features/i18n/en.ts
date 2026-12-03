@@ -237,7 +237,10 @@ export const en = {
   "history.close": "Back to the note",
   "history.compare": "Compare with",
   "history.compare.current": "current note",
+  "history.compare.currentHint":
+    "What putting it back would change; parts can be brought back one by one",
   "history.compare.previous": "previous version",
+  "history.compare.previousHint": "What this version changed",
   "history.copied": "Copied",
   "history.copy": "Copy text",
   "history.delete": "Delete version",
@@ -250,6 +253,9 @@ export const en = {
   "history.older": "Older version",
   "history.rename": "Rename version",
   "history.restore": "Restore",
+  "history.restoreChunk": "Bring back",
+  "history.restoreChunkTitle":
+    "Put this part back into the note as the version has it",
   "history.restoreFailed": "Could not restore the version: {reason}",
   "history.saveVersion": "Save version",
   "history.source.edit": "Changes",

@@ -237,7 +237,10 @@ export const ru: Record<keyof typeof en, Message> = {
   "history.close": "Вернуться к заметке",
   "history.compare": "Сравнить с",
   "history.compare.current": "текущей заметкой",
+  "history.compare.currentHint":
+    "Что изменит восстановление; фрагменты можно вернуть по одному",
   "history.compare.previous": "предыдущей версией",
+  "history.compare.previousHint": "Что изменилось в этой версии",
   "history.copied": "Скопировано",
   "history.copy": "Копировать текст",
   "history.delete": "Удалить версию",
@@ -251,6 +254,9 @@ export const ru: Record<keyof typeof en, Message> = {
   "history.older": "Более старая версия",
   "history.rename": "Переименовать версию",
   "history.restore": "Восстановить",
+  "history.restoreChunk": "Вернуть",
+  "history.restoreChunkTitle":
+    "Вернуть этот фрагмент в заметку, как он был в версии",
   "history.restoreFailed": "Не удалось восстановить версию: {reason}",
   "history.saveVersion": "Сохранить версию",
   "history.source.edit": "Изменения",

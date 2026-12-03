@@ -1,5 +1,5 @@
 import type { NotePath, Vault } from "@carbon/core";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useT } from "../i18n/i18n";
 import { errorText } from "../i18n/error-text";
 import { useClipboard } from "../editor/clipboard";
@@ -7,6 +7,7 @@ import { sessionFor } from "../editor/note-session";
 import { ErrorBanner } from "../../ui/ErrorBanner";
 import { IconButton } from "../../ui/IconButton";
 import { ScrollArea } from "../../ui/ScrollArea";
+import { Tooltip } from "../../ui/Tooltip";
 import { barButton, solidButton, textButton } from "../../ui/button-styles";
 import {
   BookmarkIcon,
@@ -41,6 +42,11 @@ interface Shown {
   /** What the editor shows, and what it is compared with. */
   text: string;
   original: string;
+  /**
+   * Compared with the note as it is now: each changed part can be put
+   * back into the note as the version has it.
+   */
+  restorable: boolean;
 }
 
 /**
@@ -100,8 +106,20 @@ export function VersionView({
         if (!current) return;
         setShown(
           compare === "current"
-            ? { key, version: text, text: otherText, original: text }
-            : { key, version: text, text, original: otherText },
+            ? {
+                key,
+                version: text,
+                text: otherText,
+                original: text,
+                restorable: true,
+              }
+            : {
+                key,
+                version: text,
+                text,
+                original: otherText,
+                restorable: false,
+              },
         );
       },
       (reason: unknown) => {
@@ -113,13 +131,44 @@ export function VersionView({
     };
   }, [vault, path, versionId, previousId, compare, key]);
 
+  /**
+   * A part of the version put back into the note, from the comparison
+   * with the note as it is now: `text` is the note with it. One save after
+   * another, each a version of its own, so each can be undone.
+   */
+  const saving = useRef(Promise.resolve());
+  const restoreChunk = useCallback(
+    (text: string) => {
+      saving.current = saving.current
+        .then(() => sessionFor(vault, path).restore(text))
+        .catch((reason: unknown) =>
+          setError(t("history.restoreFailed", { reason: errorText(reason) })),
+        );
+    },
+    [vault, path, t],
+  );
+
   const unchanged = t("history.unchangedLines");
+  const chunkLabel = t("history.restoreChunk");
+  const chunkTitle = t("history.restoreChunkTitle");
   useEffect(() => {
     const parent = host.current;
     if (parent === null || shown === null) return;
-    const view = versionDiffView(parent, shown.text, shown.original, unchanged);
+    const view = versionDiffView(
+      parent,
+      shown.text,
+      shown.original,
+      unchanged,
+      shown.restorable
+        ? {
+            label: chunkLabel,
+            title: chunkTitle,
+            onRestore: restoreChunk,
+          }
+        : null,
+    );
     return () => view.destroy();
-  }, [shown, unchanged]);
+  }, [shown, unchanged, chunkLabel, chunkTitle, restoreChunk]);
 
   // Another version: its own name is edited, if any.
   const [namingFor, setNamingFor] = useState(preview.id);
@@ -291,28 +340,37 @@ function CompareSwitch({
   onChange: (value: VersionCompare) => void;
 }) {
   const t = useT();
-  const options: { value: VersionCompare; label: string }[] = [
-    { value: "previous", label: t("history.compare.previous") },
-    { value: "current", label: t("history.compare.current") },
+  const options: { value: VersionCompare; label: string; hint: string }[] = [
+    {
+      value: "previous",
+      label: t("history.compare.previous"),
+      hint: t("history.compare.previousHint"),
+    },
+    {
+      value: "current",
+      label: t("history.compare.current"),
+      hint: t("history.compare.currentHint"),
+    },
   ];
   return (
     <div role="group" className="flex items-center gap-2">
       <span className="text-small text-muted">{t("history.compare")}</span>
       <div className="flex rounded-md bg-raise p-0.5">
         {options.map((option) => (
-          <button
-            key={option.value}
-            type="button"
-            aria-pressed={value === option.value}
-            className={`${textButton} h-6 text-small ${
-              value === option.value
-                ? "bg-panel text-fg shadow-sm hover:bg-panel"
-                : ""
-            }`}
-            onClick={() => onChange(option.value)}
-          >
-            {option.label}
-          </button>
+          <Tooltip key={option.value} label={option.hint}>
+            <button
+              type="button"
+              aria-pressed={value === option.value}
+              className={`${textButton} h-6 text-small ${
+                value === option.value
+                  ? "bg-panel text-fg shadow-sm hover:bg-panel"
+                  : ""
+              }`}
+              onClick={() => onChange(option.value)}
+            >
+              {option.label}
+            </button>
+          </Tooltip>
         ))}
       </div>
     </div>
