@@ -65,18 +65,17 @@ import {
 } from "./links/web-link";
 import { linkPreview } from "./links/link-preview";
 import { footnoteHover } from "./live-preview/footnote-hover";
-import { formatPlaceholder, toggleComment } from "./formatting/formatting";
+import { formatPlaceholder } from "./formatting/formatting";
+import { toggleComment } from "./formatting/comments";
 import { formatNoteText } from "./formatting/format-note";
 import { t as translate } from "../i18n/i18n";
 import { missingLinks } from "./links/missing-links";
 import { tablePreview } from "./table/live-preview-table";
 import { sourceTables } from "./table/source-table";
 import { embedPreview } from "./live-preview/live-preview-embed";
-import {
-  frontmatterPreview,
-  frontmatterSource,
-  propertiesShown,
-} from "./live-preview/live-preview-frontmatter";
+import { frontmatterPreview } from "./live-preview/live-preview-frontmatter";
+import { frontmatterSource } from "./live-preview/frontmatter-source";
+import { propertiesShown } from "./live-preview/frontmatter-state";
 import { outlineHost, outlineTracker, type OutlineLink } from "./outline";
 import type { NoteName } from "./MarkdownEditor";
 

@@ -33,6 +33,8 @@ import {
   type TableSpan,
 } from "./table-edit";
 import { Cell, Row, TableModel, appendInline, onEdgeLine } from "./table-model";
+import { cellContent, paintSelection } from "./table-selection-frame";
+import { cellChange, cellOf, rangeText, rowOf } from "./table-cells";
 import {
   placesIn,
   rangeBounds,
@@ -300,11 +302,11 @@ export class DrawnTable {
   }
 
   private row(row: number): Row | undefined {
-    return row === -1 ? this.model.header : this.model.rows[row];
+    return rowOf(this.model, row);
   }
 
   private cell(place: Place): Cell | undefined {
-    return this.row(place.row)?.cells[place.column];
+    return cellOf(this.model, place);
   }
 
   /** Where the table starts now: the text above it may have changed. */
@@ -374,12 +376,7 @@ export class DrawnTable {
   }
 
   private cellElement(place: Place): HTMLElement | null {
-    const tr =
-      place.row === -1
-        ? this.table.tHead!.rows[0]
-        : this.table.tBodies[0]!.rows[place.row];
-    return (tr?.cells[place.column]?.firstElementChild ??
-      null) as HTMLElement | null;
+    return cellContent(this.table, place);
   }
 
   /**
@@ -482,28 +479,7 @@ export class DrawnTable {
    * is added to it, with empty ones before it if need be.
    */
   private change(place: Place, text: string): ChangeSpec | null {
-    const start = this.start;
-    const cell = this.cell(place);
-    if (cell !== undefined) {
-      if (text === cell.raw) return null;
-      if (cell.from < cell.to) {
-        return { from: start + cell.from, to: start + cell.to, insert: text };
-      }
-      return {
-        from: start + cell.gapFrom,
-        to: start + cell.gapTo,
-        insert: ` ${text} `,
-      };
-    }
-    const row = this.row(place.row);
-    if (row === undefined || text === "") return null;
-    return {
-      from: start + row.end,
-      insert:
-        (row.closed ? "" : " |") +
-        "  |".repeat(place.column - row.cells.length) +
-        ` ${text} |`,
-    };
+    return cellChange(this.model, this.start, place, text);
   }
 
   /** The place of a drawn cell. */
@@ -609,77 +585,7 @@ export class DrawnTable {
 
   /** Tints the selected cells and puts the frame around them. */
   private drawSelection(): void {
-    const bounds = this.bounds();
-    const rows = [
-      this.table.tHead!.rows[0],
-      ...Array.from(this.table.tBodies[0]!.rows),
-    ];
-    rows.forEach((tr, index) => {
-      if (tr === undefined) return;
-      const row = index - 1;
-      for (const cell of Array.from(tr.cells)) {
-        cell.classList.toggle(
-          "cm-table-cell-selected",
-          bounds !== null &&
-            row >= bounds.top &&
-            row <= bounds.bottom &&
-            cell.cellIndex >= bounds.left &&
-            cell.cellIndex <= bounds.right,
-        );
-      }
-    });
-
-    const frame = this.frame;
-    frame.classList.toggle("cm-table-frame-cells", bounds !== null);
-    frame.classList.toggle(
-      "cm-table-frame-whole",
-      bounds === null && this.whole,
-    );
-    // Placed from where the table and the cells are drawn, in the box the
-    // table scrolls in, so it scrolls with them: `offsetTop` of a cell
-    // counts the border of the table in WebKit, unlike other browsers.
-    // Never past the table: the box would cut the frame off at the bottom
-    // and could scroll for it on the right.
-    const origin = this.dom.getBoundingClientRect();
-    const table = this.table.getBoundingClientRect();
-    let box = {
-      left: table.left,
-      top: table.top,
-      right: table.right,
-      bottom: table.bottom,
-    };
-    if (bounds !== null) {
-      const first = this.cellElement({
-        row: bounds.top,
-        column: bounds.left,
-      })?.parentElement;
-      const last = this.cellElement({
-        row: bounds.bottom,
-        column: bounds.right,
-      })?.parentElement;
-      if (!first || !last) return;
-      // From the lines around the cells, over them: a cell has the line on
-      // its right and below it; the one before it has the others. By the
-      // edge of the table its border is that line.
-      const from = first.getBoundingClientRect();
-      const to = last.getBoundingClientRect();
-      box = {
-        left: Math.max(from.left - 1, table.left),
-        top: Math.max(from.top - 1, table.top),
-        right: Math.min(
-          to.right + (bounds.right === this.columns - 1 ? 1 : 0),
-          table.right,
-        ),
-        bottom: Math.min(
-          to.bottom + (bounds.bottom === this.model.rows.length - 1 ? 1 : 0),
-          table.bottom,
-        ),
-      };
-    }
-    frame.style.left = `${box.left - origin.left + this.dom.scrollLeft}px`;
-    frame.style.top = `${box.top - origin.top + this.dom.scrollTop}px`;
-    frame.style.width = `${box.right - box.left}px`;
-    frame.style.height = `${box.bottom - box.top}px`;
+    paintSelection(this.table, this.frame, this.dom, this.bounds(), this.whole);
   }
 
   /** The keys while cells are selected. */
@@ -784,17 +690,7 @@ export class DrawnTable {
 
   /** The Markdown of the selected cells: tabs between, a line a row. */
   private selectedText(): string {
-    const bounds = this.bounds();
-    if (bounds === null) return "";
-    const lines: string[] = [];
-    for (let row = bounds.top; row <= bounds.bottom; row++) {
-      const cells: string[] = [];
-      for (let column = bounds.left; column <= bounds.right; column++) {
-        cells.push(this.cell({ row, column })?.raw ?? "");
-      }
-      lines.push(cells.join("\t"));
-    }
-    return lines.join("\n");
+    return rangeText(this.model, this.bounds());
   }
 
   private key(event: KeyboardEvent, view: EditorView): boolean {

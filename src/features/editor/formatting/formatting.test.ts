@@ -4,25 +4,25 @@ import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { EditorSelection, EditorState } from "@codemirror/state";
 import {
   clearFormatting,
-  headingLevel,
-  insertFootnote,
-  insertLink,
-  insertWikiLink,
-  setHeading,
-  toggleComment,
   toggleBold,
-  toggleBulletList,
-  toggleCodeBlock,
   toggleInlineCode,
   toggleItalic,
-  toggleOrderedList,
-  toggleQuote,
   toggleStrikethrough,
   toggleSubscript,
   toggleSuperscript,
+} from "./inline-marks";
+import {
+  headingLevel,
+  setHeading,
+  toggleBulletList,
+  toggleCodeBlock,
+  toggleOrderedList,
+  toggleQuote,
   toggleTaskList,
-  type FormatCommand,
-} from "./formatting";
+} from "./block-format";
+import { insertFootnote, insertLink, insertWikiLink } from "./insert-links";
+import { toggleComment } from "./comments";
+import { type FormatCommand } from "./formatting";
 
 /**
  * Runs `command` on `doc`, where "|" is the cursor or "[" and "]" mark a

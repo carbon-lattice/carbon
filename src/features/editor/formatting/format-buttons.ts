@@ -2,21 +2,22 @@ import { type MessageKey } from "../../i18n/i18n";
 import { type FormatBarSize } from "./format-bar-size";
 import {
   clearFormatting,
-  insertFootnote,
-  insertLink,
   toggleBold,
-  toggleBulletList,
-  toggleCodeBlock,
   toggleInlineCode,
   toggleItalic,
-  toggleOrderedList,
-  toggleQuote,
   toggleStrikethrough,
   toggleSubscript,
   toggleSuperscript,
+} from "./inline-marks";
+import { insertFootnote, insertLink } from "./insert-links";
+import {
+  toggleBulletList,
+  toggleCodeBlock,
+  toggleOrderedList,
+  toggleQuote,
   toggleTaskList,
-  type FormatCommand,
-} from "./formatting";
+} from "./block-format";
+import { type FormatCommand } from "./formatting";
 import {
   BoldIcon,
   BulletListIcon,

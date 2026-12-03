@@ -23,7 +23,7 @@ import { type ImageHost } from "./images/image-host";
 import { type LinkHost } from "./links/link-completion";
 import { type TagHost } from "./links/tag-completion";
 import { useOpenWebLink } from "./links/web-link";
-import { toggleComment } from "./formatting/formatting";
+import { toggleComment } from "./formatting/comments";
 import { useT } from "../i18n/i18n";
 import { addProperty } from "./live-preview/live-preview-frontmatter";
 import { outlineOf, revealHeading, type OutlineLink } from "./outline";

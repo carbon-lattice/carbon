@@ -10,7 +10,7 @@ import {
   propertiesPreference,
 } from "../settings/note-style";
 import { indentPreference } from "../settings/editor-options";
-import { propertiesShown } from "./live-preview/live-preview-frontmatter";
+import { propertiesShown } from "./live-preview/frontmatter-state";
 import { useState, type RefObject } from "react";
 import {
   editable,

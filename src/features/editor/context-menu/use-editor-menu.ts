@@ -8,7 +8,7 @@ import { openEmojiPicker } from "../../emoji/open-emoji-picker";
 import { useClipboard } from "../clipboard";
 import { codeAt, type CodeAt } from "../code/code-at";
 import { holdSelection } from "../held-selection";
-import { insertLink, insertWikiLink } from "../formatting/formatting";
+import { insertLink, insertWikiLink } from "../formatting/insert-links";
 import { pasteIntoListItem } from "../formatting/list-paste";
 import {
   drawnSpanAt,

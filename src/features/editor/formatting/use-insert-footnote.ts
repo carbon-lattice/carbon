@@ -2,7 +2,7 @@ import type { EditorView } from "@codemirror/view";
 import { useMemo } from "react";
 import { useCommands } from "../../commands/commands";
 import { useT } from "../../i18n/i18n";
-import { insertFootnote } from "./formatting";
+import { insertFootnote } from "./insert-links";
 
 /**
  * "Insert footnote" in the command palette (`insertFootnote`), for the
