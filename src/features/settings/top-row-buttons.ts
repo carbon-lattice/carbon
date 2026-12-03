@@ -4,18 +4,21 @@ import { preference } from "./preference";
 export type PanelSide = "left" | "right";
 
 /**
- * A button in the top right corner that can be hidden: the graph, the
- * calendar, the notifications, and the buttons of the side panels by
- * their side.
+ * A button of the top row that can be hidden: the start page in the left
+ * corner; the graph, the calendar, the notifications, the buttons of the
+ * side panels by their side and the dev tools in the right one.
  */
-export type TopRowButtonId = "graph" | "calendar" | "notifications" | PanelSide;
+export type TopRowButtonId =
+  "home" | "graph" | "calendar" | "notifications" | PanelSide | "dev";
 
 const IDS: readonly string[] = [
+  "home",
   "graph",
   "calendar",
   "notifications",
   "left",
   "right",
+  "dev",
 ] satisfies readonly TopRowButtonId[];
 
 /**

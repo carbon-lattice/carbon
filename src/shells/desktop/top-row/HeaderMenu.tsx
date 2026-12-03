@@ -2,13 +2,16 @@ import { Menu } from "@base-ui/react/menu";
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 import {
   BellIcon,
+  BugIcon,
   CalendarIcon,
   GraphIcon,
+  HomeIcon,
   PanelIcon,
 } from "../../../ui/icons";
 import {
   MenuCheckboxItem,
   MenuCheckboxMark,
+  MenuLabel,
   MenuPanel,
   MenuSeparator,
 } from "../../../ui/menu";
@@ -27,44 +30,66 @@ interface Item {
 
 const ICON = "size-4 shrink-0 opacity-80";
 
-/** The buttons, in groups as they stand in the row. */
+/**
+ * The buttons, in groups in the order they stand in the row; the dev
+ * tools last, in dev builds only.
+ */
 const GROUPS: readonly (readonly Item[])[] = [
   [
     {
+      id: "home",
+      label: "topRow.home",
+      icon: <HomeIcon className={ICON} />,
+    },
+  ],
+  [
+    {
       id: "graph",
-      label: "topRow.graphButton",
+      label: "topRow.graph",
       icon: <GraphIcon className={ICON} />,
     },
     {
       id: "calendar",
-      label: "topRow.calendarButton",
+      label: "topRow.calendar",
       icon: <CalendarIcon className={ICON} />,
     },
     {
       id: "notifications",
-      label: "topRow.notificationsButton",
+      label: "topRow.notifications",
       icon: <BellIcon className={ICON} />,
     },
   ],
   [
     {
       id: "left",
-      label: "panels.leftButton",
+      label: "topRow.leftPanel",
       icon: <PanelIcon side="left" open className={ICON} />,
     },
     {
       id: "right",
-      label: "panels.rightButton",
+      label: "topRow.rightPanel",
       icon: <PanelIcon side="right" open className={ICON} />,
     },
   ],
+  ...(import.meta.env.DEV
+    ? [
+        [
+          {
+            id: "dev",
+            label: "topRow.dev",
+            icon: <BugIcon className={ICON} />,
+          } satisfies Item,
+        ],
+      ]
+    : []),
 ];
 
 /**
  * The menu of the right button on the top row: on the empty part the
  * window is dragged by, or on the buttons in the top right corner. It
- * shows or hides the buttons there: the graph, the calendar and the
- * notifications, then those of the side panels. Parts of the row
+ * shows or hides the buttons of the row: the start page, the graph, the
+ * calendar and the notifications, those of the side panels and the dev
+ * tools, under one heading, so each item is named by what it opens. Parts of the row
  * with a menu of their own, such as a tab, keep theirs. Not without a
  * vault: there are no panels then.
  */
@@ -109,6 +134,7 @@ export function HeaderMenu({ enabled }: { enabled: boolean }) {
           collisionPadding: 8,
         }}
       >
+        <MenuLabel>{t("topRow.buttons")}</MenuLabel>
         {GROUPS.map((items, index) => (
           <Fragment key={items[0].id}>
             {index > 0 && <MenuSeparator />}

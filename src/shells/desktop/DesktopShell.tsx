@@ -293,13 +293,17 @@ export function DesktopShell({
         shown ? "" : "*:opacity-0"
       }`}
     >
-      <AppMark home={vault !== null ? <HomeButton /> : undefined} />
+      <AppMark
+        home={
+          vault !== null && shownButton("home") ? <HomeButton /> : undefined
+        }
+      />
       <HeaderMenu enabled={vault !== null} />
       <WindowControls
         frame={frame}
         sandbox={sandbox ? <SandboxButton /> : undefined}
         dev={
-          DevButton !== null ? (
+          DevButton !== null && shownButton("dev") ? (
             <Suspense fallback={null}>
               <DevButton vault={vault} />
             </Suspense>
