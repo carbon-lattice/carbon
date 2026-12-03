@@ -1,7 +1,7 @@
 /*
- * The Carbon logo, drawn from `carbon-horizontal-for-*-bg.svg` of the design
- * sources. Its colors are tokens (`--cb-logo-*` in tokens.css), so one
- * drawing serves the light and the dark theme.
+ * The Carbon logo, drawn from `assets/brand/carbon-horizontal-for-*-bg.svg`.
+ * Its colors are tokens (`--cb-logo-*` in tokens.css), so one drawing serves
+ * the light and the dark theme.
  */
 
 /** A hexagon of the mark, 62 from its center to a corner. */

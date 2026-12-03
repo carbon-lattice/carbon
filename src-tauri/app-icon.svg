@@ -1,8 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
   <!-- The source of every icon of the app: `bun run icons` makes them (C-603).
        The mark of the logo alone, in its shades for a dark background
-       (carbon-mark-for-dark-bg), as in the corner of the app in the dark
-       theme: an app icon cannot follow the theme of the system. -->
+       (assets/brand/carbon-mark-for-dark-bg.svg), as in the corner of the
+       app in the dark theme: an app icon cannot follow the theme of the
+       system. -->
   <g transform="translate(512,512) scale(2.69)">
     <polygon fill="#f4f5f7" transform="translate(0,-117)" points="62,0 31,53.7 -31,53.7 -62,0 -31,-53.7 31,-53.7"/>
     <polygon fill="#d9dce0" transform="translate(-101.3,-58.5)" points="62,0 31,53.7 -31,53.7 -62,0 -31,-53.7 31,-53.7"/>

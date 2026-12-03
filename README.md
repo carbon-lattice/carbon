@@ -71,6 +71,7 @@ carbon/
     shells/             # layout per form factor (desktop first)
     platform/           # Tauri adapters for the core (file system, database)
   src-tauri/            # Tauri: config, plugin registration, a few small commands
+  assets/brand/         # the logo in all its variants
   README.md
   ARCHITECTURE.md
 ```

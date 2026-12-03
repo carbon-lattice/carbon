@@ -106,6 +106,10 @@ carbon/
     workers/                # parsing worker
     dev/                    # dev builds only: measurements, style preview
   src-tauri/                # Tauri: config, capabilities, plugin registration, small commands
+  test/
+    e2e/                    # end-to-end tests in the real app (tauri-driver)
+    fixtures/test-vault/    # the vault the end-to-end tests open
+  assets/brand/             # the logo in all its variants, SVG and PNG: the design sources
 ```
 
 - The application lives in the repository root, not in a separate `app/` folder. There is only one app, so the root `package.json` is both the app package and the workspaces root.
