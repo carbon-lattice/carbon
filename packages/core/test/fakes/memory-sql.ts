@@ -2,6 +2,7 @@ import { Database } from "bun:sqlite";
 import type {
   SqlDatabase,
   SqlDatabases,
+  SqlPlace,
   SqlStatement,
   SqlValue,
 } from "../../src/index";
@@ -16,19 +17,20 @@ export class MemorySqlDatabases implements SqlDatabases {
   /** Names in the order they were opened, for tests. */
   readonly opened: string[] = [];
 
-  async open(name: string): Promise<SqlDatabase> {
+  async open(name: string, place: SqlPlace = "cache"): Promise<SqlDatabase> {
     this.opened.push(name);
-    let file = this.files.get(name);
+    const key = `${place}/${name}`;
+    let file = this.files.get(key);
     if (file === undefined) {
       file = new Database(":memory:");
-      this.files.set(name, file);
+      this.files.set(key, file);
     }
     return new MemorySqlDatabase(file);
   }
 
   /** The database behind a name, to look at or damage in tests. */
-  raw(name: string): Database | undefined {
-    return this.files.get(name);
+  raw(name: string, place: SqlPlace = "cache"): Database | undefined {
+    return this.files.get(`${place}/${name}`);
   }
 }
 

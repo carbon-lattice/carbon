@@ -27,6 +27,16 @@ export type { AutosaveOptions, SaveState } from "./vault/autosave";
 export type { Notes } from "./vault/notes";
 export type { FileNode, FolderNode, TreeNode } from "./vault/tree";
 export { contentHash } from "./util/hash";
+export { lineChanges } from "./util/line-diff";
+export type { LineChanges } from "./util/line-diff";
+export {
+  DEFAULT_HISTORY_OPTIONS,
+  type HistoryOptions,
+  type NoteHistory,
+  type NoteVersion,
+  type VersionSource,
+} from "./history/note-history";
+export { historyFileName } from "./vault/vault";
 
 export { parseFiles } from "./parser/parse-files";
 export { markdownParser, parseNote } from "./parser/parse-note";
@@ -78,6 +88,7 @@ export type {
   SettingsStore,
   SqlDatabase,
   SqlDatabases,
+  SqlPlace,
   SqlStatement,
   SqlValue,
   NoteStat,

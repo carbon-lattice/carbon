@@ -28,6 +28,8 @@ import { VaultTrash } from "./trash";
 import { scanTree, type TreeNode } from "./tree";
 import { VaultWatch, type VaultChange } from "./watch";
 import { VaultError } from "../errors";
+import { NoteHistory } from "../history/note-history";
+import { contentHash } from "../util/hash";
 
 /** When a file was last changed and made, as `Vault.fileTimes` gives it. */
 export interface FileTimes {
@@ -114,6 +116,8 @@ export interface VaultEvents {
   trash: undefined;
   /** The bookmarks changed: `bookmarks.list()` differs. */
   bookmarks: undefined;
+  /** The versions of a note changed: `history.list(path)` differs. */
+  history: { path: NotePath };
 }
 
 export interface VaultOptions {
@@ -123,6 +127,12 @@ export interface VaultOptions {
    * save; the delay turns each burst into one event.
    */
   changeDelayMs?: number;
+  /**
+   * The history of the notes starts empty, and is kept in the app cache
+   * by the path of the vault, not in the app data by its id: for a vault
+   * made afresh each time, as the sandbox.
+   */
+  temporaryHistory?: boolean;
 }
 
 const DEFAULT_CHANGE_DELAY_MS = 100;
@@ -145,6 +155,8 @@ export class Vault {
   readonly trash: VaultTrash;
   /** The notes and files marked as bookmarks. */
   readonly bookmarks: Bookmarks;
+  /** Earlier versions of the notes, kept as they are saved. */
+  readonly history: NoteHistory;
 
   private readonly platform: Platform;
   private vaultId = "";
@@ -154,6 +166,8 @@ export class Vault {
   private cachedTree: Promise<TreeNode[]> | null = null;
   private cachedDrafts: Promise<TreeNode[]> | null = null;
   private closed = false;
+  /** Thins out the history a while after the vault opens. */
+  private thinTimer: ReturnType<typeof setTimeout> | undefined;
   /** Keeps the index up to date, once it is open. */
   private indexer: Indexer | null = null;
   /** The index, once `startIndexing` has started to open it. */
@@ -162,7 +176,12 @@ export class Vault {
   /** Opening the index and the startup scan; see `indexed()`. */
   private indexing: Promise<void> = Promise.resolve();
 
-  private constructor(root: string, platform: Platform, delayMs: number) {
+  private constructor(
+    root: string,
+    platform: Platform,
+    delayMs: number,
+    temporaryHistory: boolean,
+  ) {
     const { fs, watcher, trash: systemTrash } = platform;
     const forgetTree = () => {
       this.cachedTree = null;
@@ -197,6 +216,16 @@ export class Vault {
 
     this.root = root;
     this.platform = platform;
+    const history = new NoteHistory({
+      open: () =>
+        temporaryHistory
+          ? platform.sql.open(historyFileName(root), "cache")
+          : platform.sql.open(historyFileName(this.vaultId), "data"),
+      fresh: temporaryHistory,
+      read: (path) => this.notes.read(path),
+      onChange: (path) => this.emitter.emit("history", { path }),
+    });
+    this.history = history;
     const caughtUp = async () => {
       await this.indexed();
       if (this.store === null)
@@ -205,7 +234,7 @@ export class Vault {
     };
     /** `Notes.write` for a note the vault changes on its own. */
     const rewrite = async (path: NotePath, text: string, baseHash: string) => {
-      const hash = await this.notes.write(path, text, baseHash);
+      const hash = await this.notes.write(path, text, baseHash, "rewrite");
       this.emitter.emit("rewritten", { path });
       return hash;
     };
@@ -214,7 +243,7 @@ export class Vault {
       read: (path) => this.notes.read(path),
       write: rewrite,
     });
-    const context = { root, fs, trash, systemTrash, bookmarks, own };
+    const context = { root, fs, trash, systemTrash, bookmarks, own, history };
     this.notes = new Notes(context, rewriter);
     this.folders = new Folders(context, rewriter);
     this.attachments = new Attachments(context);
@@ -258,6 +287,7 @@ export class Vault {
       onActivity: forgetTree,
       onChange: (change) => {
         this.indexer?.touched(change.path);
+        if (change.kind === "changed") history.changedOutside(change.path);
         this.emitter.emit("changed", change);
       },
     });
@@ -294,6 +324,7 @@ export class Vault {
       normalized,
       platform,
       options.changeDelayMs ?? DEFAULT_CHANGE_DELAY_MS,
+      options.temporaryHistory ?? false,
     );
     try {
       // Where the vault settings, the drafts and the trash live (4.1). The
@@ -311,6 +342,8 @@ export class Vault {
       // changes. The UI can tell the user through `watching`.
     }
     vault.startIndexing();
+    // Versions kept too long, once the vault is open: not in its way.
+    vault.thinTimer = setTimeout(() => void vault.history.thinAll(), 10_000);
     return vault;
   }
 
@@ -540,7 +573,18 @@ export class Vault {
     this.cachedDrafts = null;
     this.emitter.clear();
     void this.indexer?.close().catch(() => {});
+    clearTimeout(this.thinTimer);
+    void this.history.close().catch(() => {});
     this.indexer = null;
     this.store = null;
   }
+}
+
+/**
+ * The database of the history of the vault with the id `key`, in the app
+ * data directory: by the id, not the path, so it stays the vault's when
+ * the folder is moved. A temporary history is by the path, in the cache.
+ */
+export function historyFileName(key: string): string {
+  return `history-${contentHash(key).slice(0, 16)}.db`;
 }

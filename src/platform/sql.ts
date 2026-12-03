@@ -1,18 +1,20 @@
 import type { SqlDatabase, SqlDatabases } from "@carbon/core";
 import { invoke } from "@tauri-apps/api/core";
-import { appCacheDir } from "@tauri-apps/api/path";
+import { appCacheDir, appDataDir } from "@tauri-apps/api/path";
 import { mkdir } from "@tauri-apps/plugin-fs";
 import Database from "@tauri-apps/plugin-sql";
 import { toCorePath } from "./paths";
 
 /**
- * `SqlDatabases` on the `sql` plugin, in the app cache directory. The
- * plugin puts a relative name in the config directory, so the path given
- * is absolute.
+ * `SqlDatabases` on the `sql` plugin, in the app cache or data directory.
+ * The plugin puts a relative name in the config directory, so the path
+ * given is absolute.
  */
 export const tauriSqlDatabases: SqlDatabases = {
-  async open(name) {
-    const folder = toCorePath(await appCacheDir());
+  async open(name, place = "cache") {
+    const folder = toCorePath(
+      await (place === "data" ? appDataDir() : appCacheDir()),
+    );
     // The plugin creates the file, not the folder it goes in.
     await mkdir(folder, { recursive: true });
     const db = await Database.load(`sqlite:${folder}/${name}`);

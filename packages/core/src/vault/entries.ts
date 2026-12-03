@@ -8,6 +8,7 @@ import {
   resolveNewInVault,
 } from "./path";
 import type { Bookmarks } from "./bookmarks";
+import type { NoteHistory } from "../history/note-history";
 import type { VaultTrash } from "./trash";
 import { VaultError } from "../errors";
 
@@ -24,6 +25,8 @@ export interface VaultContext {
   bookmarks: Bookmarks;
   /** Every change the vault makes is recorded here (see `OwnChanges`). */
   own: OwnChanges;
+  /** Keeps versions of the notes as they are saved, and follows moves. */
+  history: NoteHistory;
 }
 
 export interface DeleteOptions {
@@ -109,6 +112,7 @@ export async function moveEntry(
   own.removed(source);
   await own.wrote(target);
   await context.bookmarks.moved(slashed(from), slashed(to));
+  context.history.moved(slashed(from), slashed(to));
 }
 
 /** A vault path with `/` separators only. */

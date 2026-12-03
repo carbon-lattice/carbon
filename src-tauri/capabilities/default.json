@@ -40,7 +40,9 @@
         { "path": "$APPCONFIG" },
         { "path": "$APPCONFIG/**" },
         { "path": "$APPCACHE" },
-        { "path": "$APPCACHE/**" }
+        { "path": "$APPCACHE/**" },
+        { "path": "$APPDATA" },
+        { "path": "$APPDATA/**" }
       ]
     },
     "sql:default",

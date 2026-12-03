@@ -1,5 +1,6 @@
 import type { LinkRewriter, LinkUpdate } from "../links/rename";
 import type { NotePath } from "../types";
+import type { VersionSource } from "../history/note-history";
 import { contentHash } from "../util/hash";
 import {
   copyEntry,
@@ -65,21 +66,23 @@ export class Notes {
    * The write is atomic: after a crash the file holds either the old text or
    * the new one, never a part of it. Resolves with the hash of `content`,
    * the base for the next write.
+   *
+   * The history of the note keeps the text, as made by `source`.
    */
   async write(
     path: NotePath,
     content: string,
     baseHash: string | null,
+    source: VersionSource = "edit",
   ): Promise<string> {
-    const { root, fs, own } = this.context;
+    const { root, fs, own, history } = this.context;
     const target = resolveInVault(root, path);
     const hash = contentHash(content);
     // Another program can still change the file between this check and the
     // rename below. The file system has no compare-and-swap, so that window
     // cannot be closed, only kept short.
-    const onDisk = (await fs.exists(target))
-      ? contentHash(await fs.readText(target))
-      : null;
+    const before = (await fs.exists(target)) ? await fs.readText(target) : null;
+    const onDisk = before === null ? null : contentHash(before);
     if (onDisk !== baseHash) {
       // The disk already holds exactly this text, for example a sync tool
       // brought the same edit from another device. There is nothing to lose.
@@ -88,6 +91,7 @@ export class Notes {
     }
     await fs.writeTextAtomic(target, content);
     await own.wrote(target, onDisk !== null);
+    history.wrote(path.replaceAll("\\", "/"), before, content, source);
     return hash;
   }
 

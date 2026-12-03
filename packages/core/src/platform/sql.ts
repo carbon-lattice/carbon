@@ -26,12 +26,19 @@ export interface SqlDatabase {
   close(): Promise<void>;
 }
 
+/**
+ * Where a database file goes: the app cache directory, for what can be
+ * built again (the index), or the app data directory, for what cannot
+ * (the history of notes). Both are outside every vault, so sync tools
+ * never see the databases (ARCHITECTURE.md, section 4.1).
+ */
+export type SqlPlace = "cache" | "data";
+
 /** Where the core keeps its databases. */
 export interface SqlDatabases {
   /**
-   * Opens the database file `name` in the app cache directory, and creates
-   * it if it does not exist. The cache directory is outside every vault,
-   * so sync tools never see the database (ARCHITECTURE.md, section 4.1).
+   * Opens the database file `name` in the directory `place`, by default
+   * the cache, and creates it if it does not exist.
    */
-  open(name: string): Promise<SqlDatabase>;
+  open(name: string, place?: SqlPlace): Promise<SqlDatabase>;
 }
