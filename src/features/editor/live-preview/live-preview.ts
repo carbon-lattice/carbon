@@ -4,17 +4,13 @@ import {
   Decoration,
   EditorView,
   ViewPlugin,
-  WidgetType,
   type DecorationSet,
   type ViewUpdate,
 } from "@codemirror/view";
 import type { SyntaxNode } from "@lezer/common";
 import { isMissing, missingChanged } from "../links/missing-links";
-import { t } from "../../i18n/i18n";
-import { noteSize } from "../editor-theme";
 import { frontmatterEnd } from "./frontmatter-range";
 import {
-  CALLOUT_COLORS,
   CalloutHeaderWidget,
   type CalloutHeader,
   calloutColor,
@@ -25,18 +21,24 @@ import { codeBlockTheme, decorateCodeBlock } from "../code/live-preview-code";
 import { codeRows, measureCodeRows, setCodeRows } from "../code/code-rows";
 import { holdingChanged, keepsFocus } from "../held-selection";
 import { footnotePreview } from "./live-preview-footnote";
+import { livePreviewTheme } from "./live-preview-theme";
+import {
+  INLINE_MARKS,
+  SMALL_TEXT,
+  bullet,
+  calloutTitle,
+  headingSeparator,
+  hide,
+  inlineCode,
+  missingLinkText,
+  quoteLine,
+  rule,
+  task,
+  taskDone,
+  unseen,
+  wikiLinkText,
+} from "./live-preview-widgets";
 
-/**
- * Live preview (ARCHITECTURE.md, section 8): the marks of Markdown are
- * hidden and only the formatting shows, except in the element the cursor is
- * in, which shows its raw Markdown so it can be edited.
- *
- * Covers headings, bold, italic, strikethrough, inline code, small text
- * below and above the line (`<sub>`, `<sup>`), wiki links,
- * lists, task checkboxes, quotes, callouts, horizontal rules, code
- * blocks (`live-preview-code.ts`) and footnotes (`live-preview-footnote.ts`). Hiding is decoration only: the text of the note changes only
- * when the user types or ticks a task.
- */
 export const livePreview = [
   // How many visual lines each line of code takes, for its numbers.
   codeRows,
@@ -68,274 +70,10 @@ export const livePreview = [
     },
     { decorations: (plugin) => plugin.decorations },
   ),
-  EditorView.baseTheme({
-    ".cm-inline-code": {
-      padding: "1px 2px",
-      border: "1px solid var(--cb-line)",
-      borderRadius: "4px",
-      backgroundColor: "var(--cb-code)",
-      fontSize: noteSize(13),
-    },
-    ".cm-unseen, .cm-unseen *": { color: "transparent" },
-    // Small text below and above the line (`toggleSubscript`).
-    ".cm-sub": { verticalAlign: "sub", fontSize: "0.75em" },
-    ".cm-sup": { verticalAlign: "super", fontSize: "0.75em" },
-    // A code block is drawn line by line: every line carries the sides of
-    // the box, the first and the last one close it.
-    ".cm-line.cm-code": {
-      padding: "0 16px",
-      borderLeft: "1px solid var(--cb-line)",
-      borderRight: "1px solid var(--cb-line)",
-      backgroundColor: "var(--cb-code)",
-      fontFamily: "var(--cb-mono-font)",
-      fontSize: noteSize(13),
-      lineHeight: "1.6",
-    },
-    ".cm-line.cm-code-first": {
-      borderTop: "1px solid var(--cb-line)",
-      borderRadius: "6px 6px 0 0",
-    },
-    ".cm-line.cm-code-last": {
-      borderBottom: "1px solid var(--cb-line)",
-      borderRadius: "0 0 6px 6px",
-    },
-    ".cm-line.cm-code-first.cm-code-last": { borderRadius: "6px" },
-    ".cm-bullet": { position: "relative", color: "transparent" },
-    ".cm-bullet::after": {
-      content: '"•"',
-      position: "absolute",
-      left: "50%",
-      transform: "translateX(-50%)",
-      color: "var(--cb-faint)",
-    },
-    // A quiet line below the link,
-    // dashed for a note that does not exist yet, so not by color alone.
-    ".cm-wiki-link": {
-      color: "var(--cb-link)",
-      borderBottom: "1px solid var(--cb-line-strong)",
-    },
-    ".cm-wiki-link.cm-wiki-link-missing": { borderBottomStyle: "dashed" },
-    // The colors reach the text inside too: the highlighting draws a link
-    // in a span of its own, in the link color, inside or around this one.
-    ".cm-wiki-link-missing, .cm-wiki-link-missing *": {
-      color: "var(--cb-faint)",
-    },
-    ".cm-wiki-link:hover, .cm-wiki-link:hover *": { color: "var(--cb-fg)" },
-    ".cm-wiki-link-separator": { color: "var(--cb-faint)" },
-    // Drawn, not the box of the system: that one sits low and draws its
-    // own coarse tick. One drawing for the box and the tick, so the tick
-    // is in the middle at any zoom; whole sizes, nothing nudged, so it
-    // sits the same on every line.
-    ".cm-task": {
-      display: "inline-block",
-      width: "1em",
-      height: "1em",
-      lineHeight: "0",
-      // Its middle on the middle of the lower-case letters.
-      verticalAlign: "-0.15em",
-      cursor: "pointer",
-    },
-    ".cm-task svg": { display: "block", width: "100%", height: "100%" },
-    ".cm-task rect": {
-      fill: "none",
-      stroke: "var(--cb-faint)",
-      strokeWidth: "1.5",
-    },
-    ".cm-task:hover rect": { stroke: "var(--cb-muted)" },
-    ".cm-task-checked rect, .cm-task-checked:hover rect": {
-      fill: "var(--cb-accent)",
-      stroke: "var(--cb-accent)",
-    },
-    ".cm-task path": {
-      fill: "none",
-      stroke: "var(--cb-on-accent)",
-      strokeWidth: "1.75",
-      strokeLinecap: "round",
-      strokeLinejoin: "round",
-    },
-    ".cm-task-done": {
-      color: "var(--cb-faint)",
-      textDecoration: "line-through",
-    },
-    ".cm-line.cm-quote": {
-      paddingLeft: "16px",
-      borderLeft: "2px solid var(--cb-line-strong)",
-      color: "var(--cb-muted)",
-    },
-    // A callout is drawn line by line too, as a rounded box tinted with
-    // its color; the color comes from the class of its type.
-    ".cm-line.cm-callout": {
-      padding: "0 16px",
-      backgroundColor:
-        "color-mix(in srgb, var(--cb-callout) var(--cb-callout-tint), transparent)",
-    },
-    ".cm-line.cm-callout-first": {
-      paddingTop: "8px",
-      borderRadius: "8px 8px 0 0",
-    },
-    ".cm-line.cm-callout-last": {
-      paddingBottom: "8px",
-      borderRadius: "0 0 8px 8px",
-    },
-    ".cm-line.cm-callout-first.cm-callout-last": { borderRadius: "8px" },
-    // Some room between the title and the body.
-    ".cm-line.cm-callout-first:not(.cm-callout-last)": {
-      paddingBottom: "6px",
-    },
-    ".cm-callout-title": { color: "var(--cb-callout)", fontWeight: "600" },
-    // The icon of the type, centered on the line: its box is as tall as
-    // the line and sits at its top, the drawing is in the middle of it.
-    ".cm-callout-icon": {
-      display: "inline-flex",
-      alignItems: "center",
-      height: "calc(var(--cb-note-line-height) * 1em)",
-      verticalAlign: "top",
-      marginRight: "0.45em",
-      color: "var(--cb-callout)",
-    },
-    ".cm-callout-icon svg": {
-      display: "block",
-      width: "1.1em",
-      height: "1.1em",
-    },
-    ...Object.fromEntries(
-      CALLOUT_COLORS.map((color) => [
-        `.cm-callout-${color}`,
-        { "--cb-callout": `var(--cb-callout-${color})` },
-      ]),
-    ),
-    ".cm-rule": {
-      display: "inline-block",
-      width: "100%",
-      borderTop: "1px solid var(--cb-line-strong)",
-      verticalAlign: "middle",
-    },
-  }),
+  livePreviewTheme,
   codeBlockTheme,
   footnotePreview,
 ];
-
-/** The dot shown in place of the "-", "*" or "+" of a list item. */
-class BulletWidget extends WidgetType {
-  constructor(private readonly mark: string) {
-    super();
-  }
-
-  eq(other: BulletWidget): boolean {
-    return other.mark === this.mark;
-  }
-
-  /**
-   * The mark itself, unseen, with the dot over it: as wide as the mark, so
-   * the text does not move when the cursor comes in and shows the mark.
-   */
-  toDOM(): HTMLElement {
-    const bullet = document.createElement("span");
-    bullet.className = "cm-bullet";
-    bullet.textContent = this.mark;
-    return bullet;
-  }
-}
-
-/** The checkbox shown in place of the "[ ]" of a task. A click ticks it. */
-class TaskWidget extends WidgetType {
-  constructor(private readonly checked: boolean) {
-    super();
-  }
-
-  eq(other: TaskWidget): boolean {
-    return other.checked === this.checked;
-  }
-
-  toDOM(view: EditorView): HTMLElement {
-    const box = document.createElement("span");
-    box.className = this.checked ? "cm-task cm-task-checked" : "cm-task";
-    box.setAttribute("role", "checkbox");
-    box.setAttribute("aria-checked", String(this.checked));
-    box.setAttribute("aria-label", t("editor.taskDone"));
-    // A 16 by 16 square; the tick is drawn around its middle, (8, 8).
-    box.innerHTML =
-      '<svg viewBox="0 0 16 16" aria-hidden="true">' +
-      '<rect x="1" y="1" width="14" height="14" rx="3.5"/>' +
-      (this.checked ? '<path d="M4.6 8.3l2.3 2.3 4.5-4.9"/>' : "") +
-      "</svg>";
-    // On press, not on click: the press would otherwise move the cursor
-    // next to the box first, which turns it back into "[ ]". It works in
-    // reading mode too: ticking a task is the one edit made while reading.
-    box.addEventListener("mousedown", (event) => {
-      event.preventDefault();
-      const from = view.posAtDOM(box);
-      const marker = view.state.sliceDoc(from, from + 3);
-      if (!/^\[[ xX]\]$/.test(marker)) return;
-      view.dispatch({
-        changes: {
-          from,
-          to: from + 3,
-          insert: marker === "[ ]" ? "[x]" : "[ ]",
-        },
-      });
-    });
-    return box;
-  }
-}
-
-/** The " > " shown in place of the "#" between a note and its heading. */
-class SeparatorWidget extends WidgetType {
-  toDOM(): HTMLElement {
-    const separator = document.createElement("span");
-    separator.className = "cm-wiki-link-separator";
-    separator.textContent = " > ";
-    return separator;
-  }
-}
-
-/** The line shown in place of "---". */
-class RuleWidget extends WidgetType {
-  toDOM(): HTMLElement {
-    const rule = document.createElement("span");
-    rule.className = "cm-rule";
-    return rule;
-  }
-}
-
-const hide = Decoration.replace({});
-const inlineCode = Decoration.mark({ class: "cm-inline-code" });
-const unseen = Decoration.mark({ class: "cm-unseen" });
-const wikiLinkText = Decoration.mark({ class: "cm-wiki-link" });
-const missingLinkText = Decoration.mark({
-  class: "cm-wiki-link cm-wiki-link-missing",
-});
-const headingSeparator = Decoration.replace({ widget: new SeparatorWidget() });
-const bullets = new Map<string, Decoration>();
-/** The dot in place of `mark`, one decoration for each kind of mark. */
-function bullet(mark: string): Decoration {
-  let decoration = bullets.get(mark);
-  if (decoration === undefined) {
-    decoration = Decoration.replace({ widget: new BulletWidget(mark) });
-    bullets.set(mark, decoration);
-  }
-  return decoration;
-}
-const rule = Decoration.replace({ widget: new RuleWidget() });
-const taskDone = Decoration.mark({ class: "cm-task-done" });
-const quoteLine = Decoration.line({ class: "cm-quote" });
-const calloutTitle = Decoration.mark({ class: "cm-callout-title" });
-const task = (checked: boolean) =>
-  Decoration.replace({ widget: new TaskWidget(checked) });
-
-/** The opening tags of small text, their closing tag and how it is drawn. */
-const SMALL_TEXT: Record<string, { close: string; mark: Decoration }> = {
-  "<sub>": { close: "</sub>", mark: Decoration.mark({ class: "cm-sub" }) },
-  "<sup>": { close: "</sup>", mark: Decoration.mark({ class: "cm-sup" }) },
-};
-
-/** Inline elements and the name of the marks around their text. */
-const INLINE_MARKS: Record<string, string> = {
-  Emphasis: "EmphasisMark",
-  StrongEmphasis: "EmphasisMark",
-  Strikethrough: "StrikethroughMark",
-  InlineCode: "CodeMark",
-};
 
 function decorate(view: EditorView): DecorationSet {
   const { state } = view;

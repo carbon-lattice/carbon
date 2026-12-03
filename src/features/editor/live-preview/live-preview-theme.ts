@@ -1,0 +1,159 @@
+import { EditorView } from "@codemirror/view";
+import { noteSize } from "../editor-theme";
+import { CALLOUT_COLORS } from "./live-preview-callout";
+
+/**
+ * Live preview (ARCHITECTURE.md, section 8): the marks of Markdown are
+ * hidden and only the formatting shows, except in the element the cursor is
+ * in, which shows its raw Markdown so it can be edited.
+ *
+ * Covers headings, bold, italic, strikethrough, inline code, small text
+ * below and above the line (`<sub>`, `<sup>`), wiki links,
+ * lists, task checkboxes, quotes, callouts, horizontal rules, code
+ * blocks (`live-preview-code.ts`) and footnotes (`live-preview-footnote.ts`). Hiding is decoration only: the text of the note changes only
+ * when the user types or ticks a task.
+ */
+/** The look of what live preview draws: marks, lists, tasks, quotes. */
+export const livePreviewTheme = EditorView.baseTheme({
+  ".cm-inline-code": {
+    padding: "1px 2px",
+    border: "1px solid var(--cb-line)",
+    borderRadius: "4px",
+    backgroundColor: "var(--cb-code)",
+    fontSize: noteSize(13),
+  },
+  ".cm-unseen, .cm-unseen *": { color: "transparent" },
+  // Small text below and above the line (`toggleSubscript`).
+  ".cm-sub": { verticalAlign: "sub", fontSize: "0.75em" },
+  ".cm-sup": { verticalAlign: "super", fontSize: "0.75em" },
+  // A code block is drawn line by line: every line carries the sides of
+  // the box, the first and the last one close it.
+  ".cm-line.cm-code": {
+    padding: "0 16px",
+    borderLeft: "1px solid var(--cb-line)",
+    borderRight: "1px solid var(--cb-line)",
+    backgroundColor: "var(--cb-code)",
+    fontFamily: "var(--cb-mono-font)",
+    fontSize: noteSize(13),
+    lineHeight: "1.6",
+  },
+  ".cm-line.cm-code-first": {
+    borderTop: "1px solid var(--cb-line)",
+    borderRadius: "6px 6px 0 0",
+  },
+  ".cm-line.cm-code-last": {
+    borderBottom: "1px solid var(--cb-line)",
+    borderRadius: "0 0 6px 6px",
+  },
+  ".cm-line.cm-code-first.cm-code-last": { borderRadius: "6px" },
+  ".cm-bullet": { position: "relative", color: "transparent" },
+  ".cm-bullet::after": {
+    content: '"•"',
+    position: "absolute",
+    left: "50%",
+    transform: "translateX(-50%)",
+    color: "var(--cb-faint)",
+  },
+  // A quiet line below the link,
+  // dashed for a note that does not exist yet, so not by color alone.
+  ".cm-wiki-link": {
+    color: "var(--cb-link)",
+    borderBottom: "1px solid var(--cb-line-strong)",
+  },
+  ".cm-wiki-link.cm-wiki-link-missing": { borderBottomStyle: "dashed" },
+  // The colors reach the text inside too: the highlighting draws a link
+  // in a span of its own, in the link color, inside or around this one.
+  ".cm-wiki-link-missing, .cm-wiki-link-missing *": {
+    color: "var(--cb-faint)",
+  },
+  ".cm-wiki-link:hover, .cm-wiki-link:hover *": { color: "var(--cb-fg)" },
+  ".cm-wiki-link-separator": { color: "var(--cb-faint)" },
+  // Drawn, not the box of the system: that one sits low and draws its
+  // own coarse tick. One drawing for the box and the tick, so the tick
+  // is in the middle at any zoom; whole sizes, nothing nudged, so it
+  // sits the same on every line.
+  ".cm-task": {
+    display: "inline-block",
+    width: "1em",
+    height: "1em",
+    lineHeight: "0",
+    // Its middle on the middle of the lower-case letters.
+    verticalAlign: "-0.15em",
+    cursor: "pointer",
+  },
+  ".cm-task svg": { display: "block", width: "100%", height: "100%" },
+  ".cm-task rect": {
+    fill: "none",
+    stroke: "var(--cb-faint)",
+    strokeWidth: "1.5",
+  },
+  ".cm-task:hover rect": { stroke: "var(--cb-muted)" },
+  ".cm-task-checked rect, .cm-task-checked:hover rect": {
+    fill: "var(--cb-accent)",
+    stroke: "var(--cb-accent)",
+  },
+  ".cm-task path": {
+    fill: "none",
+    stroke: "var(--cb-on-accent)",
+    strokeWidth: "1.75",
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+  },
+  ".cm-task-done": {
+    color: "var(--cb-faint)",
+    textDecoration: "line-through",
+  },
+  ".cm-line.cm-quote": {
+    paddingLeft: "16px",
+    borderLeft: "2px solid var(--cb-line-strong)",
+    color: "var(--cb-muted)",
+  },
+  // A callout is drawn line by line too, as a rounded box tinted with
+  // its color; the color comes from the class of its type.
+  ".cm-line.cm-callout": {
+    padding: "0 16px",
+    backgroundColor:
+      "color-mix(in srgb, var(--cb-callout) var(--cb-callout-tint), transparent)",
+  },
+  ".cm-line.cm-callout-first": {
+    paddingTop: "8px",
+    borderRadius: "8px 8px 0 0",
+  },
+  ".cm-line.cm-callout-last": {
+    paddingBottom: "8px",
+    borderRadius: "0 0 8px 8px",
+  },
+  ".cm-line.cm-callout-first.cm-callout-last": { borderRadius: "8px" },
+  // Some room between the title and the body.
+  ".cm-line.cm-callout-first:not(.cm-callout-last)": {
+    paddingBottom: "6px",
+  },
+  ".cm-callout-title": { color: "var(--cb-callout)", fontWeight: "600" },
+  // The icon of the type, centered on the line: its box is as tall as
+  // the line and sits at its top, the drawing is in the middle of it.
+  ".cm-callout-icon": {
+    display: "inline-flex",
+    alignItems: "center",
+    height: "calc(var(--cb-note-line-height) * 1em)",
+    verticalAlign: "top",
+    marginRight: "0.45em",
+    color: "var(--cb-callout)",
+  },
+  ".cm-callout-icon svg": {
+    display: "block",
+    width: "1.1em",
+    height: "1.1em",
+  },
+  ...Object.fromEntries(
+    CALLOUT_COLORS.map((color) => [
+      `.cm-callout-${color}`,
+      { "--cb-callout": `var(--cb-callout-${color})` },
+    ]),
+  ),
+  ".cm-rule": {
+    display: "inline-block",
+    width: "100%",
+    borderTop: "1px solid var(--cb-line-strong)",
+    verticalAlign: "middle",
+  },
+});
