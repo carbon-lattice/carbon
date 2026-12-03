@@ -4,6 +4,7 @@ import {
   EditorIcon,
   FontsIcon,
   GeneralIcon,
+  ModulesIcon,
   NotesIcon,
   ShortcutsIcon,
   type IconComponent,
@@ -11,7 +12,13 @@ import {
 
 /** The groups of settings, listed at the left of the dialog. */
 export type SettingsGroup =
-  "general" | "appearance" | "fonts" | "notes" | "editor" | "shortcuts";
+  | "general"
+  | "appearance"
+  | "fonts"
+  | "notes"
+  | "editor"
+  | "modules"
+  | "shortcuts";
 
 /**
  * The groups, in the order of the column, each with its icon: 16 by 16
@@ -46,6 +53,11 @@ export const GROUPS: readonly {
     group: "editor",
     label: "settings.editor",
     icon: EditorIcon,
+  },
+  {
+    group: "modules",
+    label: "settings.modules",
+    icon: ModulesIcon,
   },
   {
     group: "shortcuts",

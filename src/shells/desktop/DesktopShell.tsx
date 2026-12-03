@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo } from "react";
 import { useCommands } from "../../features/commands/commands";
 import { onHistoryPanelAsked } from "../../features/history/history-preview";
+import { historyEnabledPreference } from "../../features/history/history-options";
 import { useT } from "../../features/i18n/i18n";
 import { useAppSettings } from "../../features/settings/app-settings";
 import {
@@ -158,6 +159,7 @@ export function DesktopShell({
   const sidebarView = useSidebarView();
   const { show: showSidebarView } = sidebarView;
   const { toggleView: toggleRightView, show: showRightView } = rightPanel;
+  const historyEnabled = historyEnabledPreference.use();
   // The menu of a note asks for its history.
   useEffect(
     () => onHistoryPanelAsked(() => showRightView("history")),
@@ -214,11 +216,15 @@ export function DesktopShell({
           title: t("shell.toggleLocalGraph"),
           run: () => toggleRightView("graph"),
         },
-        {
-          id: "shell.history",
-          title: t("shell.toggleHistory"),
-          run: () => toggleRightView("history"),
-        },
+        ...(historyEnabled
+          ? [
+              {
+                id: "shell.history",
+                title: t("shell.toggleHistory"),
+                run: () => toggleRightView("history"),
+              },
+            ]
+          : []),
         {
           id: "shell.files",
           title: t("shell.showFiles"),
@@ -272,6 +278,7 @@ export function DesktopShell({
     }, [
       t,
       vault,
+      historyEnabled,
       toggleSidebar,
       toggleRightPanel,
       toggleRightView,

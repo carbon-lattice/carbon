@@ -302,6 +302,9 @@ export const ru: Record<keyof typeof en, Message> = {
   "mentions.linkHint": "Сделать это упоминание в «{name}» ссылкой",
   "mentions.looking": "Поиск…",
   "mentions.title": "Упоминания без ссылки",
+  "modules.history": "История версий",
+  "modules.history.about":
+    "Сохраняет прежние версии заметок по мере правки, чтобы сравнить и вернуть",
   "notifications.clear": "Очистить",
   "notifications.dismiss": "Убрать",
   "notifications.empty": "Уведомлений нет",
@@ -405,6 +408,7 @@ export const ru: Record<keyof typeof en, Message> = {
   "settings.lineNumbers": "Номера строк",
   "settings.listGuides": "Линии вложенных списков",
   "settings.minutes": "{count} мин",
+  "settings.modules": "Модули",
   "settings.nameHeading": "Имя как заголовок новой заметки",
   "settings.newNotes": "Новые заметки",
   "settings.newNotes.folder": "В выбранной папке",

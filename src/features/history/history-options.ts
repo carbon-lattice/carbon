@@ -15,6 +15,19 @@ function numberOf(options: readonly number[]) {
   };
 }
 
+/**
+ * Whether the history of versions is on, a module that can be turned off
+ * in the settings: off, no new versions are kept and nothing of it shows,
+ * neither its tab in the right panel, its command, nor its item in the
+ * menu of a note. The versions kept stay for when it is on again.
+ */
+export const historyEnabledPreference = preference<boolean>(
+  "carbon.history.enabled",
+  true,
+  (stored) =>
+    stored === "true" ? true : stored === "false" ? false : undefined,
+);
+
 /** Five minutes until another is chosen, as in other note apps. */
 export const historyIntervalPreference = preference<number>(
   "carbon.history.intervalMinutes",
@@ -30,9 +43,14 @@ export const historyKeepDaysPreference = preference<number>(
 
 /** Tells the history of `vault` how to keep versions, as the settings say. */
 export function useHistoryOptions(vault: Vault): void {
+  const enabled = historyEnabledPreference.use();
   const minutes = historyIntervalPreference.use();
   const keepDays = historyKeepDaysPreference.use();
   useEffect(() => {
-    vault.history.configure({ intervalMs: minutes * 60_000, keepDays });
-  }, [vault, minutes, keepDays]);
+    vault.history.configure({
+      enabled,
+      intervalMs: minutes * 60_000,
+      keepDays,
+    });
+  }, [vault, enabled, minutes, keepDays]);
 }

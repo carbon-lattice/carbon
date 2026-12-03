@@ -12,6 +12,7 @@ import { AppearanceSettings } from "./groups/AppearanceSettings";
 import { EditorSettings } from "./groups/EditorSettings";
 import { FontSettings } from "./groups/FontSettings";
 import { GeneralSettings } from "./groups/GeneralSettings";
+import { ModuleSettings } from "./groups/ModuleSettings";
 import { GroupTabs } from "./groups/GroupTabs";
 import { NoteSettings } from "./groups/NoteSettings";
 import { GROUPS, type SettingsGroup } from "./groups/settings-groups";
@@ -166,6 +167,7 @@ export function Settings({
             {group === "fonts" && <FontSettings listFonts={listFonts} />}
             {group === "notes" && <NoteSettings />}
             {group === "editor" && <EditorSettings />}
+            {group === "modules" && <ModuleSettings />}
             {group === "shortcuts" && <ShortcutSettings />}
           </div>
         </ScrollArea>

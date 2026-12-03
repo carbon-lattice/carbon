@@ -38,6 +38,11 @@ export interface NoteVersion {
 /** How the history keeps versions. */
 export interface HistoryOptions {
   /**
+   * Whether new versions are kept. Off, saves and outside changes leave
+   * the history as it is: what it holds stays, and still follows moves.
+   */
+  enabled: boolean;
+  /**
    * How long one version gathers the edits that follow it: a save later
    * than that after its first one starts a new version.
    */
@@ -47,6 +52,7 @@ export interface HistoryOptions {
 }
 
 export const DEFAULT_HISTORY_OPTIONS: HistoryOptions = {
+  enabled: true,
   intervalMs: 5 * 60_000,
   keepDays: 30,
 };
@@ -128,6 +134,7 @@ export class NoteHistory {
    * named `label`; names the newest version instead if it has this text.
    */
   save(path: NotePath, text: string, label: string): Promise<void> {
+    if (!this.options.enabled) return Promise.resolve();
     return this.run(
       path,
       async (store) => {
@@ -175,7 +182,7 @@ export class NoteHistory {
     after: string,
     source: VersionSource,
   ): void {
-    if (!isNote(path)) return;
+    if (!isNote(path) || !this.options.enabled) return;
     void this.run(path, async (store) => {
       let [latest, previous] = await store.latest(path);
       // What was on disk is not in the history yet: the note before this
@@ -218,7 +225,7 @@ export class NoteHistory {
 
   /** Another program changed a note: kept if the note has a history. */
   changedOutside(path: NotePath): void {
-    if (!isNote(path)) return;
+    if (!isNote(path) || !this.options.enabled) return;
     void this.run(path, async (store) => {
       if (!(await store.has(path))) return;
       const text = await this.host.read(path);

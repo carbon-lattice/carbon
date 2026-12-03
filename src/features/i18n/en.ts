@@ -298,6 +298,9 @@ export const en = {
   "mentions.linkHint": "Link this mention in {name}",
   "mentions.looking": "Looking…",
   "mentions.title": "Unlinked mentions",
+  "modules.history": "Version history",
+  "modules.history.about":
+    "Keeps earlier versions of notes as you edit them, to compare and bring back",
   "notifications.clear": "Clear all",
   "notifications.dismiss": "Dismiss",
   "notifications.empty": "No notifications",
@@ -399,6 +402,7 @@ export const en = {
   "settings.lineNumbers": "Line numbers",
   "settings.listGuides": "Lines along nested lists",
   "settings.minutes": "{count} min",
+  "settings.modules": "Modules",
   "settings.nameHeading": "Name as the heading of a new note",
   "settings.newNotes": "New notes",
   "settings.newNotes.folder": "A folder of the vault",

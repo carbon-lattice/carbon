@@ -54,3 +54,21 @@ export const ShortcutsIcon = createIcon(
     <path d="M4.25 6.75h.01M6.75 6.75h.01M9.25 6.75h.01M11.75 6.75h.01M5 9.5h6" />
   </>,
 );
+
+/** Four blocks, one set apart: parts of the app that can be turned off. */
+export const ModulesIcon = createIcon(
+  "ModulesIcon",
+  <>
+    <rect x="2" y="2" width="5" height="5" rx="1" />
+    <rect x="2" y="9" width="5" height="5" rx="1" />
+    <rect x="9" y="9" width="5" height="5" rx="1" />
+    <rect
+      x="9.5"
+      y="1.5"
+      width="5"
+      height="5"
+      rx="1"
+      transform="rotate(15 12 4)"
+    />
+  </>,
+);

@@ -8,6 +8,7 @@ import {
   VersionsIcon,
 } from "../../../ui/icons";
 import { showHistoryPanel } from "../../history/history-preview";
+import { historyEnabledPreference } from "../../history/history-options";
 import {
   MenuItem,
   MenuItemBody,
@@ -19,11 +20,13 @@ import { Tooltip } from "../../../ui/Tooltip";
 /**
  * "More" at the right end of the bar above a note: three dots, one above
  * another, and a menu of what can be done with the note besides: its
- * history of versions, "Export to PDF", greyed out, planned and not made
+ * history of versions (while that module is on), "Export to PDF", greyed out, planned and not made
  * yet, and at the end, apart, "Move to trash".
  */
 export function NoteMoreMenu({ onDelete }: { onDelete: () => void }) {
   const t = useT();
+  // Left out while the module of the history is off.
+  const history = historyEnabledPreference.use();
   return (
     <Menu.Root>
       <Tooltip label={t("editor.more")}>
@@ -43,11 +46,13 @@ export function NoteMoreMenu({ onDelete }: { onDelete: () => void }) {
         popup={{ finalFocus: false }}
         className="w-max"
       >
-        <MenuItem onClick={showHistoryPanel}>
-          <MenuItemBody icon={VersionsIcon}>
-            {t("editor.versionHistory")}
-          </MenuItemBody>
-        </MenuItem>
+        {history && (
+          <MenuItem onClick={showHistoryPanel}>
+            <MenuItemBody icon={VersionsIcon}>
+              {t("editor.versionHistory")}
+            </MenuItemBody>
+          </MenuItem>
+        )}
         <MenuItem disabled>
           <MenuItemBody icon={ExportIcon}>{t("editor.exportPdf")}</MenuItemBody>
         </MenuItem>

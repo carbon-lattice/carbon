@@ -145,6 +145,25 @@ describe("history of a note", () => {
     expect(list[1].source).toBe("outside");
   });
 
+  test("turned off, keeps no new versions and keeps the old ones", async () => {
+    const { vault, save, versions } = await setup({ "a.md": "one" });
+    await save("a.md", "two");
+    vault.history.configure({ enabled: false });
+    await save("a.md", "three");
+    await save("b.md", "new");
+    expect(texts(await versions("a.md"))).toEqual(["two", "one"]);
+    expect(await versions("b.md")).toEqual([]);
+    vault.history.configure({ enabled: true });
+    await save("a.md", "four");
+    // What was saved meanwhile comes as an outside change before it.
+    expect(texts(await versions("a.md"))).toEqual([
+      "four",
+      "three",
+      "two",
+      "one",
+    ]);
+  });
+
   test("leaves out files that are not notes", async () => {
     const { save, vault } = await setup({ "a.txt": "one" });
     await save("a.txt", "two");

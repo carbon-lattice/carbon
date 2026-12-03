@@ -144,7 +144,7 @@ my-vault/
 
 - `.carbon/` is made when a vault opens, with `drafts/` inside. It holds small, human-readable settings, the drafts and the trash; nothing binary.
 - The **index database is not stored in the vault**. It lives in the app cache directory, keyed by vault path. Reason: sync tools (git, Syncthing, cloud drives) would otherwise sync a binary database and create conflicts.
-- The **history of the notes** (ADR-037) is not in the vault either, for the same reason: a database of its own, `history-<hash of the vault id>.db` in the app data directory (`SqlDatabases.open(name, "data")`), not the cache, since it cannot be built again. Keyed by the id of `.carbon/config.json`, so it follows a vault that is moved; a copy of the folder shares it. The sandbox keeps a temporary one in the cache, emptied each time it opens.
+- The **history of the notes** (ADR-037) is not in the vault either, for the same reason: a database of its own, `history-<hash of the vault id>.db` in the app data directory (`SqlDatabases.open(name, "data")`), not the cache, since it cannot be built again. Keyed by the id of `.carbon/config.json`, so it follows a vault that is moved; a copy of the folder shares it. The sandbox keeps a temporary one in the cache, emptied each time it opens. The history is a module that can be turned off in the settings (Modules; `HistoryOptions.enabled`): off, no new versions are kept, the versions kept stay, and nothing of it shows in the interface.
 - Hidden folders are ignored by the file tree, the watcher and the indexer, all but `.carbon/drafts`: drafts are indexed, found and linked as any note, and only the file tree leaves them out (`isVaultPath` in `vault/path.ts`). The trash is ignored with the rest of `.carbon`.
 
 ### 4.2 Markdown flavor

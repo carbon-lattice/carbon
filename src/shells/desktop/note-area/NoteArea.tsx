@@ -47,7 +47,10 @@ import { type RightPanel } from "../right-panel/use-panels";
 import { GraphView } from "../graph-views";
 import { RightPanelContent } from "../right-panel/RightPanelContent";
 import { Watermark } from "./Watermark";
-import { useHistoryOptions } from "../../../features/history/history-options";
+import {
+  historyEnabledPreference,
+  useHistoryOptions,
+} from "../../../features/history/history-options";
 import { closeVersion } from "../../../features/history/history-preview";
 import { nameOf } from "../../../lib/paths";
 
@@ -97,6 +100,11 @@ export function NoteArea({
   // A version shown is of the note it was picked for: another note, or
   // none, puts it away.
   useEffect(() => closeVersion(), [path]);
+  // Nor is one shown while the history is turned off.
+  const historyEnabled = historyEnabledPreference.use();
+  useEffect(() => {
+    if (!historyEnabled) closeVersion();
+  }, [historyEnabled]);
   const { close: closeGraph } = graph;
   // The start page takes the place of the graph too.
   const [homeBefore, setHomeBefore] = useState(home);
