@@ -21,7 +21,7 @@ export function TemplateSettings() {
   );
   const { folders } = useVaultTree(vault);
   if (vault === null) {
-    return <p className="px-1 text-faint">{t("templates.noVault")}</p>;
+    return <p className="px-1 text-faint">{t("modules.noVault")}</p>;
   }
   if (folder === null) return null;
   return (

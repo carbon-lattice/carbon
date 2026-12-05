@@ -298,9 +298,13 @@ export const en = {
   "mentions.linkHint": "Link this mention in {name}",
   "mentions.looking": "Looking…",
   "mentions.title": "Unlinked mentions",
+  "modules.dailyNotes": "Daily notes",
+  "modules.dailyNotes.about":
+    "A note for each day, named by its date; today's opens from the toolbar",
   "modules.history": "Version history",
   "modules.history.about":
     "Keeps earlier versions of notes as you edit them, to compare and bring back",
+  "modules.noVault": "Set for each vault: open one to change these settings.",
   "modules.settings": "Settings of {name}",
   "modules.templates": "Templates",
   "modules.templates.about":
@@ -356,7 +360,6 @@ export const en = {
   "settings.attachments.place": "Save new files to",
   "settings.attachments.root": "Vault root",
   "settings.attachments.subfolder": "Subfolder name",
-  "settings.dailyNotes": "Daily notes",
   "settings.dailyNotes.folder": "Folder",
   "settings.dailyNotes.format": "Date format",
   "settings.dailyNotes.noTemplate": "None",
@@ -633,8 +636,6 @@ export const en = {
       "{key} was not renamed in {count} notes: they have the new name already, changed meanwhile or could not be written.",
   },
   "templates.folder": "Folder of templates",
-  "templates.noVault":
-    "Templates are chosen for each vault: open one to choose them.",
   "theme.dark": "Theme: Dark",
   "theme.light": "Theme: Light",
   "theme.system": "Theme: Follow system",

@@ -1,9 +1,11 @@
 import { useT } from "../../i18n/i18n";
 import { historyEnabledPreference } from "../../history/history-options";
 import { templatesEnabledPreference } from "../../templates/template-options";
+import { dailyNotesEnabledPreference } from "../../daily-notes/daily-note-options";
 import { SettingSwitch } from "../../../ui/controls";
 import { Tooltip } from "../../../ui/Tooltip";
 import {
+  DailyNoteIcon,
   SlidersIcon,
   TemplatesIcon,
   VersionsIcon,
@@ -16,7 +18,7 @@ import type { SettingsGroup } from "./settings-groups";
  * The modules: parts of the app that can be turned off, one row each with
  * its switch, and while it is on a button to its settings, a group of
  * their own in the column (`MODULE_GROUPS`). The history of versions, for
- * a start, and the templates.
+ * a start, the daily notes and the templates.
  */
 export function ModuleSettings({
   onShow,
@@ -26,6 +28,7 @@ export function ModuleSettings({
 }) {
   const t = useT();
   const history = historyEnabledPreference.use();
+  const dailyNotes = dailyNotesEnabledPreference.use();
   const templates = templatesEnabledPreference.use();
   return (
     <Rows>
@@ -36,6 +39,14 @@ export function ModuleSettings({
         enabled={history}
         onEnabled={historyEnabledPreference.set}
         onSettings={() => onShow("history")}
+      />
+      <Module
+        name={t("modules.dailyNotes")}
+        about={t("modules.dailyNotes.about")}
+        icon={DailyNoteIcon}
+        enabled={dailyNotes}
+        onEnabled={dailyNotesEnabledPreference.set}
+        onSettings={() => onShow("dailyNotes")}
       />
       <Module
         name={t("modules.templates")}

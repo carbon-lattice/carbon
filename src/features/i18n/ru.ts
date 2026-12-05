@@ -302,9 +302,14 @@ export const ru: Record<keyof typeof en, Message> = {
   "mentions.linkHint": "Сделать это упоминание в «{name}» ссылкой",
   "mentions.looking": "Поиск…",
   "mentions.title": "Упоминания без ссылки",
+  "modules.dailyNotes": "Ежедневные заметки",
+  "modules.dailyNotes.about":
+    "Заметка на каждый день с датой в названии; сегодняшняя открывается с панели инструментов",
   "modules.history": "История версий",
   "modules.history.about":
     "Сохраняет прежние версии заметок по мере правки, чтобы сравнить и вернуть",
+  "modules.noVault":
+    "Задаётся для каждого хранилища: откройте его, чтобы изменить эти настройки.",
   "modules.settings": "Настройки модуля «{name}»",
   "modules.templates": "Шаблоны",
   "modules.templates.about":
@@ -360,7 +365,6 @@ export const ru: Record<keyof typeof en, Message> = {
   "settings.attachments.place": "Куда сохранять новые файлы",
   "settings.attachments.root": "В корень хранилища",
   "settings.attachments.subfolder": "Имя подпапки",
-  "settings.dailyNotes": "Ежедневные заметки",
   "settings.dailyNotes.folder": "Папка",
   "settings.dailyNotes.format": "Формат даты",
   "settings.dailyNotes.noTemplate": "Нет",
@@ -674,8 +678,6 @@ export const ru: Record<keyof typeof en, Message> = {
       "{key} не переименовано в {count} заметки: в них уже есть новое имя, они изменились за это время или их не удалось записать.",
   },
   "templates.folder": "Папка шаблонов",
-  "templates.noVault":
-    "Шаблоны выбираются для каждого хранилища: откройте его, чтобы их выбрать.",
   "theme.dark": "Тема: тёмная",
   "theme.light": "Тема: светлая",
   "theme.system": "Тема: как в системе",

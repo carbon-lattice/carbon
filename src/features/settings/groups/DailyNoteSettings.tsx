@@ -11,11 +11,11 @@ import { useVaultSetting, useVaultTree } from "../use-vault-setting";
 import { Row, Rows } from "./SettingsRows";
 
 /**
- * How the daily notes are kept: their folder, the format of the date they
+ * The settings of the module of daily notes, how they are kept: their folder, the format of the date they
  * are named by, with today's note as an example, and, while the module
  * of templates is on, the note they start from, one of the folder of
  * templates. A setting of the open vault, which travels with it, as in
- * `.carbon/config.json`. Shown while a vault is open.
+ * `.carbon/config.json`. A group of its own while the module is on.
  */
 export function DailyNoteSettings() {
   const t = useT();
@@ -34,12 +34,15 @@ export function DailyNoteSettings() {
     "the folder of templates",
   );
   const { folders, notes } = useVaultTree(vault);
+  if (vault === null) {
+    return <p className="px-1 text-faint">{t("modules.noVault")}</p>;
+  }
   if (settings === null) return null;
   const templates = notes
     .filter((path) => isWithin(path, templateFolder ?? ""))
     .map((path) => path.replace(/\.md$/i, ""));
   return (
-    <Rows title={t("settings.dailyNotes")}>
+    <Rows>
       <Row label={t("settings.dailyNotes.folder")}>
         <SettingSuggestText
           label={t("settings.dailyNotes.folder")}

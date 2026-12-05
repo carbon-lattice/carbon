@@ -1,6 +1,7 @@
 import { type MessageKey } from "../../i18n/i18n";
 import {
   AppearanceIcon,
+  DailyNoteIcon,
   EditorIcon,
   FontsIcon,
   GeneralIcon,
@@ -13,6 +14,7 @@ import {
 } from "../../../ui/icons";
 import { historyEnabledPreference } from "../../history/history-options";
 import { templatesEnabledPreference } from "../../templates/template-options";
+import { dailyNotesEnabledPreference } from "../../daily-notes/daily-note-options";
 
 /** The groups of settings, listed at the left of the dialog. */
 export type SettingsGroup =
@@ -24,6 +26,7 @@ export type SettingsGroup =
   | "modules"
   | "shortcuts"
   | "history"
+  | "dailyNotes"
   | "templates";
 
 /**
@@ -85,6 +88,7 @@ export interface GroupTab {
  */
 export const MODULE_GROUPS: readonly GroupTab[] = [
   { group: "history", label: "modules.history", icon: VersionsIcon },
+  { group: "dailyNotes", label: "modules.dailyNotes", icon: DailyNoteIcon },
   { group: "templates", label: "modules.templates", icon: TemplatesIcon },
 ];
 
@@ -92,6 +96,7 @@ export const MODULE_GROUPS: readonly GroupTab[] = [
 export function useModuleGroups(): readonly GroupTab[] {
   const enabled: Partial<Record<SettingsGroup, boolean>> = {
     history: historyEnabledPreference.use(),
+    dailyNotes: dailyNotesEnabledPreference.use(),
     templates: templatesEnabledPreference.use(),
   };
   return MODULE_GROUPS.filter(({ group }) => enabled[group] !== false);
