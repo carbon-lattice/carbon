@@ -10,6 +10,7 @@ import {
   CalendarIcon,
   DailyNoteIcon,
   GraphIcon,
+  InteractiveModeIcon,
   SandboxIcon,
   SyncIcon,
   UniqueNoteIcon,
@@ -26,9 +27,9 @@ import type { SettingsGroup } from "./settings-groups";
  * its switch, and while it is on a button to its settings, a group of
  * their own in the column (`MODULE_GROUPS`). The history of versions, for
  * a start, the graph, the daily notes, the unique notes, the templates,
- * the calendar and the sync. A module with no settings, as the graph, has
- * no button; one still in the making, as the calendar and the sync, is
- * marked experimental, and cannot be turned on yet.
+ * the calendar, the sync and the interactive mode. A module with no
+ * settings, as the graph, has no button; one still in the making, as the
+ * last three, is marked experimental, and cannot be turned on yet.
  */
 export function ModuleSettings({
   onShow,
@@ -93,6 +94,13 @@ export function ModuleSettings({
         name={t("modules.sync")}
         about={t("modules.sync.about")}
         icon={SyncIcon}
+        experimental
+        enabled={false}
+      />
+      <Module
+        name={t("modules.interactive")}
+        about={t("modules.interactive.about")}
+        icon={InteractiveModeIcon}
         experimental
         enabled={false}
       />

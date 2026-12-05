@@ -88,7 +88,6 @@ export const en = {
   "editor.frontmatterEmpty": "Empty frontmatter",
   "editor.headingFromName": "Set heading to note name",
   "editor.insertFootnote": "Insert footnote",
-  "editor.interactive": "Interactive",
   "editor.live": "Live preview",
   "editor.mode": "Note mode",
   "editor.more": "More",
@@ -311,6 +310,8 @@ export const en = {
   "modules.history": "Version history",
   "modules.history.about":
     "Keeps earlier versions of notes as you edit them, to compare and bring back",
+  "modules.interactive": "Interactive mode",
+  "modules.interactive.about": "In the making: not available yet",
   "modules.noVault": "Set for each vault: open one to change these settings.",
   "modules.settings": "Settings of {name}",
   "modules.sync": "Sync",

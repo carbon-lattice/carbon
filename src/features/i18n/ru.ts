@@ -83,7 +83,6 @@ export const ru: Record<keyof typeof en, Message> = {
   "editor.frontmatterEmpty": "Пустой frontmatter",
   "editor.headingFromName": "Заменить заголовок названием заметки",
   "editor.insertFootnote": "Вставить сноску",
-  "editor.interactive": "Интерактивный",
   "editor.live": "Динамический",
   "editor.mode": "Режим заметки",
   "editor.more": "Ещё",
@@ -315,6 +314,8 @@ export const ru: Record<keyof typeof en, Message> = {
   "modules.history": "История версий",
   "modules.history.about":
     "Сохраняет прежние версии заметок по мере правки, чтобы сравнить и вернуть",
+  "modules.interactive": "Интерактивный режим",
+  "modules.interactive.about": "В разработке: пока недоступен",
   "modules.noVault":
     "Задаётся для каждого хранилища: откройте его, чтобы изменить эти настройки.",
   "modules.settings": "Настройки модуля «{name}»",

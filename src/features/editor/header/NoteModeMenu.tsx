@@ -5,7 +5,6 @@ import { useShortcutLabel } from "../../shortcuts/shortcuts";
 import { Tooltip } from "../../../ui/Tooltip";
 import { barButton } from "../../../ui/button-styles";
 import {
-  InteractiveModeIcon,
   LiveModeIcon,
   ReadingModeIcon,
   SourceModeIcon,
@@ -36,9 +35,9 @@ function ModeIcon({ mode, className }: { mode: NoteMode; className: string }) {
 
 /**
  * The mode of the note, in the bar above it: a button with the icon of
- * the mode it is in, and a menu of the three to choose another (and
- * interactive mode, greyed out until it is made: ARCHITECTURE.md §8,
- * Editor).
+ * the mode it is in, and a menu of the three to choose another. The
+ * interactive mode is left out until its module is made (ARCHITECTURE.md
+ * §8, Editor).
  */
 export function NoteModeMenu({
   mode,
@@ -90,11 +89,6 @@ export function NoteModeMenu({
               <MenuRadioMark />
             </MenuRadioItem>
           ))}
-          <MenuRadioItem value="interactive" disabled>
-            <InteractiveModeIcon className="size-4.5 shrink-0" />
-            <span className="flex-1">{t("editor.interactive")}</span>
-            <span className="size-4 shrink-0" />
-          </MenuRadioItem>
         </Menu.RadioGroup>
       </MenuPanel>
     </Menu.Root>
