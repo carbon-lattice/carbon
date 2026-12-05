@@ -23,6 +23,7 @@ import {
 import { useRandomNote } from "../../../features/random-note/use-random-note";
 import { useUniqueNote } from "../../../features/unique-note/use-unique-note";
 import { useDailyNote } from "../../../features/daily-notes/use-daily-note";
+import { useNewNoteFromTemplate } from "../../../features/templates/use-new-note-from-template";
 import { useOutline } from "../../../features/outline/use-outline";
 import { useGraphView } from "../../../features/graph/use-graph-view";
 import { useT } from "../../../features/i18n/i18n";
@@ -90,6 +91,7 @@ export function NoteArea({
   useRandomNote(vault);
   useUniqueNote(vault);
   useDailyNote(vault);
+  useNewNoteFromTemplate(vault);
   const noteMode = useNoteMode();
   const outline = useOutline();
   const graph = useGraphView();

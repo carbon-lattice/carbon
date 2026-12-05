@@ -1,5 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { DEFAULT_TEMPLATE_SETTINGS, formatDate, Vault } from "../src/index";
+import {
+  DEFAULT_TEMPLATE_SETTINGS,
+  fillFields,
+  formatDate,
+  takeCursor,
+  Vault,
+} from "../src/index";
 import { createMemoryPlatform } from "./fakes";
 
 async function openVault(config?: unknown) {
@@ -80,6 +86,69 @@ describe("vault.templates", () => {
       vault.templates.render("Missing", "Plan.md", at),
     ).rejects.toThrow();
     vault.close();
+  });
+});
+
+describe("vault.templates.createNote", () => {
+  const AT = new Date(2026, 11, 3, 9, 5);
+
+  test("named as asked, then numbered, the cursor at {{cursor}}", async () => {
+    const platform = createMemoryPlatform({
+      "/v/T/Task.md": "# {{title}}\n{{cursor}}\n",
+      "/v/Inbox/Untitled.md": "",
+    });
+    const vault = await Vault.open("/v", platform);
+    expect(
+      await vault.templates.createNote("T/Task", "Inbox", "Untitled", AT),
+    ).toEqual({ path: "Inbox/Untitled 1.md", cursor: 13 });
+    expect(await vault.notes.read("Inbox/Untitled 1.md")).toBe(
+      "# Untitled 1\n\n",
+    );
+    vault.close();
+  });
+
+  test("at the root, no cursor without {{cursor}}", async () => {
+    const platform = createMemoryPlatform({ "/v/T/Task.md": "{{date}}" });
+    const vault = await Vault.open("/v", platform);
+    expect(
+      await vault.templates.createNote("T/Task", "", "Untitled", AT),
+    ).toEqual({ path: "Untitled.md", cursor: null });
+    expect(await vault.notes.read("Untitled.md")).toBe("2026-12-03");
+    vault.close();
+  });
+});
+
+describe("takeCursor", () => {
+  test("every {{cursor}} out, the place of the first", () => {
+    expect(takeCursor("a{{cursor}}b{{cursor}}")).toEqual({
+      text: "ab",
+      cursor: 1,
+    });
+    expect(takeCursor("ab")).toEqual({ text: "ab", cursor: null });
+  });
+});
+
+describe("fillFields", () => {
+  const settings = { dateFormat: "DD.MM.YYYY", timeFormat: "HH:mm" };
+  const at = new Date(2026, 11, 3, 9, 5);
+
+  test("fills in the fields of a note, the cursor at the first {{cursor}}", () => {
+    const text = "{{title}}: {{date}} {{time}} {{cursor}}!{{cursor}} {{other}}";
+    const { changes, cursor } = fillFields(text, "A/Plan.md", at, settings);
+    let result = text;
+    for (const change of [...changes].reverse()) {
+      result =
+        result.slice(0, change.from) + change.insert + result.slice(change.to);
+    }
+    expect(result).toBe("Plan: 03.12.2026 09:05 ! {{other}}");
+    expect(cursor).toBe(23);
+  });
+
+  test("nothing to fill in, no changes", () => {
+    expect(fillFields("plain", "A.md", at, settings)).toEqual({
+      changes: [],
+      cursor: null,
+    });
   });
 });
 

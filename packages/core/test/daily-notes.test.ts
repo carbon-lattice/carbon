@@ -119,6 +119,22 @@ describe("vault.dailyNotes", () => {
     vault.close();
   });
 
+  test("the {{cursor}} of the template is taken out, its place given", async () => {
+    const { vault } = await openVault({ "T/Day.md": "# Day\n{{cursor}}\n" });
+    await vault.dailyNotes.setSettings({
+      folder: "",
+      format: "YYYY-MM-DD",
+      template: "T/Day",
+    });
+    expect(await vault.dailyNotes.open(DAY)).toEqual({
+      path: "2026-12-03.md",
+      created: true,
+      cursor: 6,
+    });
+    expect(await vault.notes.read("2026-12-03.md")).toBe("# Day\n\n");
+    vault.close();
+  });
+
   test("the template left out when asked", async () => {
     const { vault } = await openVault({ "Templates/Day.md": "# {{title}}\n" });
     vault.notes.setNewNoteText(() => "new");

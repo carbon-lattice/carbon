@@ -23,10 +23,10 @@ export function useDailyNote(vault: Vault): void {
   const enabled = dailyNotesEnabledPreference.use();
 
   const openToday = useCallback(async () => {
-    const { path } = await vault.dailyNotes.open(new Date(), {
+    const { path, cursor } = await vault.dailyNotes.open(new Date(), {
       template: templates,
     });
-    open(path);
+    open(path, cursor === undefined ? undefined : { at: cursor });
   }, [vault, open, templates]);
 
   useCommands(

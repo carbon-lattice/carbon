@@ -43,7 +43,11 @@ export type {
   DailyNotes,
   DailyNoteSettings,
 } from "./vault/daily-notes";
-export { DEFAULT_TEMPLATE_SETTINGS } from "./vault/templates";
+export {
+  DEFAULT_TEMPLATE_SETTINGS,
+  fillFields,
+  takeCursor,
+} from "./vault/templates";
 export { insertTemplate } from "./vault/template-insert";
 export type { TemplateInsert } from "./vault/template-insert";
 export type { Templates, TemplateSettings } from "./vault/templates";

@@ -1,6 +1,7 @@
 import { parseDocument } from "yaml";
 import { findFrontmatter, readFrontmatter } from "../parser/frontmatter";
 import { editFrontmatter, type TextChange } from "../parser/frontmatter-edit";
+import { takeCursor } from "./templates";
 
 /** What inserting a template into a note does to it. */
 export interface TemplateInsert {
@@ -20,7 +21,8 @@ export interface TemplateInsert {
  * the note has not is added; one it has keeps its value, a list getting
  * the items of the template it lacks, as `tags`. A note without
  * frontmatter gets the template's. A selection in the frontmatter of the
- * note moves to just after it, as text has no place there.
+ * note moves to just after it, as text has no place there. The cursor
+ * goes where the template has `{{cursor}}` (`takeCursor`), else after it.
  *
  * A frontmatter that does not parse, the note's or the template's, is
  * not merged: the template goes in as it is written, nothing of it lost.
@@ -31,16 +33,21 @@ export function insertTemplate(
   to: number,
   template: string,
 ): TemplateInsert {
-  const plain = (at: number, end: number): TemplateInsert => ({
-    changes: [{ from: at, to: end, insert: template }],
-    cursor: at + template.length,
-  });
+  const plain = (at: number, end: number): TemplateInsert => {
+    const { text, cursor } = takeCursor(template);
+    return {
+      changes: [{ from: at, to: end, insert: text }],
+      cursor: at + (cursor ?? text.length),
+    };
+  };
 
   const found = findFrontmatter(template);
   if (found === null) return plain(from, to);
   const properties = readYaml(found.yaml);
   if (properties === null) return plain(from, to);
-  const body = template.slice(found.block.length);
+  const { text: body, cursor: mark } = takeCursor(
+    template.slice(found.block.length),
+  );
 
   const own = findFrontmatter(note);
   const ownLength = own?.block.length ?? 0;
@@ -59,7 +66,7 @@ export function insertTemplate(
     changes.push({ from: at, to: end, insert: body });
   return {
     changes,
-    cursor: at + (block.length - ownLength) + body.length,
+    cursor: at + (block.length - ownLength) + (mark ?? body.length),
   };
 }
 

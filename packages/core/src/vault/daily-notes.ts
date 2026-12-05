@@ -5,7 +5,7 @@ import { formatDay } from "./date-format";
 import type { VaultContext } from "./entries";
 import type { Notes } from "./notes";
 import { normalizePath, resolveNewInVault } from "./path";
-import type { Templates } from "./templates";
+import { takeCursor, type Templates } from "./templates";
 
 /**
  * How the daily notes of a vault are kept, a setting of the vault: in
@@ -32,6 +32,8 @@ const CONFIG_KEY = "dailyNotes";
 export interface DailyNote {
   path: NotePath;
   created: boolean;
+  /** Where the cursor goes in a note just made: its template's `{{cursor}}`. */
+  cursor?: number;
 }
 
 /**
@@ -71,7 +73,8 @@ export class DailyNotes {
    * the text of the template, its fields filled in (`Templates.render`), or
    * as any new note starts without one. A template that cannot be read is
    * left out, as the template at all with `template: false` (the module of
-   * templates turned off). Rejects if the note cannot be made.
+   * templates turned off). Its `{{cursor}}` is taken out, the place given
+   * as `cursor`. Rejects if the note cannot be made.
    */
   async open(
     day: Date,
@@ -83,9 +86,13 @@ export class DailyNotes {
     if (await fs.exists(resolveNewInVault(root, path))) {
       return { path, created: false };
     }
-    const text = template
+    const filled = template
       ? await this.templateText(settings, path, day)
       : undefined;
+    const { text, cursor } =
+      filled === undefined
+        ? { text: undefined, cursor: null }
+        : takeCursor(filled);
     try {
       await this.notes.create(path, text);
     } catch (error) {
@@ -95,7 +102,9 @@ export class DailyNotes {
       }
       throw error;
     }
-    return { path, created: true };
+    return cursor === null
+      ? { path, created: true }
+      : { path, created: true, cursor };
   }
 
   private async templateText(

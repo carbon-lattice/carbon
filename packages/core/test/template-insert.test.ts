@@ -52,6 +52,13 @@ describe("insertTemplate", () => {
     );
   });
 
+  test("the cursor goes to {{cursor}}, which is taken out", () => {
+    expect(apply("x", 1, 1, " a{{cursor}}b")).toBe("x a|b");
+    expect(apply("", 0, 0, "---\nk: 1\n---\n# {{cursor}}\n")).toBe(
+      "---\nk: 1\n---\n# |\n",
+    );
+  });
+
   test("a frontmatter that does not parse is not merged", () => {
     const template = "---\nkey: [oops\n---\nMore";
     expect(apply("Text", 4, 4, template)).toBe(`Text${template}|`);
