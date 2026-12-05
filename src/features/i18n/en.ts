@@ -313,6 +313,9 @@ export const en = {
   "modules.interactive": "Interactive mode",
   "modules.interactive.about": "In the making: not available yet",
   "modules.noVault": "Set for each vault: open one to change these settings.",
+  "modules.notifications": "Notifications",
+  "modules.notifications.about":
+    "News that need not interrupt, under a bell in the top row. In the making: not available yet",
   "modules.settings": "Settings of {name}",
   "modules.sync": "Sync",
   "modules.sync.about":

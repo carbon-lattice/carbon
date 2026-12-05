@@ -7,6 +7,7 @@ import { uniqueNoteEnabledPreference } from "../../unique-note/unique-note-optio
 import { SettingSwitch } from "../../../ui/controls";
 import { Tooltip } from "../../../ui/Tooltip";
 import {
+  BellIcon,
   CalendarIcon,
   DailyNoteIcon,
   GraphIcon,
@@ -27,9 +28,10 @@ import type { SettingsGroup } from "./settings-groups";
  * its switch, and while it is on a button to its settings, a group of
  * their own in the column (`MODULE_GROUPS`). The history of versions, for
  * a start, the graph, the daily notes, the unique notes, the templates,
- * the calendar, the sync and the interactive mode. A module with no
- * settings, as the graph, has no button; one still in the making, as the
- * last three, is marked experimental, and cannot be turned on yet.
+ * the calendar, the notifications, the sync and the interactive mode. A
+ * module with no settings, as the graph, has no button; one still in the
+ * making, as the last four, is marked experimental, and cannot be turned
+ * on yet.
  */
 export function ModuleSettings({
   onShow,
@@ -87,6 +89,13 @@ export function ModuleSettings({
         name={t("modules.calendar")}
         about={t("modules.calendar.about")}
         icon={CalendarIcon}
+        experimental
+        enabled={false}
+      />
+      <Module
+        name={t("modules.notifications")}
+        about={t("modules.notifications.about")}
+        icon={BellIcon}
         experimental
         enabled={false}
       />

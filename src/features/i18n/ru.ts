@@ -318,6 +318,9 @@ export const ru: Record<keyof typeof en, Message> = {
   "modules.interactive.about": "В разработке: пока недоступен",
   "modules.noVault":
     "Задаётся для каждого хранилища: откройте его, чтобы изменить эти настройки.",
+  "modules.notifications": "Уведомления",
+  "modules.notifications.about":
+    "Новости, которые не должны отвлекать, под колокольчиком в верхней панели. В разработке: пока недоступны",
   "modules.settings": "Настройки модуля «{name}»",
   "modules.sync": "Синхронизация",
   "modules.sync.about":

@@ -4,6 +4,7 @@ import { onHistoryPanelAsked } from "../../features/history/history-preview";
 import { historyEnabledPreference } from "../../features/history/history-options";
 import { graphEnabledPreference } from "../../features/graph/graph-options";
 import { calendarEnabledPreference } from "../../features/calendar/calendar-options";
+import { notificationsEnabledPreference } from "../../features/notifications/notification-options";
 import { useT } from "../../features/i18n/i18n";
 import { useAppSettings } from "../../features/settings/app-settings";
 import {
@@ -155,6 +156,10 @@ export function DesktopShell({
   // Nor the calendar's, off until it is turned on.
   const calendarButton =
     calendarEnabledPreference.use() && !hiddenButtons.includes("calendar");
+  // Nor the bell, while the notifications are off.
+  const notificationsEnabled = notificationsEnabledPreference.use();
+  const notificationsButton =
+    notificationsEnabled && !hiddenButtons.includes("notifications");
   useTabFocusGuard();
   useEmojiChooserGuard();
   useClickFocusGuard();
@@ -332,12 +337,12 @@ export function DesktopShell({
         }
         tools={
           vault !== null &&
-          (graphButton || calendarButton || shownButton("notifications")) ? (
+          (graphButton || calendarButton || notificationsButton) ? (
             <>
               {graphButton && <GraphButton />}
               {/* Planned: greyed out until the calendar is there. */}
               {calendarButton && <CalendarButton />}
-              {shownButton("notifications") && <NotificationsButton />}
+              {notificationsButton && <NotificationsButton />}
             </>
           ) : undefined
         }
@@ -435,7 +440,7 @@ export function DesktopShell({
         <>
           <CommandPaletteHost />
           <SettingsOpener />
-          <NotificationsDialog />
+          {notificationsEnabled && <NotificationsDialog />}
         </>
       )}
     </div>
