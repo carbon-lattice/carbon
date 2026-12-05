@@ -1,0 +1,24 @@
+# https://editorconfig.org
+# Prettier reads this file too: keep it in step with its defaults (2 spaces, LF).
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+indent_style = space
+indent_size = 2
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+# rustfmt
+[*.rs]
+indent_size = 4
+
+# Two trailing spaces are a line break in Markdown.
+[*.md]
+trim_trailing_whitespace = false
+
+# Test data, kept exactly as written.
+[test/fixtures/**]
+insert_final_newline = unset
+trim_trailing_whitespace = unset
