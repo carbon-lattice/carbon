@@ -100,6 +100,19 @@ describe("vault.dailyNotes", () => {
     vault.close();
   });
 
+  test("the template left out when asked", async () => {
+    const { vault } = await openVault({ "Templates/Day.md": "# {{title}}\n" });
+    vault.notes.setNewNoteText(() => "new");
+    await vault.dailyNotes.setSettings({
+      folder: "",
+      format: "YYYY-MM-DD",
+      template: "Templates/Day",
+    });
+    await vault.dailyNotes.open(DAY, { template: false });
+    expect(await vault.notes.read("2026-12-03.md")).toBe("new");
+    vault.close();
+  });
+
   test("a template that is not there is left out", async () => {
     const { vault } = await openVault();
     vault.notes.setNewNoteText(() => "new");

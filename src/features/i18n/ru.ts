@@ -306,6 +306,9 @@ export const ru: Record<keyof typeof en, Message> = {
   "modules.history.about":
     "Сохраняет прежние версии заметок по мере правки, чтобы сравнить и вернуть",
   "modules.settings": "Настройки модуля «{name}»",
+  "modules.templates": "Шаблоны",
+  "modules.templates.about":
+    "Заметки, с которых начинаются новые, например ежедневная",
   "notifications.clear": "Очистить",
   "notifications.dismiss": "Убрать",
   "notifications.empty": "Уведомлений нет",
@@ -360,8 +363,6 @@ export const ru: Record<keyof typeof en, Message> = {
   "settings.dailyNotes": "Ежедневные заметки",
   "settings.dailyNotes.folder": "Папка",
   "settings.dailyNotes.format": "Формат даты",
-  "settings.dailyNotes.noTemplate": "Нет",
-  "settings.dailyNotes.template": "Шаблон",
   "settings.dailyNotes.today": "Сегодня: {path}",
   "settings.days": {
     one: "{count} день",
@@ -669,6 +670,11 @@ export const ru: Record<keyof typeof en, Message> = {
     other:
       "{key} не переименовано в {count} заметки: в них уже есть новое имя, они изменились за это время или их не удалось записать.",
   },
+  "templates.dailyNote": "Ежедневная заметка",
+  "templates.fields": "{{date}} и {{title}} подставляются",
+  "templates.noVault":
+    "Шаблоны выбираются для каждого хранилища: откройте его, чтобы их выбрать.",
+  "templates.none": "Нет",
   "theme.dark": "Тема: тёмная",
   "theme.light": "Тема: светлая",
   "theme.system": "Тема: как в системе",

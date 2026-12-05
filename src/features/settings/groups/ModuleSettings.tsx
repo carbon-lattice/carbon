@@ -1,9 +1,11 @@
 import { useT } from "../../i18n/i18n";
 import { historyEnabledPreference } from "../../history/history-options";
+import { templatesEnabledPreference } from "../../templates/template-options";
 import { SettingSwitch } from "../../../ui/controls";
 import { Tooltip } from "../../../ui/Tooltip";
 import {
   SlidersIcon,
+  TemplatesIcon,
   VersionsIcon,
   type IconComponent,
 } from "../../../ui/icons";
@@ -14,7 +16,7 @@ import type { SettingsGroup } from "./settings-groups";
  * The modules: parts of the app that can be turned off, one row each with
  * its switch, and while it is on a button to its settings, a group of
  * their own in the column (`MODULE_GROUPS`). The history of versions, for
- * a start.
+ * a start, and the templates.
  */
 export function ModuleSettings({
   onShow,
@@ -24,6 +26,7 @@ export function ModuleSettings({
 }) {
   const t = useT();
   const history = historyEnabledPreference.use();
+  const templates = templatesEnabledPreference.use();
   return (
     <Rows>
       <Module
@@ -33,6 +36,14 @@ export function ModuleSettings({
         enabled={history}
         onEnabled={historyEnabledPreference.set}
         onSettings={() => onShow("history")}
+      />
+      <Module
+        name={t("modules.templates")}
+        about={t("modules.templates.about")}
+        icon={TemplatesIcon}
+        enabled={templates}
+        onEnabled={templatesEnabledPreference.set}
+        onSettings={() => onShow("templates")}
       />
     </Rows>
   );

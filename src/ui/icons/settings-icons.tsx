@@ -55,6 +55,15 @@ export const ShortcutsIcon = createIcon(
   </>,
 );
 
+/** A page with a gap to fill in each line: a template. */
+export const TemplatesIcon = createIcon(
+  "TemplatesIcon",
+  <>
+    <path d="M4 1.5h5.5L13 5v8a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 3 13V3a1.5 1.5 0 0 1 1-1.5z" />
+    <path d="M9.5 1.5V5H13M5.5 8h1.5M9 8h1.5M5.5 11h5" />
+  </>,
+);
+
 /** Four blocks, one set apart: parts of the app that can be turned off. */
 export const ModulesIcon = createIcon(
   "ModulesIcon",

@@ -7,10 +7,12 @@ import {
   ModulesIcon,
   NotesIcon,
   ShortcutsIcon,
+  TemplatesIcon,
   VersionsIcon,
   type IconComponent,
 } from "../../../ui/icons";
 import { historyEnabledPreference } from "../../history/history-options";
+import { templatesEnabledPreference } from "../../templates/template-options";
 
 /** The groups of settings, listed at the left of the dialog. */
 export type SettingsGroup =
@@ -21,7 +23,8 @@ export type SettingsGroup =
   | "editor"
   | "modules"
   | "shortcuts"
-  | "history";
+  | "history"
+  | "templates";
 
 /**
  * The groups, in the order of the column, each with its icon: 16 by 16
@@ -82,10 +85,14 @@ export interface GroupTab {
  */
 export const MODULE_GROUPS: readonly GroupTab[] = [
   { group: "history", label: "modules.history", icon: VersionsIcon },
+  { group: "templates", label: "modules.templates", icon: TemplatesIcon },
 ];
 
 /** The groups of the modules that are on, in the order of the column. */
 export function useModuleGroups(): readonly GroupTab[] {
-  const history = historyEnabledPreference.use();
-  return MODULE_GROUPS.filter(({ group }) => group !== "history" || history);
+  const enabled: Partial<Record<SettingsGroup, boolean>> = {
+    history: historyEnabledPreference.use(),
+    templates: templatesEnabledPreference.use(),
+  };
+  return MODULE_GROUPS.filter(({ group }) => enabled[group] !== false);
 }

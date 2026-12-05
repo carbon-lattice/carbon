@@ -22,6 +22,7 @@ import {
   type SettingsGroup,
 } from "./groups/settings-groups";
 import { HistorySettings } from "./groups/HistorySettings";
+import { TemplateSettings } from "./groups/TemplateSettings";
 import { ShortcutSettings } from "./groups/ShortcutSettings";
 import { useHelp } from "./groups/use-help";
 
@@ -182,6 +183,7 @@ export function Settings({
             {group === "editor" && <EditorSettings />}
             {group === "modules" && <ModuleSettings onShow={setGroup} />}
             {group === "history" && <HistorySettings />}
+            {group === "templates" && <TemplateSettings />}
             {group === "shortcuts" && <ShortcutSettings />}
           </div>
         </ScrollArea>

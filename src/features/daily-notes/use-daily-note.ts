@@ -4,22 +4,27 @@ import { useCommands } from "../commands/commands";
 import { useT } from "../i18n/i18n";
 import { useWorkspace } from "../workspace/workspace";
 import { log } from "../log/log";
+import { templatesEnabledPreference } from "../templates/template-options";
 
 /** The command that opens today's daily note, offered in the toolbar. */
 export const OPEN_DAILY_NOTE = "dailyNote.open";
 
 /**
  * Offers "Open today's note": the daily note of today, made the first
- * time it is opened that day (`vault.dailyNotes`), in the active tab.
+ * time it is opened that day (`vault.dailyNotes`), from its template while
+ * the module of templates is on, in the active tab.
  */
 export function useDailyNote(vault: Vault): void {
   const t = useT();
   const { open } = useWorkspace();
+  const templates = templatesEnabledPreference.use();
 
   const openToday = useCallback(async () => {
-    const { path } = await vault.dailyNotes.open(new Date());
+    const { path } = await vault.dailyNotes.open(new Date(), {
+      template: templates,
+    });
     open(path);
-  }, [vault, open]);
+  }, [vault, open, templates]);
 
   useCommands(
     useMemo(

@@ -10,8 +10,8 @@ import { Row, Rows } from "./SettingsRows";
 
 /**
  * How the daily notes are kept: their folder, the format of the date they
- * are named by, with today's note as an example, and the note they start
- * from. A setting of the open vault, which travels with it, as in
+ * are named by, with today's note as an example; the note they start
+ * from is in the settings of the templates (`TemplateSettings`). A setting of the open vault, which travels with it, as in
  * `.carbon/config.json`. Shown while a vault is open.
  */
 export function DailyNoteSettings() {
@@ -23,9 +23,8 @@ export function DailyNoteSettings() {
     (v, value) => v.dailyNotes.setSettings(value),
     "how daily notes are kept",
   );
-  const { folders, notes } = useVaultTree(vault);
+  const { folders } = useVaultTree(vault);
   if (settings === null) return null;
-  const templates = notes.map((path) => path.replace(/\.md$/i, ""));
   return (
     <Rows title={t("settings.dailyNotes")}>
       <Row label={t("settings.dailyNotes.folder")}>
@@ -50,15 +49,6 @@ export function DailyNoteSettings() {
           value={settings.format}
           placeholder={DEFAULT_DAILY_NOTE_SETTINGS.format}
           onChange={(format) => set({ ...settings, format })}
-        />
-      </Row>
-      <Row label={t("settings.dailyNotes.template")}>
-        <SettingSuggestText
-          label={t("settings.dailyNotes.template")}
-          value={settings.template}
-          suggestions={templates}
-          placeholder={t("settings.dailyNotes.noTemplate")}
-          onChange={(template) => set({ ...settings, template })}
         />
       </Row>
     </Rows>

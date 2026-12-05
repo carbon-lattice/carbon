@@ -67,16 +67,22 @@ export class DailyNotes {
    * The daily note of the day `day`, made if it is not there yet: with
    * the text of the template, its `{{date}}` and `{{title}}` filled in, or
    * as any new note starts without one. A template that cannot be read is
-   * left out. Rejects if the note cannot be made.
+   * left out, as the template at all with `template: false` (the module of
+   * templates turned off). Rejects if the note cannot be made.
    */
-  async open(day: Date): Promise<DailyNote> {
+  async open(
+    day: Date,
+    { template = true }: { template?: boolean } = {},
+  ): Promise<DailyNote> {
     const settings = await this.settings();
     const path = dailyNotePath(settings, day);
     const { root, fs } = this.context;
     if (await fs.exists(resolveNewInVault(root, path))) {
       return { path, created: false };
     }
-    const text = await this.templateText(settings, path, day);
+    const text = template
+      ? await this.templateText(settings, path, day)
+      : undefined;
     try {
       await this.notes.create(path, text);
     } catch (error) {
