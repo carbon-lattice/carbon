@@ -11,6 +11,7 @@ import { Tags } from "../tags/tags";
 import { Properties } from "../properties/properties";
 import { Attachments } from "./attachments";
 import { DailyNotes } from "./daily-notes";
+import { Templates } from "./templates";
 import type { Platform } from "../platform";
 import type { NotePath } from "../types";
 import { Folders } from "./folders";
@@ -149,6 +150,8 @@ export class Vault {
   readonly attachments: Attachments;
   /** One note a day, named by its date. */
   readonly dailyNotes: DailyNotes;
+  /** Notes that others start from, in a folder of their own. */
+  readonly templates: Templates;
   readonly links: Links;
   readonly search: Search;
   readonly tags: Tags;
@@ -251,6 +254,7 @@ export class Vault {
     this.folders = new Folders(context, rewriter);
     this.attachments = new Attachments(context);
     this.dailyNotes = new DailyNotes(context, this.notes);
+    this.templates = new Templates(context);
     const index = () =>
       this.store ??
       Promise.reject(

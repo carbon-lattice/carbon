@@ -43,6 +43,7 @@ export type {
   DailyNotes,
   DailyNoteSettings,
 } from "./vault/daily-notes";
+export type { Templates } from "./vault/templates";
 export { Autosave } from "./vault/autosave";
 export type { AutosaveOptions, SaveState } from "./vault/autosave";
 export type { Notes } from "./vault/notes";

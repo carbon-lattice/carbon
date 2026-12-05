@@ -2,7 +2,9 @@ import {
   DEFAULT_DAILY_NOTE_SETTINGS,
   dailyNotePath,
 } from "@carbon-lattice/core";
+import { isWithin } from "../../../lib/paths";
 import { useT } from "../../i18n/i18n";
+import { templatesEnabledPreference } from "../../templates/template-options";
 import { useVaultSession } from "../../vault/vault-session";
 import { SettingSuggestText, SettingText } from "../../../ui/controls";
 import { useVaultSetting, useVaultTree } from "../use-vault-setting";
@@ -10,8 +12,9 @@ import { Row, Rows } from "./SettingsRows";
 
 /**
  * How the daily notes are kept: their folder, the format of the date they
- * are named by, with today's note as an example; the note they start
- * from is in the settings of the templates (`TemplateSettings`). A setting of the open vault, which travels with it, as in
+ * are named by, with today's note as an example, and, while the module
+ * of templates is on, the note they start from, one of the folder of
+ * templates. A setting of the open vault, which travels with it, as in
  * `.carbon/config.json`. Shown while a vault is open.
  */
 export function DailyNoteSettings() {
@@ -23,8 +26,18 @@ export function DailyNoteSettings() {
     (v, value) => v.dailyNotes.setSettings(value),
     "how daily notes are kept",
   );
-  const { folders } = useVaultTree(vault);
+  const templatesEnabled = templatesEnabledPreference.use();
+  const [templateFolder] = useVaultSetting(
+    vault,
+    (v) => v.templates.folder(),
+    (v, value) => v.templates.setFolder(value),
+    "the folder of templates",
+  );
+  const { folders, notes } = useVaultTree(vault);
   if (settings === null) return null;
+  const templates = notes
+    .filter((path) => isWithin(path, templateFolder ?? ""))
+    .map((path) => path.replace(/\.md$/i, ""));
   return (
     <Rows title={t("settings.dailyNotes")}>
       <Row label={t("settings.dailyNotes.folder")}>
@@ -51,6 +64,20 @@ export function DailyNoteSettings() {
           onChange={(format) => set({ ...settings, format })}
         />
       </Row>
+      {templatesEnabled && (
+        <Row
+          label={t("settings.dailyNotes.template")}
+          hint={t("settings.dailyNotes.templateFields")}
+        >
+          <SettingSuggestText
+            label={t("settings.dailyNotes.template")}
+            value={settings.template}
+            suggestions={templates}
+            placeholder={t("settings.dailyNotes.noTemplate")}
+            onChange={(template) => set({ ...settings, template })}
+          />
+        </Row>
+      )}
     </Rows>
   );
 }

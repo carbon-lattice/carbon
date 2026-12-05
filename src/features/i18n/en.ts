@@ -304,7 +304,7 @@ export const en = {
   "modules.settings": "Settings of {name}",
   "modules.templates": "Templates",
   "modules.templates.about":
-    "Notes that new notes start from, such as the daily note",
+    "A folder of notes that new notes start from, such as the daily note",
   "notifications.clear": "Clear all",
   "notifications.dismiss": "Dismiss",
   "notifications.empty": "No notifications",
@@ -359,6 +359,9 @@ export const en = {
   "settings.dailyNotes": "Daily notes",
   "settings.dailyNotes.folder": "Folder",
   "settings.dailyNotes.format": "Date format",
+  "settings.dailyNotes.noTemplate": "None",
+  "settings.dailyNotes.template": "Template",
+  "settings.dailyNotes.templateFields": "{{date}} and {{title}} are filled in",
   "settings.dailyNotes.today": "Today: {path}",
   "settings.days": {
     one: "{count} day",
@@ -629,11 +632,9 @@ export const en = {
     other:
       "{key} was not renamed in {count} notes: they have the new name already, changed meanwhile or could not be written.",
   },
-  "templates.dailyNote": "Daily note",
-  "templates.fields": "{{date}} and {{title}} are filled in",
+  "templates.folder": "Folder of templates",
   "templates.noVault":
     "Templates are chosen for each vault: open one to choose them.",
-  "templates.none": "None",
   "theme.dark": "Theme: Dark",
   "theme.light": "Theme: Light",
   "theme.system": "Theme: Follow system",

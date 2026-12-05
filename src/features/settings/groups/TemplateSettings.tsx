@@ -5,35 +5,36 @@ import { useVaultSetting, useVaultTree } from "../use-vault-setting";
 import { Row, Rows } from "./SettingsRows";
 
 /**
- * The settings of the module of templates: the note a daily note starts
- * from, its `{{date}}` and `{{title}}` filled in. A setting of the open
- * vault, kept with the daily notes in `.carbon/config.json`. A group of
- * its own while the module is on.
+ * The settings of the module of templates: the folder they are kept in,
+ * whose notes are offered as the template of the daily notes. A setting
+ * of the open vault, which travels with it, as in `.carbon/config.json`.
+ * A group of its own while the module is on.
  */
 export function TemplateSettings() {
   const t = useT();
   const { vault } = useVaultSession();
-  const [settings, set] = useVaultSetting(
+  const [folder, set] = useVaultSetting(
     vault,
-    (v) => v.dailyNotes.settings(),
-    (v, value) => v.dailyNotes.setSettings(value),
-    "how daily notes are kept",
+    (v) => v.templates.folder(),
+    (v, value) => v.templates.setFolder(value),
+    "the folder of templates",
   );
-  const { notes } = useVaultTree(vault);
+  const { folders } = useVaultTree(vault);
   if (vault === null) {
     return <p className="px-1 text-faint">{t("templates.noVault")}</p>;
   }
-  if (settings === null) return null;
-  const templates = notes.map((path) => path.replace(/\.md$/i, ""));
+  if (folder === null) return null;
   return (
     <Rows>
-      <Row label={t("templates.dailyNote")} hint={t("templates.fields")}>
+      <Row label={t("templates.folder")}>
         <SettingSuggestText
-          label={t("templates.dailyNote")}
-          value={settings.template}
-          suggestions={templates}
-          placeholder={t("templates.none")}
-          onChange={(template) => set({ ...settings, template })}
+          label={t("templates.folder")}
+          value={folder}
+          suggestions={folders}
+          // The root, offered whatever is typed.
+          pinned={["/"]}
+          placeholder="/"
+          onChange={set}
         />
       </Row>
     </Rows>
