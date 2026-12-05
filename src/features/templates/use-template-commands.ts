@@ -21,7 +21,8 @@ import { pickTemplate } from "./use-template-picker";
  * - "Insert template": the template picked from the list goes in place
  *   of the selection, its fields filled in for this note and its
  *   frontmatter merged into the note's (`insertTemplate`), the cursor at
- *   its `{{cursor}}` or after it.
+ *   its `{{cursor}}` or after it. A note as yet untouched, with only the
+ *   text a new note starts with, takes the template in its place.
  * - "Insert current date" and "Insert current time", in the formats of
  *   the settings of templates.
  * - "Fill in fields in this note": its own `{{date}}`, `{{time}}`,
@@ -84,6 +85,7 @@ export function useTemplateCommands(
                     from,
                     to,
                     text,
+                    vault.notes.startText(path),
                   );
                   editor.dispatch({
                     changes,

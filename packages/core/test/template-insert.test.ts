@@ -2,8 +2,14 @@ import { describe, expect, test } from "bun:test";
 import { insertTemplate } from "../src/index";
 
 /** The note after the insert, with "|" where the cursor goes. */
-function apply(note: string, from: number, to: number, template: string) {
-  const { changes, cursor } = insertTemplate(note, from, to, template);
+function apply(
+  note: string,
+  from: number,
+  to: number,
+  template: string,
+  start?: string,
+) {
+  const { changes, cursor } = insertTemplate(note, from, to, template, start);
   let text = note;
   // From the end, so the offsets before each change stay right.
   for (const change of [...changes].reverse()) {
@@ -56,6 +62,24 @@ describe("insertTemplate", () => {
     expect(apply("x", 1, 1, " a{{cursor}}b")).toBe("x a|b");
     expect(apply("", 0, 0, "---\nk: 1\n---\n# {{cursor}}\n")).toBe(
       "---\nk: 1\n---\n# |\n",
+    );
+  });
+
+  test("an untouched note is replaced by the template whole", () => {
+    const start = "# Plan\n\n";
+    const template = "# Plan\n{{cursor}}\nText\n";
+    expect(apply(start, 8, 8, template, start)).toBe("# Plan\n|\nText\n");
+    // Tidied up since, as by formatting the note.
+    expect(apply("# Plan\n", 7, 7, template, start)).toBe("# Plan\n|\nText\n");
+    expect(apply("  \n", 1, 1, "---\na: 1\n---\nHi", start)).toBe(
+      "---\na: 1\n---\nHi|",
+    );
+  });
+
+  test("a note written in is not replaced", () => {
+    const start = "# Plan\n\n";
+    expect(apply("# Plan\n\nMine", 13, 13, " more", start)).toBe(
+      "# Plan\n\nMine more|",
     );
   });
 

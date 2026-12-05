@@ -56,6 +56,14 @@ export class Notes {
     this.newNoteText = make;
   }
 
+  /**
+   * The text a new note at `path` starts with (`setNewNoteText`): a note
+   * that has only this is as yet untouched.
+   */
+  startText(path: NotePath): string {
+    return this.newNoteText(path);
+  }
+
   /** Reads the text of a note. */
   async read(path: NotePath): Promise<string> {
     const { root, fs } = this.context;

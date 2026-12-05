@@ -24,6 +24,10 @@ export interface TemplateInsert {
  * note moves to just after it, as text has no place there. The cursor
  * goes where the template has `{{cursor}}` (`takeCursor`), else after it.
  *
+ * A note as yet untouched, empty or with only `start`, the text a new note
+ * starts with (as its name as a heading), is replaced by the template
+ * whole: it starts from the template instead, its heading not twice.
+ *
  * A frontmatter that does not parse, the note's or the template's, is
  * not merged: the template goes in as it is written, nothing of it lost.
  */
@@ -32,7 +36,15 @@ export function insertTemplate(
   from: number,
   to: number,
   template: string,
+  start = "",
 ): TemplateInsert {
+  if (note.trim() === "" || note.trim() === start.trim()) {
+    const { text, cursor } = takeCursor(template);
+    return {
+      changes: [{ from: 0, to: note.length, insert: text }],
+      cursor: cursor ?? text.length,
+    };
+  }
   const plain = (at: number, end: number): TemplateInsert => {
     const { text, cursor } = takeCursor(template);
     return {
