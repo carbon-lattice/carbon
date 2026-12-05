@@ -1,4 +1,4 @@
-import { footnote, noteComment } from "@carbon-lattice/core";
+import { footnote, highlightMark, noteComment } from "@carbon-lattice/core";
 import { describe, expect, test } from "bun:test";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { EditorSelection, EditorState } from "@codemirror/state";
@@ -7,6 +7,7 @@ import {
   toggleBold,
   toggleInlineCode,
   toggleItalic,
+  toggleHighlight,
   toggleStrikethrough,
   toggleSubscript,
   toggleSuperscript,
@@ -48,7 +49,7 @@ function run(command: FormatCommand, doc: string): string {
     extensions: [
       markdown({
         base: markdownLanguage,
-        extensions: [noteComment, footnote],
+        extensions: [highlightMark, noteComment, footnote],
       }),
     ],
   });
@@ -70,7 +71,7 @@ function all(command: FormatCommand, doc: string): string {
     extensions: [
       markdown({
         base: markdownLanguage,
-        extensions: [noteComment, footnote],
+        extensions: [highlightMark, noteComment, footnote],
       }),
     ],
   });
@@ -84,6 +85,8 @@ describe("inline marks", () => {
     expect(run(toggleBold, "a **[word]** b")).toBe("a [word] b");
     expect(run(toggleItalic, "[x]")).toBe("*[x]*");
     expect(run(toggleStrikethrough, "[x]")).toBe("~~[x]~~");
+    expect(run(toggleHighlight, "[x]")).toBe("==[x]==");
+    expect(run(toggleHighlight, "==[x]==")).toBe("[x]");
     expect(run(toggleInlineCode, "[x]")).toBe("`[x]`");
   });
 
@@ -107,6 +110,7 @@ describe("inline marks", () => {
     expect(run(toggleBold, "a **wo|rd** b")).toBe("a wo|rd b");
     expect(run(toggleItalic, "*wo|rd*")).toBe("wo|rd");
     expect(run(toggleStrikethrough, "~~a|~~")).toBe("a|");
+    expect(run(toggleHighlight, "==wo|rd==")).toBe("wo|rd");
     expect(run(toggleInlineCode, "`co|de`")).toBe("co|de");
   });
 });
@@ -213,6 +217,7 @@ test("does nothing in a note that cannot be edited", () => {
 describe("clearFormatting", () => {
   test("takes inline marks off the selection", () => {
     expect(run(clearFormatting, "[a **b** *c* ~~d~~ `e`]")).toBe("[a b c d e]");
+    expect(run(clearFormatting, "[a ==b==]")).toBe("[a b]");
   });
 
   test("takes the marks around the cursor off", () => {

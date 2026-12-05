@@ -72,6 +72,14 @@ export const SHORTCUTS = [
     inNote,
   },
   {
+    id: "editor.highlight",
+    label: "format.highlight",
+    fallback: "",
+    section: "editor",
+    command,
+    inNote,
+  },
+  {
     id: "editor.inlineCode",
     label: "format.code",
     fallback: "",

@@ -184,6 +184,7 @@ export const en = {
   "format.frame": "Accent frame",
   "format.heading": "Heading",
   "format.headingLevel": "Heading {level}",
+  "format.highlight": "Highlight",
   "format.italic": "Italic",
   "format.footnote": "Footnote",
   "format.link": "Link",

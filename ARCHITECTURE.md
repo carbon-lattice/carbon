@@ -150,6 +150,7 @@ my-vault/
 ### 4.2 Markdown flavor
 
 - CommonMark + GFM (tables, task lists, strikethrough)
+- Highlights, as in Obsidian: `==text==`, exactly two `=` on each side, read as strikethrough is (`parser/highlight-mark.ts`); the editor draws them on a tint of the accent
 - Wiki links: `[[Note]]`, `[[Note|alias]]`, `[[Note#Heading]]`
 - Embeds: `![[Note]]`, `![[Note#Heading]]`, `![[Note#^id]]` draw that note, section or block in place (editor only; the index sees a wiki link). An embed alone on its line is a block of its own, from a state field as tables are; while the cursor is on its line, that line is the bar of the box and its Markdown is edited there, the note below. A click on the name in the bar opens the note, one on the heading opens it at that heading
 - Block ids, as in Obsidian: `^id` at the end of a paragraph or list item, or alone on the line under a quote, table or code block, names that block for `[[Note#^id]]`. Blocks are found on demand from the text (`noteBlocks`, `fragmentRange` in `parser/blocks.ts`), not stored in the index

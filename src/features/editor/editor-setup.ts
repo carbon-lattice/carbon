@@ -10,6 +10,7 @@ import {
   blockId,
   footnote,
   hashtag,
+  highlightMark,
   noteComment,
   wikiLink,
 } from "@carbon-lattice/core";
@@ -180,12 +181,19 @@ export function noteExtensions(
     // GitHub Flavored Markdown: tables, task lists, strikethrough.
     // The language of a code block is loaded when one first uses it,
     // found by its name or by the file the fence names.
-    // Wiki links, tags, block ids, comments and footnotes come from the core: one grammar for the
+    // Highlights, wiki links, tags, block ids, comments and footnotes come from the core: one grammar for the
     // editor and the index (ADR-012).
     markdown({
       base: markdownLanguage,
       codeLanguages: codeLanguage,
-      extensions: [wikiLink, hashtag, blockId, noteComment, footnote],
+      extensions: [
+        highlightMark,
+        wikiLink,
+        hashtag,
+        blockId,
+        noteComment,
+        footnote,
+      ],
       // Its Enter adds a blank line in a loose list: ours does not.
       addKeymap: false,
     }),

@@ -138,5 +138,6 @@ export const INLINE_MARKS: Record<string, string> = {
   Emphasis: "EmphasisMark",
   StrongEmphasis: "EmphasisMark",
   Strikethrough: "StrikethroughMark",
+  Highlight: "HighlightMark",
   InlineCode: "CodeMark",
 };

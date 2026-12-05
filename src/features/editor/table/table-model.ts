@@ -164,6 +164,7 @@ const INLINE_TAGS: Record<string, string> = {
   StrongEmphasis: "strong",
   Emphasis: "em",
   Strikethrough: "del",
+  Highlight: "mark",
   InlineCode: "code",
   Link: "a",
 };
@@ -172,6 +173,7 @@ const INLINE_TAGS: Record<string, string> = {
 const HIDDEN = new Set([
   "EmphasisMark",
   "StrikethroughMark",
+  "HighlightMark",
   "CodeMark",
   "LinkMark",
   "URL",

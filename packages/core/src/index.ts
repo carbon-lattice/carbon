@@ -73,6 +73,7 @@ export { wikiLink } from "./parser/wiki-link";
 export { hashtag, isTagLabel } from "./parser/hashtag";
 export { blockId, isBlockId } from "./parser/block-id";
 export { noteComment } from "./parser/note-comment";
+export { highlightMark, highlightTag } from "./parser/highlight-mark";
 export { footnote, footnoteText, noteFootnotes } from "./parser/footnote";
 export type { FootnoteDefinition, NoteFootnotes } from "./parser/footnote";
 export {

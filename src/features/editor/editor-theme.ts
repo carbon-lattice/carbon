@@ -1,6 +1,7 @@
 import { HighlightStyle } from "@codemirror/language";
 import { EditorView } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
+import { highlightTag } from "@carbon-lattice/core";
 
 /**
  * A size of the note text, given as it is at the default text size of
@@ -90,6 +91,13 @@ export const markdownHighlight = HighlightStyle.define([
     color: "var(--cb-faint)",
   },
   { tag: tags.link, color: "var(--cb-link)" },
+  // Highlighted text, "==…==": a tint of the accent behind it, which
+  // follows the accent chosen and reads in either theme. Color only, so
+  // the text takes the same room marked or not.
+  {
+    tag: highlightTag,
+    backgroundColor: "color-mix(in srgb, var(--cb-accent) 30%, transparent)",
+  },
   // Tags, "#" included: a quiet chip.
   {
     tag: tags.special(tags.labelName),

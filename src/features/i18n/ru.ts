@@ -179,6 +179,7 @@ export const ru: Record<keyof typeof en, Message> = {
   "format.frame": "Акцентная рамка",
   "format.heading": "Заголовок",
   "format.headingLevel": "Заголовок {level}",
+  "format.highlight": "Выделение",
   "format.italic": "Курсив",
   "format.footnote": "Сноска",
   "format.link": "Ссылка",

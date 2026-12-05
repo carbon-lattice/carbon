@@ -33,10 +33,12 @@ const ITALIC: InlineMark = { mark: "*", node: "Emphasis" };
 
 const STRIKE: InlineMark = { mark: "~~", node: "Strikethrough" };
 
+const HIGHLIGHT: InlineMark = { mark: "==", node: "Highlight" };
+
 const CODE: InlineMark = { mark: "`", node: "InlineCode" };
 
 /**
- * Bold, italic, strikethrough or inline code on each selection: around
+ * Bold, italic, strikethrough, highlight or inline code on each selection: around
  * the selected text; at a cursor inside a word, around the word; on an
  * empty line, around a word to type over (`formatPlaceholder`); else a
  * pair of marks with the cursor between them. In text that has the mark
@@ -158,6 +160,8 @@ export const toggleItalic = toggleInline(ITALIC);
 
 export const toggleStrikethrough = toggleInline(STRIKE);
 
+export const toggleHighlight = toggleInline(HIGHLIGHT);
+
 export const toggleInlineCode = toggleInline(CODE);
 
 /** An HTML tag around text, for what Markdown has no mark of its own. */
@@ -252,6 +256,7 @@ const CLEARED = new Set([
   "StrongEmphasis",
   "Emphasis",
   "Strikethrough",
+  "Highlight",
   "InlineCode",
 ]);
 

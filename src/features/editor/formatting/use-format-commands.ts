@@ -16,6 +16,7 @@ import {
 import {
   clearFormatting,
   toggleBold,
+  toggleHighlight,
   toggleInlineCode,
   toggleItalic,
   toggleStrikethrough,
@@ -29,6 +30,7 @@ const FORMATS: readonly [ShortcutId, FormatCommand][] = [
   ["editor.bold", toggleBold],
   ["editor.italic", toggleItalic],
   ["editor.strikethrough", toggleStrikethrough],
+  ["editor.highlight", toggleHighlight],
   ["editor.inlineCode", toggleInlineCode],
   ["editor.subscript", toggleSubscript],
   ["editor.superscript", toggleSuperscript],

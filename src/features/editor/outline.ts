@@ -252,6 +252,7 @@ const MARKS = new Set([
   "EmphasisMark",
   "CodeMark",
   "StrikethroughMark",
+  "HighlightMark",
   "LinkMark",
   "URL",
   "LinkTitle",

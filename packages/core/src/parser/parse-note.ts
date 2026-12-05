@@ -5,19 +5,22 @@ import { findFrontmatter, parseFrontmatter, unique } from "./frontmatter";
 import { blockId } from "./block-id";
 import { footnote } from "./footnote";
 import { hashtag } from "./hashtag";
+import { highlightMark } from "./highlight-mark";
 import { noteComment } from "./note-comment";
 import { wikiLink } from "./wiki-link";
 
 /**
  * The Markdown grammar of Carbon: the one the editor uses (GFM with
  * subscript, superscript and emoji, as in `@codemirror/lang-markdown`)
- * plus wiki links, tags, block ids, comments and footnotes (ADR-012).
+ * plus highlights, wiki links, tags, block ids, comments and footnotes
+ * (ADR-012).
  */
 export const markdownParser = parser.configure([
   GFM,
   Subscript,
   Superscript,
   Emoji,
+  highlightMark,
   wikiLink,
   hashtag,
   blockId,
@@ -308,6 +311,7 @@ const SYNTAX = new Set([
   "CodeMark",
   "CodeInfo",
   "StrikethroughMark",
+  "HighlightMark",
   "SubscriptMark",
   "SuperscriptMark",
   "LinkMark",

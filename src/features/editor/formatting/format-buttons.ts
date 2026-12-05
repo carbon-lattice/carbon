@@ -3,6 +3,7 @@ import { type FormatBarSize } from "./format-bar-size";
 import {
   clearFormatting,
   toggleBold,
+  toggleHighlight,
   toggleInlineCode,
   toggleItalic,
   toggleStrikethrough,
@@ -25,6 +26,7 @@ import {
   CodeBlockIcon,
   FootnoteIcon,
   HeadingIcon,
+  HighlightIcon,
   InlineCodeIcon,
   InsertLinkIcon,
   ItalicIcon,
@@ -61,6 +63,11 @@ export const GROUPS: FormatButton[][] = [
       label: "format.strikethrough",
       command: toggleStrikethrough,
       icon: StrikethroughIcon,
+    },
+    {
+      label: "format.highlight",
+      command: toggleHighlight,
+      icon: HighlightIcon,
     },
     {
       label: "format.code",

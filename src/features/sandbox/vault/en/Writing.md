@@ -4,7 +4,7 @@ Carbon writes plain Markdown. In live preview the marks hide once the cursor lea
 
 ## Text
 
-**Bold**, _italic_, ~~struck through~~, `inline code` and [a link to the web](https://commonmark.org).
+**Bold**, _italic_, ~~struck through~~, ==highlighted==, `inline code` and [a link to the web](https://commonmark.org).
 
 Footnotes show as numbers[^1]: rest the mouse on one to read it, click it to go to it. A footnote can be written in place, too.^[Like this one.]
 

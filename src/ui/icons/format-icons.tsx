@@ -23,6 +23,12 @@ export const StrikethroughIcon = createIcon(
   <path d="M2.75 8h10.5M11 4.75c-.4-1.2-1.55-2-3-2-1.75 0-3 .95-3 2.3 0 .8.4 1.4 1.2 1.85M5 11.1c.35 1.3 1.55 2.15 3.1 2.15 1.9 0 3.15-1 3.15-2.45 0-.5-.15-.95-.45-1.3" />,
 );
 
+/** A marker over a line: highlighted text. */
+export const HighlightIcon = createIcon(
+  "HighlightIcon",
+  <path d="M9.75 2.75l3.5 3.5L8 11.5 4.5 8zM4.5 8l-1 3.5 1 1 3.5-1M2.5 14h11" />,
+);
+
 export const InlineCodeIcon = createIcon(
   "InlineCodeIcon",
   <path d="M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5" />,

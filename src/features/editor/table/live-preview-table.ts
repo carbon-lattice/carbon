@@ -155,6 +155,11 @@ export const tablePreview = [
     },
     ".cm-table strong": { fontWeight: "600" },
     ".cm-table del": { color: "var(--cb-faint)" },
+    // As `highlightTag` is drawn in the text, not the yellow of the page.
+    ".cm-table mark": {
+      color: "inherit",
+      backgroundColor: "color-mix(in srgb, var(--cb-accent) 30%, transparent)",
+    },
     ".cm-table .cm-table-link": { color: "var(--cb-link)" },
     // The selection of the page would tint each cell apart, the gaps
     // between them dark, and the empty box beside the table: none of it.
