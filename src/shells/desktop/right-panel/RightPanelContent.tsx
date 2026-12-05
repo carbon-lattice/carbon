@@ -23,6 +23,7 @@ import {
 } from "../../../ui/icons";
 import { HistoryPanel } from "../../../features/history/HistoryPanel";
 import { historyEnabledPreference } from "../../../features/history/history-options";
+import { graphEnabledPreference } from "../../../features/graph/graph-options";
 import { LocalGraphView } from "../graph-views";
 
 interface RightPanelProps {
@@ -37,13 +38,14 @@ interface RightPanelProps {
 
 /**
  * The panel at the right of the note: empty while no note is open. The
- * history of versions is left out while that module is off; the panel
- * then shows the outline in its place.
+ * history of versions and the local graph are left out while their
+ * module is off; the panel then shows the outline in their place.
  */
 export function RightPanelContent(shown: RightPanelProps) {
   const history = historyEnabledPreference.use();
+  const graph = graphEnabledPreference.use();
   const props =
-    !history && shown.view === "history"
+    (!history && shown.view === "history") || (!graph && shown.view === "graph")
       ? { ...shown, view: "outline" as const }
       : shown;
   return props.path === null ? (
@@ -96,6 +98,7 @@ function RightPanelFrame({
 }) {
   const t = useT();
   const history = historyEnabledPreference.use();
+  const graph = graphEnabledPreference.use();
   return (
     <aside
       aria-label={t("shell.rightPanel")}
@@ -123,11 +126,15 @@ function RightPanelFrame({
               icon: BacklinksIcon,
               count: backlinks,
             },
-            {
-              view: "graph",
-              label: t("shell.graph"),
-              icon: GraphIcon,
-            },
+            ...(graph
+              ? [
+                  {
+                    view: "graph" as const,
+                    label: t("shell.graph"),
+                    icon: GraphIcon,
+                  },
+                ]
+              : []),
             ...(history
               ? [
                   {

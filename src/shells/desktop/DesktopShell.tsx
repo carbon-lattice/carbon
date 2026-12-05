@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo } from "react";
 import { useCommands } from "../../features/commands/commands";
 import { onHistoryPanelAsked } from "../../features/history/history-preview";
 import { historyEnabledPreference } from "../../features/history/history-options";
+import { graphEnabledPreference } from "../../features/graph/graph-options";
 import { useT } from "../../features/i18n/i18n";
 import { useAppSettings } from "../../features/settings/app-settings";
 import {
@@ -145,7 +146,10 @@ export function DesktopShell({
   useContextMenuGuard();
   // Hidden from the menu of the right button on the top row.
   const hiddenButtons = hiddenTopRowButtonsPreference.use();
+  const graphEnabled = graphEnabledPreference.use();
   const shownButton = (id: TopRowButtonId) => !hiddenButtons.includes(id);
+  // The graph's button not while its module is off.
+  const graphButton = graphEnabled && !hiddenButtons.includes("graph");
   useTabFocusGuard();
   useEmojiChooserGuard();
   useClickFocusGuard();
@@ -211,11 +215,15 @@ export function DesktopShell({
           title: t("shell.toggleBacklinks"),
           run: () => toggleRightView("backlinks"),
         },
-        {
-          id: "shell.localGraph",
-          title: t("shell.toggleLocalGraph"),
-          run: () => toggleRightView("graph"),
-        },
+        ...(graphEnabled
+          ? [
+              {
+                id: "shell.localGraph",
+                title: t("shell.toggleLocalGraph"),
+                run: () => toggleRightView("graph"),
+              },
+            ]
+          : []),
         ...(historyEnabled
           ? [
               {
@@ -279,6 +287,7 @@ export function DesktopShell({
       t,
       vault,
       historyEnabled,
+      graphEnabled,
       toggleSidebar,
       toggleRightPanel,
       toggleRightView,
@@ -318,11 +327,11 @@ export function DesktopShell({
         }
         tools={
           vault !== null &&
-          (shownButton("graph") ||
+          (graphButton ||
             shownButton("calendar") ||
             shownButton("notifications")) ? (
             <>
-              {shownButton("graph") && <GraphButton />}
+              {graphButton && <GraphButton />}
               {/* Planned: greyed out until the calendar is there. */}
               {shownButton("calendar") && <CalendarButton />}
               {shownButton("notifications") && <NotificationsButton />}

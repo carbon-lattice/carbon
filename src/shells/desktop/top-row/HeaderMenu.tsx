@@ -21,6 +21,7 @@ import {
   setTopRowButtonShown,
   type TopRowButtonId,
 } from "../../../features/settings/top-row-buttons";
+import { graphEnabledPreference } from "../../../features/graph/graph-options";
 
 interface Item {
   id: TopRowButtonId;
@@ -96,6 +97,11 @@ const GROUPS: readonly (readonly Item[])[] = [
 export function HeaderMenu({ enabled }: { enabled: boolean }) {
   const t = useT();
   const hidden = hiddenTopRowButtonsPreference.use();
+  // The graph's button not while its module is off.
+  const graph = graphEnabledPreference.use();
+  const groups = GROUPS.map((items) =>
+    items.filter(({ id }) => graph || id !== "graph"),
+  );
   /** Where the menu was asked for, while it is open. */
   const [at, setAt] = useState<{ x: number; y: number } | null>(null);
 
@@ -135,7 +141,7 @@ export function HeaderMenu({ enabled }: { enabled: boolean }) {
         }}
       >
         <MenuLabel>{t("topRow.buttons")}</MenuLabel>
-        {GROUPS.map((items, index) => (
+        {groups.map((items, index) => (
           <Fragment key={items[0].id}>
             {index > 0 && <MenuSeparator />}
             {items.map(({ id, label, icon }) => (

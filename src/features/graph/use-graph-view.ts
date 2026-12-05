@@ -2,6 +2,7 @@ import { useEffect, useMemo } from "react";
 import { useCommands } from "../commands/commands";
 import { useT } from "../i18n/i18n";
 import { createSignal, useSignal } from "../../lib/signal";
+import { graphEnabledPreference } from "./graph-options";
 
 /** The command that shows or hides the graph of the whole vault. */
 export const TOGGLE_GRAPH = "graph.toggle";
@@ -41,16 +42,24 @@ export interface GraphViewState {
 
 /**
  * Whether the graph is shown, and the command that shows or hides it, for
- * the note area of an open vault; the graph is hidden as the vault closes.
+ * the note area of an open vault; the graph is hidden as the vault closes,
+ * and as its module is turned off, which takes the command away too.
  */
 export function useGraphView(): GraphViewState {
   const t = useT();
-  const shown = useGraphOpen();
+  const enabled = graphEnabledPreference.use();
+  const shown = useGraphOpen() && enabled;
   useEffect(() => closeGraph, []);
+  useEffect(() => {
+    if (!enabled) closeGraph();
+  }, [enabled]);
   useCommands(
     useMemo(
-      () => [{ id: TOGGLE_GRAPH, title: t("graph.toggle"), run: toggleGraph }],
-      [t],
+      () =>
+        enabled
+          ? [{ id: TOGGLE_GRAPH, title: t("graph.toggle"), run: toggleGraph }]
+          : [],
+      [t, enabled],
     ),
   );
   return { open: shown, toggle: toggleGraph, close: closeGraph };

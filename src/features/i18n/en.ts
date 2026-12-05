@@ -301,6 +301,9 @@ export const en = {
   "modules.dailyNotes": "Daily notes",
   "modules.dailyNotes.about":
     "A note for each day, named by its date; today's opens from the toolbar",
+  "modules.graph": "Graph",
+  "modules.graph.about":
+    "The links between notes as a map: of the whole vault and around the open note",
   "modules.history": "Version history",
   "modules.history.about":
     "Keeps earlier versions of notes as you edit them, to compare and bring back",

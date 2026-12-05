@@ -305,6 +305,9 @@ export const ru: Record<keyof typeof en, Message> = {
   "modules.dailyNotes": "Ежедневные заметки",
   "modules.dailyNotes.about":
     "Заметка на каждый день с датой в названии; сегодняшняя открывается с панели инструментов",
+  "modules.graph": "Граф",
+  "modules.graph.about":
+    "Связи заметок в виде карты: всего хранилища и вокруг открытой заметки",
   "modules.history": "История версий",
   "modules.history.about":
     "Сохраняет прежние версии заметок по мере правки, чтобы сравнить и вернуть",
