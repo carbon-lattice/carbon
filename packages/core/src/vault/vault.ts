@@ -253,8 +253,8 @@ export class Vault {
     this.notes = new Notes(context, rewriter);
     this.folders = new Folders(context, rewriter);
     this.attachments = new Attachments(context);
-    this.dailyNotes = new DailyNotes(context, this.notes);
     this.templates = new Templates(context);
+    this.dailyNotes = new DailyNotes(context, this.notes, this.templates);
     const index = () =>
       this.store ??
       Promise.reject(

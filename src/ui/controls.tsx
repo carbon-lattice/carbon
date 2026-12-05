@@ -140,13 +140,15 @@ export function SettingText({
  * A line of text with suggestions under it as it is typed, as the folders
  * of the vault: any text may be written, a suggestion only saves typing.
  * Taken as a suggestion is picked, as it loses the focus or on Enter.
- * `pinned` are offered first whatever is typed, as "/" for the root.
+ * `pinned` are offered first whatever is typed, as "/" for the root;
+ * `describe` adds a faint line beside an item, as what a format gives.
  */
 export function SettingSuggestText({
   label,
   value,
   suggestions,
   pinned = [],
+  describe,
   placeholder,
   onChange,
 }: {
@@ -154,6 +156,7 @@ export function SettingSuggestText({
   value: string;
   suggestions: readonly string[];
   pinned?: readonly string[];
+  describe?: (item: string) => string;
   placeholder?: string;
   onChange: (value: string) => void;
 }) {
@@ -210,9 +213,14 @@ export function SettingSuggestText({
                 <Autocomplete.Item
                   key={item}
                   value={item}
-                  className="cursor-default truncate rounded-sm px-2 py-1 outline-none select-none data-highlighted:bg-raise"
+                  className="flex cursor-default justify-between gap-4 rounded-sm px-2 py-1 outline-none select-none data-highlighted:bg-raise"
                 >
-                  {item}
+                  <span className="truncate">{item}</span>
+                  {describe !== undefined && (
+                    <span className="shrink-0 text-faint">
+                      {describe(item)}
+                    </span>
+                  )}
                 </Autocomplete.Item>
               )}
             </Autocomplete.List>

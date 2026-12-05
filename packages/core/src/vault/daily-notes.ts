@@ -1,9 +1,11 @@
 import type { NotePath } from "../types";
 import { VaultError } from "../errors";
 import { CONFIG_FILE, readVaultConfig, writeVaultConfig } from "./config";
+import { formatDay } from "./date-format";
 import type { VaultContext } from "./entries";
 import type { Notes } from "./notes";
 import { normalizePath, resolveNewInVault } from "./path";
+import { fillTemplate, type Templates } from "./templates";
 
 /**
  * How the daily notes of a vault are kept, a setting of the vault: in
@@ -40,6 +42,7 @@ export class DailyNotes {
   constructor(
     private readonly context: Pick<VaultContext, "root" | "fs" | "own">,
     private readonly notes: Notes,
+    private readonly templates: Templates,
   ) {}
 
   /**
@@ -65,7 +68,7 @@ export class DailyNotes {
 
   /**
    * The daily note of the day `day`, made if it is not there yet: with
-   * the text of the template, its `{{date}}` and `{{title}}` filled in, or
+   * the text of the template, its fields filled in (`fillTemplate`), or
    * as any new note starts without one. A template that cannot be read is
    * left out, as the template at all with `template: false` (the module of
    * templates turned off). Rejects if the note cannot be made.
@@ -105,35 +108,11 @@ export class DailyNotes {
     const template = /\.md$/i.test(name) ? name : `${name}.md`;
     try {
       const text = await this.notes.read(normalizePath(template) ?? template);
-      return fillTemplate(text, path, day);
+      return fillTemplate(text, path, day, await this.templates.settings());
     } catch {
       return undefined;
     }
   }
-}
-
-/**
- * `day` written as `format` says: YYYY the year, YY its last two digits,
- * MM and M the month, DD and D the day of the month, with and without a
- * zero before a single digit. What is in [brackets] is written as it is,
- * the brackets left out; anything else too. A "/" makes folders, as
- * "YYYY/MM/YYYY-MM-DD".
- */
-export function formatDay(format: string, day: Date): string {
-  const two = (value: number) => String(value).padStart(2, "0");
-  const year = String(day.getFullYear());
-  const tokens: Record<string, string> = {
-    YYYY: year,
-    YY: year.slice(-2),
-    MM: two(day.getMonth() + 1),
-    M: String(day.getMonth() + 1),
-    DD: two(day.getDate()),
-    D: String(day.getDate()),
-  };
-  return format.replace(
-    /\[([^\]]*)\]|YYYY|YY|MM|M|DD|D/g,
-    (token, literal: string | undefined) => literal ?? tokens[token] ?? token,
-  );
 }
 
 /**
@@ -149,14 +128,6 @@ export function dailyNotePath(
     normalizePath(formatDay(settings.format, day)) ??
     formatDay(DEFAULT_DAILY_NOTE_SETTINGS.format, day);
   return `${folder === "" ? "" : `${folder}/`}${name}.md`;
-}
-
-/** `{{date}}` and `{{title}}` of a template, filled in for a note. */
-function fillTemplate(text: string, path: NotePath, day: Date): string {
-  const title = (path.split("/").pop() ?? path).replace(/\.md$/i, "");
-  return text
-    .replaceAll("{{date}}", formatDay("YYYY-MM-DD", day))
-    .replaceAll("{{title}}", title);
 }
 
 /** The settings as stored, each one missing or wrong as by default. */

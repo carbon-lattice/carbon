@@ -378,7 +378,8 @@ export const en = {
   "settings.dailyNotes.format": "Date format",
   "settings.dailyNotes.noTemplate": "None",
   "settings.dailyNotes.template": "Template",
-  "settings.dailyNotes.templateFields": "{{date}} and {{title}} are filled in",
+  "settings.dailyNotes.templateFields":
+    "{{date}}, {{time}} and {{title}} are filled in",
   "settings.dailyNotes.today": "Today: {path}",
   "settings.days": {
     one: "{count} day",
@@ -649,7 +650,9 @@ export const en = {
     other:
       "{key} was not renamed in {count} notes: they have the new name already, changed meanwhile or could not be written.",
   },
+  "templates.dateFormat": "Date format",
   "templates.folder": "Folder of templates",
+  "templates.timeFormat": "Time format",
   "theme.dark": "Theme: Dark",
   "theme.light": "Theme: Light",
   "theme.system": "Theme: Follow system",

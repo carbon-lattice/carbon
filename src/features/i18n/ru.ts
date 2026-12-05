@@ -383,7 +383,8 @@ export const ru: Record<keyof typeof en, Message> = {
   "settings.dailyNotes.format": "Формат даты",
   "settings.dailyNotes.noTemplate": "Нет",
   "settings.dailyNotes.template": "Шаблон",
-  "settings.dailyNotes.templateFields": "{{date}} и {{title}} подставляются",
+  "settings.dailyNotes.templateFields":
+    "{{date}}, {{time}} и {{title}} подставляются",
   "settings.dailyNotes.today": "Сегодня: {path}",
   "settings.days": {
     one: "{count} день",
@@ -691,7 +692,9 @@ export const ru: Record<keyof typeof en, Message> = {
     other:
       "{key} не переименовано в {count} заметки: в них уже есть новое имя, они изменились за это время или их не удалось записать.",
   },
+  "templates.dateFormat": "Формат даты",
   "templates.folder": "Папка шаблонов",
+  "templates.timeFormat": "Формат времени",
   "theme.dark": "Тема: тёмная",
   "theme.light": "Тема: светлая",
   "theme.system": "Тема: как в системе",

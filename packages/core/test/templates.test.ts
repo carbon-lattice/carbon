@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { Vault } from "../src/index";
+import { DEFAULT_TEMPLATE_SETTINGS, formatDate, Vault } from "../src/index";
 import { createMemoryPlatform } from "./fakes";
 
 async function openVault(config?: unknown) {
@@ -32,5 +32,51 @@ describe("vault.templates", () => {
       expect(await vault.templates.folder()).toBe("");
       vault.close();
     }
+  });
+
+  test("the formats of the date and time by default", async () => {
+    const vault = await openVault();
+    expect(await vault.templates.settings()).toEqual(DEFAULT_TEMPLATE_SETTINGS);
+    vault.close();
+  });
+
+  test("an empty format or one of the wrong type is the default", async () => {
+    const vault = await openVault({
+      templates: { dateFormat: " ", timeFormat: 5 },
+    });
+    expect(await vault.templates.settings()).toEqual(DEFAULT_TEMPLATE_SETTINGS);
+    vault.close();
+  });
+
+  test("setting the folder keeps the formats", async () => {
+    const vault = await openVault();
+    await vault.templates.setSettings({
+      folder: "",
+      dateFormat: "DD.MM.YYYY",
+      timeFormat: "h:mm A",
+    });
+    await vault.templates.setFolder("Templates");
+    expect(await vault.templates.settings()).toEqual({
+      folder: "Templates",
+      dateFormat: "DD.MM.YYYY",
+      timeFormat: "h:mm A",
+    });
+    vault.close();
+  });
+});
+
+describe("formatDate", () => {
+  const MORNING = new Date(2026, 11, 3, 9, 5, 7);
+  const EVENING = new Date(2026, 11, 3, 0, 30);
+  test.each([
+    ["HH:mm", MORNING, "09:05"],
+    ["H:m:s", MORNING, "9:5:7"],
+    ["HH:mm:ss", MORNING, "09:05:07"],
+    ["h:mm A", EVENING, "12:30 AM"],
+    ["hh:mm a", new Date(2026, 11, 3, 13, 0), "01:00 pm"],
+    ["YYYY-MM-DD HH:mm", MORNING, "2026-12-03 09:05"],
+    ["[at] HH", MORNING, "at 09"],
+  ])("%p is %p", (format, date, expected) => {
+    expect(formatDate(format, date)).toBe(expected);
   });
 });

@@ -36,14 +36,15 @@ export type { NewNoteLocation } from "./vault/new-notes";
 export {
   dailyNotePath,
   DEFAULT_DAILY_NOTE_SETTINGS,
-  formatDay,
 } from "./vault/daily-notes";
+export { formatDate, formatDay } from "./vault/date-format";
 export type {
   DailyNote,
   DailyNotes,
   DailyNoteSettings,
 } from "./vault/daily-notes";
-export type { Templates } from "./vault/templates";
+export { DEFAULT_TEMPLATE_SETTINGS } from "./vault/templates";
+export type { Templates, TemplateSettings } from "./vault/templates";
 export { Autosave } from "./vault/autosave";
 export type { AutosaveOptions, SaveState } from "./vault/autosave";
 export type { Notes } from "./vault/notes";

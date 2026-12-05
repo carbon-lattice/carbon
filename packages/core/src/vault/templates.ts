@@ -1,6 +1,25 @@
+import type { NotePath } from "../types";
 import { CONFIG_FILE, readVaultConfig, writeVaultConfig } from "./config";
+import { formatDate } from "./date-format";
 import type { VaultContext } from "./entries";
 import { normalizePath } from "./path";
+
+/**
+ * The settings of the templates, a setting of the vault: the folder they
+ * are kept in, from the root ("" for the root itself), and the formats
+ * `{{date}}` and `{{time}}` are written by (`formatDate`).
+ */
+export interface TemplateSettings {
+  folder: string;
+  dateFormat: string;
+  timeFormat: string;
+}
+
+export const DEFAULT_TEMPLATE_SETTINGS: TemplateSettings = {
+  folder: "",
+  dateFormat: "YYYY-MM-DD",
+  timeFormat: "HH:mm",
+};
 
 /** The key of the settings in `.carbon/config.json`. */
 const CONFIG_KEY = "templates";
@@ -15,24 +34,68 @@ export class Templates {
   ) {}
 
   /**
-   * The folder of the templates, from the root ("" for the root itself,
-   * until set), as `.carbon/config.json` says: read each time, so a
-   * change made by hand or on another device counts at once.
+   * The settings of the templates, as `.carbon/config.json` says: read
+   * each time, so a change made by hand or on another device counts at
+   * once.
    */
-  async folder(): Promise<string> {
+  async settings(): Promise<TemplateSettings> {
     const config = await readVaultConfig(this.context.root, this.context.fs);
-    const stored = config[CONFIG_KEY];
-    const folder =
-      typeof stored === "object" && stored !== null
-        ? (stored as Record<string, unknown>).folder
-        : undefined;
-    return typeof folder === "string" ? (normalizePath(folder) ?? "") : "";
+    return parseTemplateSettings(config[CONFIG_KEY]);
   }
 
-  /** Sets the folder of the templates, in `.carbon/config.json`. */
-  async setFolder(folder: string): Promise<void> {
+  /** Sets the settings of the templates, in `.carbon/config.json`. */
+  async setSettings(settings: TemplateSettings): Promise<void> {
     const { root, fs, own } = this.context;
-    await writeVaultConfig(root, fs, CONFIG_KEY, { folder });
+    await writeVaultConfig(root, fs, CONFIG_KEY, settings);
     await own.wrote(`${root}/${CONFIG_FILE}`);
   }
+
+  /** The folder of the templates, from the root ("" for the root). */
+  async folder(): Promise<string> {
+    return (await this.settings()).folder;
+  }
+
+  /** Sets the folder of the templates, the other settings kept. */
+  async setFolder(folder: string): Promise<void> {
+    await this.setSettings({ ...(await this.settings()), folder });
+  }
+}
+
+/**
+ * The fields of a template filled in for the note at `path` made at
+ * `date`: `{{title}}` its name, `{{date}}` and `{{time}}` written by the
+ * formats of `settings`.
+ */
+export function fillTemplate(
+  text: string,
+  path: NotePath,
+  date: Date,
+  settings: Pick<TemplateSettings, "dateFormat" | "timeFormat">,
+): string {
+  const title = (path.split("/").pop() ?? path).replace(/\.md$/i, "");
+  return text
+    .replaceAll("{{date}}", formatDate(settings.dateFormat, date))
+    .replaceAll("{{time}}", formatDate(settings.timeFormat, date))
+    .replaceAll("{{title}}", title);
+}
+
+/** The settings as stored, each one missing or wrong as by default. */
+function parseTemplateSettings(value: unknown): TemplateSettings {
+  const stored =
+    typeof value === "object" && value !== null
+      ? (value as Record<string, unknown>)
+      : {};
+  // A format left empty writes nothing: the default one instead.
+  const format = (key: "dateFormat" | "timeFormat") => {
+    const got = stored[key];
+    return typeof got === "string" && got.trim() !== ""
+      ? got
+      : DEFAULT_TEMPLATE_SETTINGS[key];
+  };
+  const folder = stored.folder;
+  return {
+    folder: typeof folder === "string" ? (normalizePath(folder) ?? "") : "",
+    dateFormat: format("dateFormat"),
+    timeFormat: format("timeFormat"),
+  };
 }
