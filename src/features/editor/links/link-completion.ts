@@ -21,6 +21,7 @@ import type { OpenTarget } from "../../workspace/workspace";
 import type { LinkPreview, PreviewedLink } from "./link-preview";
 import { headingsOf, type Heading } from "../outline";
 import { suggestTags } from "./tag-completion";
+import { suggestFields } from "../template-fields";
 import {
   suggestCalloutTypes,
   suggestCodeLanguages,
@@ -92,13 +93,14 @@ export const linkHost = Facet.define<LinkHost, LinkHost | null>({
  * on as usual; Escape closes the list.
  */
 export const linkCompletion = [
-  // Tags, the languages of code blocks, the types of callouts and HTML
+  // Tags, the fields of templates, the languages of code blocks, the types of callouts and HTML
   // too: the editor has one list of suggestions for all of them.
   autocompletion({
     override: [
       suggestNotes,
       suggestHeadings,
       suggestTags,
+      suggestFields,
       suggestCodeLanguages,
       suggestCalloutTypes,
       suggestFromLanguage,
