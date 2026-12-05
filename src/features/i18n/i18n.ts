@@ -29,7 +29,9 @@ const MESSAGES: Record<Language, Record<MessageKey, Message>> = { en, ru };
 
 /** The language of the system, if it is one the interface has; else English. */
 function systemLanguage(): Language {
+  // Either may be missing, as outside a browser (in tests).
   for (const tag of navigator.languages ?? [navigator.language]) {
+    if (typeof tag !== "string") continue;
     const base = tag.toLowerCase().split("-")[0];
     if (base === "ru" || base === "en") return base;
   }
