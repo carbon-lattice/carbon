@@ -6,6 +6,8 @@ import { TabSwitcher } from "../../features/workspace/TabSwitcher";
 import { useTabSwitcher } from "../../features/workspace/use-tab-switcher";
 import { useSearch } from "../../features/search/use-search";
 import { QuickSwitcher } from "../../features/switcher/QuickSwitcher";
+import { TemplatePicker } from "../../features/templates/TemplatePicker";
+import { useTemplatePicker } from "../../features/templates/use-template-picker";
 import { useQuickSwitcher } from "../../features/switcher/use-quick-switcher";
 
 /** The command palette, shown while it is open (Ctrl+P). */
@@ -33,4 +35,10 @@ export function QuickSwitcherHost({ vault }: { vault: Vault }) {
 export function TabSwitcherHost({ vault }: { vault: Vault }) {
   const switcher = useTabSwitcher(vault);
   return switcher.isOpen ? <TabSwitcher switcher={switcher} /> : null;
+}
+
+/** The list of templates, shown while it is open ("Insert template"). */
+export function TemplatePickerHost({ vault }: { vault: Vault }) {
+  const picker = useTemplatePicker(vault);
+  return picker.isOpen ? <TemplatePicker picker={picker} /> : null;
 }

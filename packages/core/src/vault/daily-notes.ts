@@ -5,7 +5,7 @@ import { formatDay } from "./date-format";
 import type { VaultContext } from "./entries";
 import type { Notes } from "./notes";
 import { normalizePath, resolveNewInVault } from "./path";
-import { fillTemplate, type Templates } from "./templates";
+import type { Templates } from "./templates";
 
 /**
  * How the daily notes of a vault are kept, a setting of the vault: in
@@ -68,7 +68,7 @@ export class DailyNotes {
 
   /**
    * The daily note of the day `day`, made if it is not there yet: with
-   * the text of the template, its fields filled in (`fillTemplate`), or
+   * the text of the template, its fields filled in (`Templates.render`), or
    * as any new note starts without one. A template that cannot be read is
    * left out, as the template at all with `template: false` (the module of
    * templates turned off). Rejects if the note cannot be made.
@@ -103,12 +103,9 @@ export class DailyNotes {
     path: NotePath,
     day: Date,
   ): Promise<string | undefined> {
-    const name = settings.template.trim();
-    if (name === "") return undefined;
-    const template = /\.md$/i.test(name) ? name : `${name}.md`;
+    if (settings.template.trim() === "") return undefined;
     try {
-      const text = await this.notes.read(normalizePath(template) ?? template);
-      return fillTemplate(text, path, day, await this.templates.settings());
+      return await this.templates.render(settings.template, path, day);
     } catch {
       return undefined;
     }

@@ -5,6 +5,7 @@ import { useT } from "../i18n/i18n";
 import { useDialog } from "../../ui/dialog/open-dialog";
 import { matchesShortcut, useShortcutLabel } from "../shortcuts/shortcuts";
 import { useCommandList, useCommands, type Command } from "./commands";
+import { rangesOf } from "../../lib/ranges";
 
 /** The command that opens the palette, offered elsewhere, not in it. */
 export const OPEN_PALETTE = "palette.open";
@@ -111,15 +112,4 @@ export function useCommandPalette(): CommandPalette {
   );
 
   return { isOpen, close, query, setQuery, items, selected, select, run };
-}
-
-/** Letter offsets as ranges, letters side by side in one. */
-function rangesOf(indexes: readonly number[]): TextRange[] {
-  const ranges: TextRange[] = [];
-  for (const index of [...indexes].sort((a, b) => a - b)) {
-    const last = ranges[ranges.length - 1];
-    if (last?.end === index) last.end = index + 1;
-    else ranges.push({ start: index, end: index + 1 });
-  }
-  return ranges;
 }

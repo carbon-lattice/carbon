@@ -6,6 +6,7 @@ export type DialogId =
   | "palette"
   | "switcher"
   | "tabs"
+  | "templates"
   | "settings"
   | "notifications"
   | "search"

@@ -651,7 +651,13 @@ export const en = {
       "{key} was not renamed in {count} notes: they have the new name already, changed meanwhile or could not be written.",
   },
   "templates.dateFormat": "Date format",
+  "templates.find": "Find a template…",
   "templates.folder": "Folder of templates",
+  "templates.insert": "Templates: Insert template",
+  "templates.noMatch": "No matching templates",
+  "templates.none":
+    "No templates in {folder}: the folder is set in the settings of Templates",
+  "templates.pick": "Templates",
   "templates.timeFormat": "Time format",
   "theme.dark": "Theme: Dark",
   "theme.light": "Theme: Light",

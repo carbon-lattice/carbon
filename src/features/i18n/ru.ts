@@ -693,7 +693,13 @@ export const ru: Record<keyof typeof en, Message> = {
       "{key} не переименовано в {count} заметки: в них уже есть новое имя, они изменились за это время или их не удалось записать.",
   },
   "templates.dateFormat": "Формат даты",
+  "templates.find": "Найти шаблон…",
   "templates.folder": "Папка шаблонов",
+  "templates.insert": "Шаблоны: Вставить шаблон",
+  "templates.noMatch": "Нет подходящих шаблонов",
+  "templates.none":
+    "В {folder} нет шаблонов: папка задаётся в настройках модуля «Шаблоны»",
+  "templates.pick": "Шаблоны",
   "templates.timeFormat": "Формат времени",
   "theme.dark": "Тема: тёмная",
   "theme.light": "Тема: светлая",

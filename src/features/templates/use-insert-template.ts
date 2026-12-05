@@ -1,0 +1,56 @@
+import type { NotePath, Vault } from "@carbon-lattice/core";
+import type { EditorView } from "@codemirror/view";
+import { useMemo } from "react";
+import { useCommands } from "../commands/commands";
+import { useT } from "../i18n/i18n";
+import { log } from "../log/log";
+import { templatesEnabledPreference } from "./template-options";
+import { pickTemplate } from "./use-template-picker";
+
+/**
+ * "Templates: Insert template" in the command palette, for the note of
+ * the active pane while it can be edited and the module of templates is
+ * on: the template picked from the list goes in place of the selection,
+ * its fields filled in for this note, the cursor after it.
+ */
+export function useInsertTemplate(
+  vault: Vault,
+  path: NotePath,
+  view: () => EditorView | null,
+  active: boolean,
+  readOnly: boolean,
+): void {
+  const t = useT();
+  const enabled = templatesEnabledPreference.use();
+  const offered = enabled && active && !readOnly;
+  useCommands(
+    useMemo(
+      () =>
+        offered
+          ? [
+              {
+                id: "templates.insert",
+                title: t("templates.insert"),
+                run: () =>
+                  pickTemplate((template) => {
+                    vault.templates.render(template, path, new Date()).then(
+                      (text) => {
+                        const editor = view();
+                        if (editor === null) return;
+                        editor.dispatch(editor.state.replaceSelection(text), {
+                          scrollIntoView: true,
+                          userEvent: "input.paste",
+                        });
+                        editor.focus();
+                      },
+                      (reason: unknown) =>
+                        log.error("Could not insert the template", reason),
+                    );
+                  }),
+              },
+            ]
+          : [],
+      [offered, t, vault, path, view],
+    ),
+  );
+}

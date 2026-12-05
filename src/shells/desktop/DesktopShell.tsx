@@ -63,6 +63,7 @@ import {
   QuickSwitcherHost,
   SearchHost,
   TabSwitcherHost,
+  TemplatePickerHost,
 } from "./DialogHosts";
 
 // Dev builds only: in a release build the condition is false at build time
@@ -422,6 +423,7 @@ export function DesktopShell({
             </main>
             <QuickSwitcherHost vault={vault} />
             <TabSwitcherHost vault={vault} />
+            <TemplatePickerHost vault={vault} />
             <SearchHost vault={vault} />
             <StartupHost vault={vault} />
           </WorkspaceProvider>

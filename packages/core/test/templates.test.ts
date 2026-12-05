@@ -63,6 +63,24 @@ describe("vault.templates", () => {
     });
     vault.close();
   });
+
+  test("renders a template for a note, its fields filled in", async () => {
+    const platform = createMemoryPlatform({
+      "/v/Templates/Meeting.md": "# {{title}}\n{{date}} {{time}}\n",
+    });
+    const vault = await Vault.open("/v", platform);
+    const at = new Date(2026, 11, 3, 9, 5);
+    expect(
+      await vault.templates.render("Templates/Meeting", "Notes/Plan.md", at),
+    ).toBe("# Plan\n2026-12-03 09:05\n");
+    expect(
+      await vault.templates.render("Templates/Meeting.md", "Plan.md", at),
+    ).toBe("# Plan\n2026-12-03 09:05\n");
+    await expect(
+      vault.templates.render("Missing", "Plan.md", at),
+    ).rejects.toThrow();
+    vault.close();
+  });
 });
 
 describe("formatDate", () => {

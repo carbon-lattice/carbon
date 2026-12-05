@@ -2,6 +2,7 @@ import type { NotePath } from "../types";
 import { CONFIG_FILE, readVaultConfig, writeVaultConfig } from "./config";
 import { formatDate } from "./date-format";
 import type { VaultContext } from "./entries";
+import type { Notes } from "./notes";
 import { normalizePath } from "./path";
 
 /**
@@ -31,6 +32,7 @@ const CONFIG_KEY = "templates";
 export class Templates {
   constructor(
     private readonly context: Pick<VaultContext, "root" | "fs" | "own">,
+    private readonly notes: Pick<Notes, "read">,
   ) {}
 
   /**
@@ -58,6 +60,18 @@ export class Templates {
   /** Sets the folder of the templates, the other settings kept. */
   async setFolder(folder: string): Promise<void> {
     await this.setSettings({ ...(await this.settings()), folder });
+  }
+
+  /**
+   * The text of the template `template` (a path of the vault, ".md" may
+   * be left out) for the note at `note` made or filled in at `date`, its
+   * fields filled in (`fillTemplate`). Rejects if it cannot be read.
+   */
+  async render(template: string, note: NotePath, date: Date): Promise<string> {
+    const name = template.trim();
+    const file = /\.md$/i.test(name) ? name : `${name}.md`;
+    const text = await this.notes.read(normalizePath(file) ?? file);
+    return fillTemplate(text, note, date, await this.settings());
   }
 }
 

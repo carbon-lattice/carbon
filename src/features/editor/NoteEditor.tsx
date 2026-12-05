@@ -36,6 +36,7 @@ import { FormatBar } from "./formatting/FormatBar";
 import type { NoteMode } from "./header/use-note-mode";
 import { useFormatNote } from "./formatting/use-format-note";
 import { useInsertFootnote } from "./formatting/use-insert-footnote";
+import { useInsertTemplate } from "../templates/use-insert-template";
 import { NoteHeader } from "./header/NoteHeader";
 import { SaveIndicator } from "./stats/SaveIndicator";
 import { ErrorBanner } from "../../ui/ErrorBanner";
@@ -134,6 +135,7 @@ export function NoteEditor({
   const version = active && preview?.path === path ? preview : null;
   const formatNote = useFormatNote(getView, active, readingMode);
   useInsertFootnote(getView, active, readingMode);
+  useInsertTemplate(vault, path, getView, active, readingMode);
   const scroll = useRef<HTMLDivElement>(null);
   const shown = useRef(false);
   const ready = note.status === "ready" && images.ready;
