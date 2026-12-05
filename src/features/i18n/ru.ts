@@ -321,6 +321,9 @@ export const ru: Record<keyof typeof en, Message> = {
   "modules.templates": "Шаблоны",
   "modules.templates.about":
     "Папка заметок, с которых начинаются новые, например ежедневная",
+  "modules.uniqueNote": "Уникальная заметка",
+  "modules.uniqueNote.about":
+    "Новая заметка с датой и минутой создания в названии, как для Zettelkasten",
   "notifications.clear": "Очистить",
   "notifications.dismiss": "Убрать",
   "notifications.empty": "Уведомлений нет",

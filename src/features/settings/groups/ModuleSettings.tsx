@@ -4,6 +4,7 @@ import { templatesEnabledPreference } from "../../templates/template-options";
 import { dailyNotesEnabledPreference } from "../../daily-notes/daily-note-options";
 import { graphEnabledPreference } from "../../graph/graph-options";
 import { calendarEnabledPreference } from "../../calendar/calendar-options";
+import { uniqueNoteEnabledPreference } from "../../unique-note/unique-note-options";
 import { SettingSwitch } from "../../../ui/controls";
 import { Tooltip } from "../../../ui/Tooltip";
 import {
@@ -11,6 +12,7 @@ import {
   DailyNoteIcon,
   GraphIcon,
   SandboxIcon,
+  UniqueNoteIcon,
   SlidersIcon,
   TemplatesIcon,
   VersionsIcon,
@@ -23,7 +25,8 @@ import type { SettingsGroup } from "./settings-groups";
  * The modules: parts of the app that can be turned off, one row each with
  * its switch, and while it is on a button to its settings, a group of
  * their own in the column (`MODULE_GROUPS`). The history of versions, for
- * a start, the graph, the daily notes, the templates and the calendar. A
+ * a start, the graph, the daily notes, the unique notes, the templates and
+ * the calendar. A
  * module with no settings, as the graph, has no button; one still in the
  * making, as the calendar, is marked experimental.
  */
@@ -38,6 +41,7 @@ export function ModuleSettings({
   const graph = graphEnabledPreference.use();
   const dailyNotes = dailyNotesEnabledPreference.use();
   const calendar = calendarEnabledPreference.use();
+  const uniqueNote = uniqueNoteEnabledPreference.use();
   const templates = templatesEnabledPreference.use();
   return (
     <Rows>
@@ -63,6 +67,13 @@ export function ModuleSettings({
         enabled={dailyNotes}
         onEnabled={dailyNotesEnabledPreference.set}
         onSettings={() => onShow("dailyNotes")}
+      />
+      <Module
+        name={t("modules.uniqueNote")}
+        about={t("modules.uniqueNote.about")}
+        icon={UniqueNoteIcon}
+        enabled={uniqueNote}
+        onEnabled={uniqueNoteEnabledPreference.set}
       />
       <Module
         name={t("modules.templates")}

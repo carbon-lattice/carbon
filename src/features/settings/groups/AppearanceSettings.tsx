@@ -22,6 +22,8 @@ import {
 import { Row, Rows, ResetButton } from "./SettingsRows";
 import { dailyNotesEnabledPreference } from "../../daily-notes/daily-note-options";
 import { OPEN_DAILY_NOTE } from "../../daily-notes/use-daily-note";
+import { uniqueNoteEnabledPreference } from "../../unique-note/unique-note-options";
+import { NEW_UNIQUE_NOTE } from "../../unique-note/use-unique-note";
 
 const THEME_LABELS: Record<Theme, MessageKey> = {
   system: "settings.theme.system",
@@ -37,12 +39,14 @@ export function AppearanceSettings() {
   const hiddenTools = hiddenToolsPreference.use();
   // In the order they stand on the toolbar.
   const order = useToolOrder();
-  // Today's note not while its module is off.
+  // The tools of a module turned off are left out.
   const dailyNotes = dailyNotesEnabledPreference.use();
+  const uniqueNote = uniqueNoteEnabledPreference.use();
+  const off = (id: string) =>
+    (!dailyNotes && id === OPEN_DAILY_NOTE) ||
+    (!uniqueNote && id === NEW_UNIQUE_NOTE);
   const tools = order.flatMap((id) =>
-    TOOLBAR_TOOLS.filter(
-      (tool) => tool.id === id && (dailyNotes || id !== OPEN_DAILY_NOTE),
-    ),
+    TOOLBAR_TOOLS.filter((tool) => tool.id === id && !off(id)),
   );
   return (
     <>

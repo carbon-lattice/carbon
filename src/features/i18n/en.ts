@@ -316,6 +316,9 @@ export const en = {
   "modules.templates": "Templates",
   "modules.templates.about":
     "A folder of notes that new notes start from, such as the daily note",
+  "modules.uniqueNote": "Unique note",
+  "modules.uniqueNote.about":
+    "A new note named by the date and minute it is made, as for a Zettelkasten",
   "notifications.clear": "Clear all",
   "notifications.dismiss": "Dismiss",
   "notifications.empty": "No notifications",
