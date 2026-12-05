@@ -302,9 +302,13 @@ export const ru: Record<keyof typeof en, Message> = {
   "mentions.linkHint": "Сделать это упоминание в «{name}» ссылкой",
   "mentions.looking": "Поиск…",
   "mentions.title": "Упоминания без ссылки",
+  "modules.calendar": "Календарь",
+  "modules.calendar.about":
+    "Заметки каждого дня в календаре. В разработке: пока только кнопка в верхней строке",
   "modules.dailyNotes": "Ежедневные заметки",
   "modules.dailyNotes.about":
     "Заметка на каждый день с датой в названии; сегодняшняя открывается с панели инструментов",
+  "modules.experimental": "Экспериментальный",
   "modules.graph": "Граф",
   "modules.graph.about":
     "Связи заметок в виде карты: всего хранилища и вокруг открытой заметки",

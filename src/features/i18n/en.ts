@@ -298,9 +298,13 @@ export const en = {
   "mentions.linkHint": "Link this mention in {name}",
   "mentions.looking": "Looking…",
   "mentions.title": "Unlinked mentions",
+  "modules.calendar": "Calendar",
+  "modules.calendar.about":
+    "The notes of each day on a calendar. In the making: for now only its button in the top row",
   "modules.dailyNotes": "Daily notes",
   "modules.dailyNotes.about":
     "A note for each day, named by its date; today's opens from the toolbar",
+  "modules.experimental": "Experimental",
   "modules.graph": "Graph",
   "modules.graph.about":
     "The links between notes as a map: of the whole vault and around the open note",

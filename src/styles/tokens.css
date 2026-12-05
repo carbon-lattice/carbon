@@ -72,6 +72,9 @@
   /* "Drafts" before the name of a draft, in the bar above the note */
   --cb-draft: var(--cb-callout-orange);
 
+  /* "Experimental" beside a module still in the making, in the settings */
+  --cb-experimental: var(--cb-callout-purple);
+
   --cb-shadow-dialog: 0 24px 64px rgb(0 0 0 / 0.18);
   /* The edge of the window, so it does not run into what is behind it */
   --cb-window-edge: rgb(0 0 0 / 0.2);

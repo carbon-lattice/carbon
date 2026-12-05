@@ -3,6 +3,7 @@ import { useCommands } from "../../features/commands/commands";
 import { onHistoryPanelAsked } from "../../features/history/history-preview";
 import { historyEnabledPreference } from "../../features/history/history-options";
 import { graphEnabledPreference } from "../../features/graph/graph-options";
+import { calendarEnabledPreference } from "../../features/calendar/calendar-options";
 import { useT } from "../../features/i18n/i18n";
 import { useAppSettings } from "../../features/settings/app-settings";
 import {
@@ -150,6 +151,9 @@ export function DesktopShell({
   const shownButton = (id: TopRowButtonId) => !hiddenButtons.includes(id);
   // The graph's button not while its module is off.
   const graphButton = graphEnabled && !hiddenButtons.includes("graph");
+  // Nor the calendar's, off until it is turned on.
+  const calendarButton =
+    calendarEnabledPreference.use() && !hiddenButtons.includes("calendar");
   useTabFocusGuard();
   useEmojiChooserGuard();
   useClickFocusGuard();
@@ -327,13 +331,11 @@ export function DesktopShell({
         }
         tools={
           vault !== null &&
-          (graphButton ||
-            shownButton("calendar") ||
-            shownButton("notifications")) ? (
+          (graphButton || calendarButton || shownButton("notifications")) ? (
             <>
               {graphButton && <GraphButton />}
               {/* Planned: greyed out until the calendar is there. */}
-              {shownButton("calendar") && <CalendarButton />}
+              {calendarButton && <CalendarButton />}
               {shownButton("notifications") && <NotificationsButton />}
             </>
           ) : undefined

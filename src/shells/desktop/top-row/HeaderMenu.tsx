@@ -22,6 +22,7 @@ import {
   type TopRowButtonId,
 } from "../../../features/settings/top-row-buttons";
 import { graphEnabledPreference } from "../../../features/graph/graph-options";
+import { calendarEnabledPreference } from "../../../features/calendar/calendar-options";
 
 interface Item {
   id: TopRowButtonId;
@@ -97,10 +98,13 @@ const GROUPS: readonly (readonly Item[])[] = [
 export function HeaderMenu({ enabled }: { enabled: boolean }) {
   const t = useT();
   const hidden = hiddenTopRowButtonsPreference.use();
-  // The graph's button not while its module is off.
+  // The buttons of the graph and the calendar not while their module is off.
   const graph = graphEnabledPreference.use();
+  const calendar = calendarEnabledPreference.use();
   const groups = GROUPS.map((items) =>
-    items.filter(({ id }) => graph || id !== "graph"),
+    items.filter(
+      ({ id }) => (graph || id !== "graph") && (calendar || id !== "calendar"),
+    ),
   );
   /** Where the menu was asked for, while it is open. */
   const [at, setAt] = useState<{ x: number; y: number } | null>(null);

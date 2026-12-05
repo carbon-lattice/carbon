@@ -57,6 +57,7 @@
   --color-on-danger: var(--cb-on-danger);
   --color-dev: var(--cb-dev);
   --color-draft: var(--cb-draft);
+  --color-experimental: var(--cb-experimental);
 
   --shadow-dialog: var(--cb-shadow-dialog);
 }

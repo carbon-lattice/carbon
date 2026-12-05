@@ -3,11 +3,14 @@ import { historyEnabledPreference } from "../../history/history-options";
 import { templatesEnabledPreference } from "../../templates/template-options";
 import { dailyNotesEnabledPreference } from "../../daily-notes/daily-note-options";
 import { graphEnabledPreference } from "../../graph/graph-options";
+import { calendarEnabledPreference } from "../../calendar/calendar-options";
 import { SettingSwitch } from "../../../ui/controls";
 import { Tooltip } from "../../../ui/Tooltip";
 import {
+  CalendarIcon,
   DailyNoteIcon,
   GraphIcon,
+  SandboxIcon,
   SlidersIcon,
   TemplatesIcon,
   VersionsIcon,
@@ -20,8 +23,9 @@ import type { SettingsGroup } from "./settings-groups";
  * The modules: parts of the app that can be turned off, one row each with
  * its switch, and while it is on a button to its settings, a group of
  * their own in the column (`MODULE_GROUPS`). The history of versions, for
- * a start, the graph, the daily notes and the templates. A module with no
- * settings, as the graph, has no button.
+ * a start, the graph, the daily notes, the templates and the calendar. A
+ * module with no settings, as the graph, has no button; one still in the
+ * making, as the calendar, is marked experimental.
  */
 export function ModuleSettings({
   onShow,
@@ -33,6 +37,7 @@ export function ModuleSettings({
   const history = historyEnabledPreference.use();
   const graph = graphEnabledPreference.use();
   const dailyNotes = dailyNotesEnabledPreference.use();
+  const calendar = calendarEnabledPreference.use();
   const templates = templatesEnabledPreference.use();
   return (
     <Rows>
@@ -67,6 +72,14 @@ export function ModuleSettings({
         onEnabled={templatesEnabledPreference.set}
         onSettings={() => onShow("templates")}
       />
+      <Module
+        name={t("modules.calendar")}
+        about={t("modules.calendar.about")}
+        icon={CalendarIcon}
+        experimental
+        enabled={calendar}
+        onEnabled={calendarEnabledPreference.set}
+      />
     </Rows>
   );
 }
@@ -74,11 +87,13 @@ export function ModuleSettings({
 /**
  * A module: its icon, name and what it does, the button to its settings
  * while it is on, if it has any, and the switch that turns it on and off.
+ * One still in the making has a mark beside its name.
  */
 function Module({
   name,
   about,
   icon: ModuleIcon,
+  experimental = false,
   enabled,
   onEnabled,
   onSettings,
@@ -86,6 +101,8 @@ function Module({
   name: string;
   about: string;
   icon: IconComponent;
+  /** Still in the making: marked so beside its name. */
+  experimental?: boolean;
   enabled: boolean;
   onEnabled: (enabled: boolean) => void;
   onSettings?: () => void;
@@ -96,7 +113,10 @@ function Module({
     <div className="flex min-h-14 items-center gap-3 px-4 py-2.5">
       <ModuleIcon className="size-5 shrink-0 text-muted" />
       <div className="flex min-w-0 flex-1 flex-col">
-        <span className="font-medium">{name}</span>
+        <span className="flex items-center gap-2">
+          <span className="font-medium">{name}</span>
+          {experimental && <ExperimentalMark />}
+        </span>
         <span className="text-small text-faint">{about}</span>
       </div>
       {enabled && onSettings !== undefined && (
@@ -114,5 +134,19 @@ function Module({
       )}
       <SettingSwitch label={name} checked={enabled} onChange={onEnabled} />
     </div>
+  );
+}
+
+/**
+ * "Experimental": a small pill with a flask, in the color of things still
+ * being tried out, beside the name of a module in the making.
+ */
+function ExperimentalMark() {
+  const t = useT();
+  return (
+    <span className="flex h-4.5 shrink-0 items-center gap-1 rounded-full border border-experimental/30 bg-experimental/10 px-1.5 text-label font-medium text-experimental">
+      <SandboxIcon className="size-3" />
+      {t("modules.experimental")}
+    </span>
   );
 }
