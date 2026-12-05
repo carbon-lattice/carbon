@@ -1,4 +1,8 @@
-import type { NotePath, Vault } from "@carbon-lattice/core";
+import {
+  insertTemplate,
+  type NotePath,
+  type Vault,
+} from "@carbon-lattice/core";
 import type { EditorView } from "@codemirror/view";
 import { useMemo } from "react";
 import { useCommands } from "../commands/commands";
@@ -11,7 +15,8 @@ import { pickTemplate } from "./use-template-picker";
  * "Templates: Insert template" in the command palette, for the note of
  * the active pane while it can be edited and the module of templates is
  * on: the template picked from the list goes in place of the selection,
- * its fields filled in for this note, the cursor after it.
+ * its fields filled in for this note and its frontmatter merged into the
+ * note's (`insertTemplate`), the cursor after it.
  */
 export function useInsertTemplate(
   vault: Vault,
@@ -37,7 +42,16 @@ export function useInsertTemplate(
                       (text) => {
                         const editor = view();
                         if (editor === null) return;
-                        editor.dispatch(editor.state.replaceSelection(text), {
+                        const { from, to } = editor.state.selection.main;
+                        const { changes, cursor } = insertTemplate(
+                          editor.state.doc.toString(),
+                          from,
+                          to,
+                          text,
+                        );
+                        editor.dispatch({
+                          changes,
+                          selection: { anchor: cursor },
                           scrollIntoView: true,
                           userEvent: "input.paste",
                         });

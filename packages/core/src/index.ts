@@ -44,6 +44,8 @@ export type {
   DailyNoteSettings,
 } from "./vault/daily-notes";
 export { DEFAULT_TEMPLATE_SETTINGS } from "./vault/templates";
+export { insertTemplate } from "./vault/template-insert";
+export type { TemplateInsert } from "./vault/template-insert";
 export type { Templates, TemplateSettings } from "./vault/templates";
 export { Autosave } from "./vault/autosave";
 export type { AutosaveOptions, SaveState } from "./vault/autosave";
