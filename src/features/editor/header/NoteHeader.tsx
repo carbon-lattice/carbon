@@ -48,7 +48,8 @@ export function NoteHeader({
   history?: ReactNode;
   mode: NoteMode;
   onModeChange: (mode: NoteMode) => void;
-  formatNote: { run: () => void; shortcut?: string };
+  /** The format button, while the module of formatting is on. */
+  formatNote: { run: () => void; shortcut?: string; enabled: boolean };
   /** Moves the note to the trash, from the menu of more. */
   onDelete: () => void;
   /**
@@ -94,7 +95,7 @@ export function NoteHeader({
         />
         {/* Nothing is formatted while reading: the buttons wait for
             editing. */}
-        {shows("format") && (
+        {formatNote.enabled && shows("format") && (
           <Tooltip
             label={t("editor.formatNote")}
             shortcut={formatNote.shortcut}
@@ -131,7 +132,11 @@ export function NoteHeader({
         <NoteMoreMenu onDelete={onDelete} />
       </ContextMenu.Trigger>
       <BarPartsMenu
-        parts={HEADER_PARTS}
+        parts={
+          formatNote.enabled
+            ? HEADER_PARTS
+            : HEADER_PARTS.filter((part) => part !== "format")
+        }
         items={HEADER_ITEMS}
         hidden={hiddenHeaderPreference}
       />

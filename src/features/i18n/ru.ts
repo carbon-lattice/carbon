@@ -195,6 +195,20 @@ export const ru: Record<keyof typeof en, Message> = {
   "format.superscript": "Маленький текст сверху",
   "format.taskList": "Список задач",
   "format.wikiLink": "Ссылка на заметку",
+  "formatter.blocks": "Пустая строка между блоками",
+  "formatter.blocks.hint":
+    "Одна между абзацами, заголовками, списками, таблицами и картинками",
+  "formatter.comments": "Пробелы вокруг комментариев",
+  "formatter.comments.hint": "%%…%% в строке отделяется от текста пробелами",
+  "formatter.end": "Конец заметки",
+  "formatter.end.hint": "Один перевод строки в конце",
+  "formatter.inside": "Пустые строки внутри блоков",
+  "formatter.inside.hint": "Не больше одной, например между пунктами списка",
+  "formatter.rules": "Правила",
+  "formatter.start": "Начало заметки",
+  "formatter.start.hint": "Без пустых строк в начале, одна под свойствами",
+  "formatter.tables": "Таблицы",
+  "formatter.tables.hint": "Столбцы выровнены, каждый по самой широкой ячейке",
   "graph.close": "Закрыть граф всего хранилища",
   "graph.colorBy": "Цвет",
   "graph.colorFolder": "По папке",
@@ -311,6 +325,9 @@ export const ru: Record<keyof typeof en, Message> = {
   "modules.dailyNotes.about":
     "Заметка на каждый день с датой в названии; сегодняшняя открывается с панели инструментов",
   "modules.experimental": "Экспериментальный",
+  "modules.formatter": "Форматирование заметки",
+  "modules.formatter.about":
+    "Приводит в порядок вёрстку заметки: пустые строки, таблицы, её конец",
   "modules.graph": "Граф",
   "modules.graph.about":
     "Связи заметок в виде карты: всего хранилища и вокруг открытой заметки",

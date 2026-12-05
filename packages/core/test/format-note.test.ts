@@ -1,5 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { applyChanges, formatNote } from "../src/parser/format-note";
+import {
+  applyChanges,
+  formatNote,
+  type FormatRules,
+} from "../src/parser/format-note";
 
 const format = (text: string) => applyChanges(text, formatNote(text));
 
@@ -223,5 +227,50 @@ describe("formatNote", () => {
       { from: 4, to: 4, insert: "\n" },
       { from: 14, to: 14, insert: "\n" },
     ]);
+  });
+});
+
+describe("formatNote with rules off", () => {
+  const formatWith = (text: string, rules: Partial<FormatRules>) =>
+    applyChanges(text, formatNote(text, rules));
+
+  test("start: blank lines at the start stay", () => {
+    expect(formatWith("\n\nText\n", { start: false })).toBe("\n\nText\n");
+    expect(formatWith("---\na: 1\n---\nText\n", { start: false })).toBe(
+      "---\na: 1\n---\nText\n",
+    );
+  });
+
+  test("end: the end stays as it is", () => {
+    expect(formatWith("Text", { end: false })).toBe("Text");
+    expect(formatWith("Text\n\n\n", { end: false })).toBe("Text\n\n\n");
+  });
+
+  test("start and end: a note of blank lines stays", () => {
+    expect(formatWith("\n\n", { start: false, end: false })).toBe("\n\n");
+  });
+
+  test("blocks: none is put in between blocks, nor runs made one", () => {
+    expect(formatWith("Text\n# Heading\n\n\nMore\n", { blocks: false })).toBe(
+      "Text\n# Heading\n\n\nMore\n",
+    );
+  });
+
+  test("inside: blank lines in a list stay", () => {
+    expect(formatWith("- a\n\n\n- b\n", { inside: false })).toBe(
+      "- a\n\n\n- b\n",
+    );
+    expect(formatWith("- a\n\n\n- b\n", {})).toBe("- a\n\n- b\n");
+  });
+
+  test("tables: left as written", () => {
+    const table = "| a | bb |\n|---|---|\n| ccc | d |\n";
+    expect(formatWith(table, { tables: false })).toBe(table);
+    expect(formatWith(table, {})).not.toBe(table);
+  });
+
+  test("comments: no space put around them", () => {
+    expect(formatWith("a%%x%%b\n", { comments: false })).toBe("a%%x%%b\n");
+    expect(formatWith("a%%x%%b\n", {})).toBe("a %%x%% b\n");
   });
 });

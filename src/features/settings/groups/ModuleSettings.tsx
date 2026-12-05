@@ -4,12 +4,14 @@ import { templatesEnabledPreference } from "../../templates/template-options";
 import { dailyNotesEnabledPreference } from "../../daily-notes/daily-note-options";
 import { graphEnabledPreference } from "../../graph/graph-options";
 import { uniqueNoteEnabledPreference } from "../../unique-note/unique-note-options";
+import { formatterEnabledPreference } from "../../formatter/formatter-options";
 import { SettingSwitch } from "../../../ui/controls";
 import { Tooltip } from "../../../ui/Tooltip";
 import {
   BellIcon,
   CalendarIcon,
   DailyNoteIcon,
+  FormatNoteIcon,
   GraphIcon,
   InteractiveModeIcon,
   SandboxIcon,
@@ -28,7 +30,7 @@ import type { SettingsGroup } from "./settings-groups";
  * its switch, and while it is on a button to its settings, a group of
  * their own in the column (`MODULE_GROUPS`). The history of versions, for
  * a start, the graph, the daily notes, the unique notes, the templates,
- * the calendar, the notifications, the sync and the interactive mode. A
+ * the formatting of notes, the calendar, the notifications, the sync and the interactive mode. A
  * module with no settings, as the graph, has no button; one still in the
  * making, as the last four, is marked experimental, and cannot be turned
  * on yet.
@@ -45,6 +47,7 @@ export function ModuleSettings({
   const dailyNotes = dailyNotesEnabledPreference.use();
   const uniqueNote = uniqueNoteEnabledPreference.use();
   const templates = templatesEnabledPreference.use();
+  const formatter = formatterEnabledPreference.use();
   return (
     <Rows>
       <Module
@@ -84,6 +87,14 @@ export function ModuleSettings({
         enabled={templates}
         onEnabled={templatesEnabledPreference.set}
         onSettings={() => onShow("templates")}
+      />
+      <Module
+        name={t("modules.formatter")}
+        about={t("modules.formatter.about")}
+        icon={FormatNoteIcon}
+        enabled={formatter}
+        onEnabled={formatterEnabledPreference.set}
+        onSettings={() => onShow("formatter")}
       />
       <Module
         name={t("modules.calendar")}

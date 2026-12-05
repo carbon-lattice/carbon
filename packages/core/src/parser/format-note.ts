@@ -25,6 +25,37 @@ const BLOCK_ID_LINE = /^[ \t]*\^[A-Za-z0-9-]+[ \t]*$/;
 const BLANK = /^[ \t]*$/;
 
 /**
+ * The rules of `formatNote`, each of which can be left out:
+ *
+ * - `start`: no blank lines at the start, one under the frontmatter.
+ * - `blocks`: one blank line between two blocks, and around an image
+ *   alone on its line.
+ * - `inside`: at most one blank line inside a block, as between the
+ *   items of a list, and between link references or footnotes.
+ * - `end`: one line break at the end.
+ * - `tables`: tables laid out, their pipes in line.
+ * - `comments`: a space each side of a comment in a line.
+ */
+export interface FormatRules {
+  start: boolean;
+  blocks: boolean;
+  inside: boolean;
+  end: boolean;
+  tables: boolean;
+  comments: boolean;
+}
+
+/** Every rule on. */
+export const DEFAULT_FORMAT_RULES: FormatRules = {
+  start: true,
+  blocks: true,
+  inside: true,
+  end: true,
+  tables: true,
+  comments: true,
+};
+
+/**
  * The changes that tidy up the layout of a note, smallest first to last,
  * none if it is tidy already:
  *
@@ -59,8 +90,15 @@ const BLANK = /^[ \t]*$/;
  * around a comment, so a cursor or a selection away from them keeps its
  * place. Line breaks are kept as the
  * note writes them, `\r\n` too.
+ *
+ * `rules` leaves out the ones that are off (`FormatRules`): what they
+ * would change stays as it is written.
  */
-export function formatNote(text: string): TextChange[] {
+export function formatNote(
+  text: string,
+  rules: Partial<FormatRules> = {},
+): TextChange[] {
+  const on: FormatRules = { ...DEFAULT_FORMAT_RULES, ...rules };
   const frontmatter = findFrontmatter(text);
   const start = frontmatter === null ? 0 : frontmatter.block.length;
   const body = text.slice(start);
@@ -68,7 +106,9 @@ export function formatNote(text: string): TextChange[] {
   const lines = splitLines(body);
   if (lines.every((line) => BLANK.test(line.text))) {
     // Nothing but blank lines below the frontmatter, or in the note: they
-    // go, and the frontmatter ends in its own line break.
+    // go, and the frontmatter ends in its own line break. Blank lines at
+    // the start and at the end both: as they are with neither rule.
+    if (!on.start && !on.end) return [];
     return body === "" ? [] : [{ from: start, to: text.length, insert: "" }];
   }
 
@@ -132,6 +172,7 @@ export function formatNote(text: string): TextChange[] {
   };
   tree.iterate({
     enter(node) {
+      if (!on.comments) return false;
       if (node.name === "Table" || /Code/.test(node.name)) return false;
       if (node.name !== "NoteComment") return;
       const before = plain.charAt(node.from - 1);
@@ -147,7 +188,7 @@ export function formatNote(text: string): TextChange[] {
   });
   // Each table, as a whole, if its layout changes. Only the text of its
   // lines: the breaks between them stay.
-  for (const { first, last } of tables) {
+  for (const { first, last } of on.tables ? tables : []) {
     const rows = lines.slice(first, last + 1);
     const laidOut = formatTable(rows.map((line) => line.text));
     if (laidOut === null) continue;
@@ -166,7 +207,7 @@ export function formatNote(text: string): TextChange[] {
   while (BLANK.test(lines[last].text)) last--;
   // Blank lines at the start go; below the frontmatter, one stays.
   const leading = frontmatter === null ? 0 : 1;
-  if (first !== leading) {
+  if (on.start && first !== leading) {
     changes.push({
       from: start,
       to: start + lines[first].from,
@@ -201,24 +242,25 @@ export function formatNote(text: string): TextChange[] {
     // Inside code, a block comment or HTML: as they are.
     const kept = keptOf[above];
     if (kept !== undefined && kept === keptOf[below]) return blanks;
-    if (imageLines.has(above) || imageLines.has(below)) return 1;
+    // With its rule off, a run stays as it is.
+    const between = on.blocks ? 1 : blanks;
+    const inside = on.inside ? Math.min(blanks, 1) : blanks;
+    if (imageLines.has(above) || imageLines.has(below)) return between;
     const block = blockOf[above];
     const next = blockOf[below];
     // Inside a block, as between the items of a list: at most one.
-    if (block === undefined || block === next) return Math.min(blanks, 1);
+    if (block === undefined || block === next) return inside;
     // Link reference definitions may stand one under another, and so
     // may footnote definitions.
     const kind = kinds[block];
-    if (STACKED.has(kind) && kinds[next ?? -1] === kind) {
-      return Math.min(blanks, 1);
-    }
-    return 1;
+    if (STACKED.has(kind) && kinds[next ?? -1] === kind) return inside;
+    return between;
   }
 
   // The end: the last line with text, then one line break.
   const end = start + lines[last].end;
   const tail = text.slice(end);
-  if (tail !== lineBreak) {
+  if (on.end && tail !== lineBreak) {
     changes.push({ from: end, to: text.length, insert: lineBreak });
   }
   // In order: a table ends where the blank lines after it start.

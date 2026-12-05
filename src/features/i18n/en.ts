@@ -200,6 +200,21 @@ export const en = {
   "format.superscript": "Small text above",
   "format.taskList": "Task list",
   "format.wikiLink": "Link to a note",
+  "formatter.blocks": "Blank line between blocks",
+  "formatter.blocks.hint":
+    "One between paragraphs, headings, lists, tables and images",
+  "formatter.comments": "Spaces around comments",
+  "formatter.comments.hint": "%%…%% in a line stands apart from the text",
+  "formatter.end": "End of the note",
+  "formatter.end.hint": "One line break at the end",
+  "formatter.inside": "Blank lines inside blocks",
+  "formatter.inside.hint": "At most one, as between the items of a list",
+  "formatter.rules": "Rules",
+  "formatter.start": "Start of the note",
+  "formatter.start.hint":
+    "No blank lines at the start, one below the properties",
+  "formatter.tables": "Tables",
+  "formatter.tables.hint": "Columns lined up, each as wide as its widest cell",
   "graph.close": "Close the graph of the whole vault",
   "graph.colorBy": "Color",
   "graph.colorFolder": "By folder",
@@ -307,6 +322,9 @@ export const en = {
   "modules.dailyNotes.about":
     "A note for each day, named by its date; today's opens from the toolbar",
   "modules.experimental": "Experimental",
+  "modules.formatter": "Note formatting",
+  "modules.formatter.about":
+    "Tidies up the layout of a note: blank lines, tables, its end",
   "modules.graph": "Graph",
   "modules.graph.about":
     "The links between notes as a map: of the whole vault and around the open note",

@@ -21,6 +21,7 @@ import {
 } from "./groups/settings-groups";
 import { HistorySettings } from "./groups/HistorySettings";
 import { TemplateSettings } from "./groups/TemplateSettings";
+import { FormatterSettings } from "./groups/FormatterSettings";
 import { DailyNoteSettings } from "./groups/DailyNoteSettings";
 import { ShortcutSettings } from "./groups/ShortcutSettings";
 import { useHelp } from "./groups/use-help";
@@ -185,6 +186,7 @@ export function Settings({
             {group === "history" && <HistorySettings />}
             {group === "dailyNotes" && <DailyNoteSettings />}
             {group === "templates" && <TemplateSettings />}
+            {group === "formatter" && <FormatterSettings />}
             {group === "shortcuts" && <ShortcutSettings />}
           </div>
         </ScrollArea>

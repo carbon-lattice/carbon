@@ -37,7 +37,6 @@ import { listHangingIndent } from "./live-preview/list-hanging-indent";
 import { listContinueKeymap } from "./formatting/list-continue";
 import { listPaste } from "./formatting/list-paste";
 import {
-  formatOnSavePreference,
   lineNumbersPreference,
   listGuidesPreference,
   propertiesPreference,
@@ -68,6 +67,10 @@ import { linkPreview } from "./links/link-preview";
 import { footnoteHover } from "./live-preview/footnote-hover";
 import { formatPlaceholder } from "./formatting/formatting";
 import { formatNoteText } from "./formatting/format-note";
+import {
+  formatOnSavePreference,
+  formatterEnabledPreference,
+} from "../formatter/formatter-options";
 import { t as translate } from "../i18n/i18n";
 import { missingLinks } from "./links/missing-links";
 import { templateFields } from "./template-fields";
@@ -298,7 +301,12 @@ export function noteExtensions(
         // Tidied up first, if the setting says so: the save then
         // writes the note as it is formatted.
         run: (view) => {
-          if (formatOnSavePreference.get()) formatNoteText(view);
+          if (
+            formatterEnabledPreference.get() &&
+            formatOnSavePreference.get()
+          ) {
+            formatNoteText(view);
+          }
           latest.current.onSave?.();
           return true;
         },

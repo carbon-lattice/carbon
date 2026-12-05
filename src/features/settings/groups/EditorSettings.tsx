@@ -7,18 +7,14 @@ import {
   focusOnOpenPreference,
   syncNameWithHeadingPreference,
 } from "../editor-options";
-import {
-  formatOnSavePreference,
-  nameHeadingPreference,
-  webImagesPreference,
-} from "../note-style";
+import { nameHeadingPreference, webImagesPreference } from "../note-style";
 import { SettingSelect, SettingSwitch } from "../../../ui/controls";
 import { Row, Rows } from "./SettingsRows";
 
 /**
- * How the editor behaves: the mode to start in, Tab, the focus, the
- * layout tidied on Ctrl+S, images from the web; and how the name of a
- * note and its first heading go together.
+ * How the editor behaves: the mode to start in, Tab, the focus, images
+ * from the web; and how the name of a note and its first heading go
+ * together.
  */
 export function EditorSettings() {
   const t = useT();
@@ -26,7 +22,6 @@ export function EditorSettings() {
   const indent = indentPreference.use();
   const focusOnOpen = focusOnOpenPreference.use();
   const syncName = syncNameWithHeadingPreference.use();
-  const formatOnSave = formatOnSavePreference.use();
   const webImages = webImagesPreference.use();
   const nameHeading = nameHeadingPreference.use();
   return (
@@ -59,13 +54,6 @@ export function EditorSettings() {
             label={t("settings.focusOnOpen")}
             checked={focusOnOpen}
             onChange={focusOnOpenPreference.set}
-          />
-        </Row>
-        <Row label={t("settings.formatOnSave")}>
-          <SettingSwitch
-            label={t("settings.formatOnSave")}
-            checked={formatOnSave}
-            onChange={formatOnSavePreference.set}
           />
         </Row>
         <Row label={t("settings.webImages")}>
