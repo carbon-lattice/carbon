@@ -66,7 +66,6 @@ import {
 import { linkPreview } from "./links/link-preview";
 import { footnoteHover } from "./live-preview/footnote-hover";
 import { formatPlaceholder } from "./formatting/formatting";
-import { toggleComment } from "./formatting/comments";
 import { formatNoteText } from "./formatting/format-note";
 import { t as translate } from "../i18n/i18n";
 import { missingLinks } from "./links/missing-links";
@@ -293,17 +292,6 @@ export function noteExtensions(
         run: (view) => {
           if (formatOnSavePreference.get()) formatNoteText(view);
           latest.current.onSave?.();
-          return true;
-        },
-      },
-      // Comments as Carbon writes them, "%%…%%", not the HTML
-      // comments of the default keymap.
-      {
-        key: "Mod-/",
-        run: (view) => {
-          const spec = toggleComment(view.state);
-          if (spec === null) return false;
-          view.dispatch(spec);
           return true;
         },
       },

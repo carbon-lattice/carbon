@@ -14,14 +14,17 @@ import {
   useConflicts,
   useBinding,
   type ShortcutId,
+  type ShortcutSection,
 } from "../../shortcuts/shortcuts";
+import { templatesEnabledPreference } from "../../templates/template-options";
 import { Row, Rows, ResetButton } from "./SettingsRows";
 
 /**
  * The shortcuts the user can change: a click on the keys of one, then the
  * keys to give it. Keys another shortcut has too are marked red on both;
  * keys the app keeps for itself, or without Ctrl, Cmd or Alt, are not
- * taken.
+ * taken. Listed in parts: the app, the editor, and the templates while
+ * their module is on.
  */
 export function ShortcutSettings() {
   const t = useT();
@@ -29,6 +32,10 @@ export function ShortcutSettings() {
   const [notice, setNotice] = useState<string | null>(null);
   const changed = useAnyChanged();
   const conflicts = useConflicts();
+  const templates = templatesEnabledPreference.use();
+  const sections: readonly ShortcutSection[] = templates
+    ? ["app", "editor", "templates"]
+    : ["app", "editor"];
 
   // While keys are recorded no shortcut runs, not even Escape of the dialog.
   useEffect(() => {
@@ -75,21 +82,29 @@ export function ShortcutSettings() {
   return (
     <div className="flex flex-col gap-3">
       <p className="text-muted">{t("settings.shortcuts.hint")}</p>
-      <Rows>
-        {SHORTCUTS.map(({ id, label }) => (
-          <ShortcutRow
-            key={id}
-            id={id}
-            label={t(label)}
-            recording={recording === id}
-            conflict={conflicts.has(id)}
-            onRecord={(on) => {
-              setNotice(null);
-              setRecording(on ? id : null);
-            }}
-          />
-        ))}
-      </Rows>
+      {sections.map((section) => (
+        <Rows key={section} title={t(`settings.shortcuts.${section}`)}>
+          {SHORTCUTS.filter(
+            (shortcut) =>
+              ("section" in shortcut ? shortcut.section : "app") === section,
+          ).map((shortcut) => (
+            <ShortcutRow
+              key={shortcut.id}
+              id={shortcut.id}
+              label={t(
+                shortcut.label,
+                "params" in shortcut ? shortcut.params : undefined,
+              )}
+              recording={recording === shortcut.id}
+              conflict={conflicts.has(shortcut.id)}
+              onRecord={(on) => {
+                setNotice(null);
+                setRecording(on ? shortcut.id : null);
+              }}
+            />
+          ))}
+        </Rows>
+      ))}
       <div className="flex min-h-7 items-center justify-between gap-4">
         <p
           role="status"

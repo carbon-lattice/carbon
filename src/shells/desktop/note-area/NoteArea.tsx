@@ -28,6 +28,7 @@ import { useOutline } from "../../../features/outline/use-outline";
 import { useGraphView } from "../../../features/graph/use-graph-view";
 import { useT } from "../../../features/i18n/i18n";
 import { useWorkspaceShortcuts } from "../../../features/workspace/use-workspace-shortcuts";
+import { useCommandShortcuts } from "../../../features/shortcuts/use-command-shortcuts";
 import {
   useWorkspace,
   type Edge,
@@ -88,6 +89,7 @@ export function NoteArea({
   const workspace = useWorkspace();
   const t = useT();
   useWorkspaceShortcuts();
+  useCommandShortcuts();
   useRandomNote(vault);
   useUniqueNote(vault);
   useDailyNote(vault);

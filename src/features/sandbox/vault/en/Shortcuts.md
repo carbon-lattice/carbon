@@ -8,7 +8,9 @@ On a Mac, Cmd takes the place of Ctrl.
 | Ctrl+O       | Open a note by its name, or make one |
 | Ctrl+Shift+F | Search the text of every note        |
 | Ctrl+E       | Reading mode on and off              |
-| Ctrl+B       | The left panel                       |
+| Ctrl+B       | Bold                                 |
+| Ctrl+I       | Italic                               |
+| Ctrl+K       | Link                                 |
 | Ctrl+Shift+B | The right panel                      |
 | Ctrl+W       | Close the tab                        |
 | Ctrl+,       | Settings                             |

@@ -3,7 +3,11 @@ import fuzzysort from "fuzzysort";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useT } from "../i18n/i18n";
 import { useDialog } from "../../ui/dialog/open-dialog";
-import { matchesShortcut, useShortcutLabel } from "../shortcuts/shortcuts";
+import {
+  matchesShortcut,
+  useCommandShortcutLabels,
+  useShortcutLabel,
+} from "../shortcuts/shortcuts";
 import { useCommandList, useCommands, type Command } from "./commands";
 import { rangesOf } from "../../lib/ranges";
 
@@ -36,9 +40,18 @@ export interface CommandPalette {
 export function useCommandPalette(): CommandPalette {
   const t = useT();
   const all = useCommandList();
+  // A command with a shortcut of the settings shows its keys.
+  const labels = useCommandShortcutLabels();
   const commands = useMemo(
-    () => all.filter((command) => command.id !== OPEN_PALETTE),
-    [all],
+    () =>
+      all
+        .filter((command) => command.id !== OPEN_PALETTE)
+        .map((command) =>
+          command.shortcut === undefined && labels.has(command.id)
+            ? { ...command, shortcut: labels.get(command.id) }
+            : command,
+        ),
+    [all, labels],
   );
   const [isOpen, setOpen] = useDialog("palette");
   const shortcut = useShortcutLabel("palette.open");

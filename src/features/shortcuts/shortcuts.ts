@@ -1,16 +1,32 @@
+import { useMemo } from "react";
 import { isMac, keys } from "../commands/commands";
-import type { MessageKey } from "../i18n/i18n";
+import type { MessageKey, MessageParams } from "../i18n/i18n";
 import { preference } from "../settings/preference";
 import { bindingOf, type Binding } from "./keymap";
 
+/** The parts the settings list the shortcuts in. */
+export type ShortcutSection = "app" | "editor" | "templates";
+
 /**
- * The shortcuts the settings can change, in the order they list them,
- * with the keys they have until the user picks others.
+ * A shortcut of a command of the palette: its keys run the command of its
+ * id while it is offered (`useCommandShortcuts`), and the palette shows
+ * them beside it.
+ */
+const command = true;
+
+/** Its command acts on the text of a note: only from there, not elsewhere. */
+const inNote = true;
+
+/**
+ * The shortcuts the settings can change, in the order they list them, by
+ * part, with the keys they have until the user picks others ("" for
+ * none). Those of the editor are as in Obsidian where the keys are free.
  */
 export const SHORTCUTS = [
   { id: "palette.open", label: "palette.open", fallback: "Mod+P" },
   { id: "switcher.open", label: "switcher.open", fallback: "Mod+O" },
-  { id: "tabs.open", label: "tabSwitcher.open", fallback: "Mod+I" },
+  // Mod+I is italic now, as in Obsidian: no keys until new ones are chosen.
+  { id: "tabs.open", label: "tabSwitcher.open", fallback: "" },
   { id: "shell.home", label: "shell.home", fallback: "Mod+Shift+H" },
   { id: "search.open", label: "shell.searchAll", fallback: "Mod+Shift+F" },
   { id: "workspace.closeTab", label: "workspace.closeTab", fallback: "Mod+W" },
@@ -20,7 +36,8 @@ export const SHORTCUTS = [
     fallback: "Mod+E",
   },
   { id: "editor.sourceMode", label: "editor.toggleSource", fallback: "" },
-  { id: "shell.sidebar", label: "shell.toggleLeftPanel", fallback: "Mod+B" },
+  // Mod+B is bold now, as in Obsidian: no keys until new ones are chosen.
+  { id: "shell.sidebar", label: "shell.toggleLeftPanel", fallback: "" },
   {
     id: "shell.rightPanel",
     label: "shell.toggleRightPanel",
@@ -29,10 +46,207 @@ export const SHORTCUTS = [
   { id: "shell.toolbar", label: "shell.toggleToolbar", fallback: "Mod+`" },
   { id: "settings.open", label: "settings.open", fallback: "Mod+," },
   { id: "emoji.open", label: "emoji.open", fallback: "Mod+." },
+
+  {
+    id: "editor.bold",
+    label: "format.bold",
+    fallback: "Mod+B",
+    section: "editor",
+    command,
+    inNote,
+  },
+  {
+    id: "editor.italic",
+    label: "format.italic",
+    fallback: "Mod+I",
+    section: "editor",
+    command,
+    inNote,
+  },
+  {
+    id: "editor.strikethrough",
+    label: "format.strikethrough",
+    fallback: "",
+    section: "editor",
+    command,
+    inNote,
+  },
+  {
+    id: "editor.inlineCode",
+    label: "format.code",
+    fallback: "",
+    section: "editor",
+    command,
+    inNote,
+  },
+  {
+    id: "editor.subscript",
+    label: "format.subscript",
+    fallback: "",
+    section: "editor",
+    command,
+    inNote,
+  },
+  {
+    id: "editor.superscript",
+    label: "format.superscript",
+    fallback: "",
+    section: "editor",
+    command,
+    inNote,
+  },
+  {
+    id: "editor.clearFormatting",
+    label: "format.clear",
+    fallback: "",
+    section: "editor",
+    command,
+    inNote,
+  },
+  {
+    id: "editor.insertLink",
+    label: "format.link",
+    fallback: "Mod+K",
+    section: "editor",
+    command,
+    inNote,
+  },
+  {
+    id: "editor.insertWikiLink",
+    label: "format.wikiLink",
+    fallback: "",
+    section: "editor",
+    command,
+    inNote,
+  },
+  {
+    id: "editor.insertFootnote",
+    label: "format.footnote",
+    fallback: "",
+    section: "editor",
+    command,
+    inNote,
+  },
+  {
+    id: "editor.comment",
+    label: "editor.comment",
+    fallback: "Mod+/",
+    section: "editor",
+    command,
+    inNote,
+  },
+  ...([1, 2, 3, 4, 5, 6] as const).map(
+    (level) =>
+      ({
+        id: `editor.heading${level}`,
+        label: "format.headingLevel",
+        params: { level },
+        fallback: "",
+        section: "editor",
+        command,
+        inNote,
+      }) as const,
+  ),
+  {
+    id: "editor.bulletList",
+    label: "format.bulletList",
+    fallback: "",
+    section: "editor",
+    command,
+    inNote,
+  },
+  {
+    id: "editor.orderedList",
+    label: "format.orderedList",
+    fallback: "",
+    section: "editor",
+    command,
+    inNote,
+  },
+  {
+    id: "editor.taskList",
+    label: "format.taskList",
+    fallback: "",
+    section: "editor",
+    command,
+    inNote,
+  },
+  {
+    id: "editor.quote",
+    label: "format.quote",
+    fallback: "",
+    section: "editor",
+    command,
+    inNote,
+  },
+  {
+    id: "editor.codeBlock",
+    label: "format.codeBlock",
+    fallback: "",
+    section: "editor",
+    command,
+    inNote,
+  },
+  {
+    id: "editor.formatNote",
+    label: "editor.formatNote",
+    fallback: "",
+    section: "editor",
+    command,
+    inNote,
+  },
+
+  {
+    id: "templates.insert",
+    label: "templates.insert",
+    fallback: "",
+    section: "templates",
+    command,
+    inNote,
+  },
+  {
+    id: "templates.newNote",
+    label: "templates.newNote",
+    fallback: "",
+    section: "templates",
+    command,
+  },
+  {
+    id: "templates.insertDate",
+    label: "templates.insertDate",
+    fallback: "",
+    section: "templates",
+    command,
+    inNote,
+  },
+  {
+    id: "templates.insertTime",
+    label: "templates.insertTime",
+    fallback: "",
+    section: "templates",
+    command,
+    inNote,
+  },
+  {
+    id: "templates.fill",
+    label: "templates.fill",
+    fallback: "",
+    section: "templates",
+    command,
+    inNote,
+  },
 ] as const satisfies readonly {
   id: string;
   label: MessageKey;
+  /** Put into the label, as the level of a heading. */
+  params?: MessageParams;
   fallback: Binding;
+  /** The part it is listed in; "app" without one. */
+  section?: ShortcutSection;
+  /** Runs the command of the palette with its id. */
+  command?: true;
+  /** Only from the text of a note, the command acting on it. */
+  inNote?: true;
 }[];
 
 export type ShortcutId = (typeof SHORTCUTS)[number]["id"];
@@ -176,4 +390,32 @@ export function matchesShortcut(event: KeyboardEvent, id: ShortcutId): boolean {
   if (recording) return false;
   const binding = bindingFor(id);
   return binding !== null && bindingOf(event, isMac) === binding;
+}
+
+/**
+ * The shortcuts that run a command of the palette, and whether each acts
+ * on the text of a note (`inNote`).
+ */
+export const COMMAND_SHORTCUTS: readonly {
+  id: ShortcutId;
+  inNote: boolean;
+}[] = SHORTCUTS.filter((s) => "command" in s).map((s) => ({
+  id: s.id,
+  inNote: "inNote" in s,
+}));
+
+/**
+ * The keys of the shortcuts of commands as the user reads them, by the id
+ * of the command, kept up to date in a component: for the palette.
+ */
+export function useCommandShortcutLabels(): ReadonlyMap<string, string> {
+  const overrides = overridesPreference.use();
+  return useMemo(() => {
+    const labels = new Map<string, string>();
+    for (const { id } of COMMAND_SHORTCUTS) {
+      const binding = bindingIn(overrides, id);
+      if (binding !== null) labels.set(id, keys(binding));
+    }
+    return labels;
+  }, [overrides]);
 }
