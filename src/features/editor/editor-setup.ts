@@ -70,6 +70,8 @@ import { toggleComment } from "./formatting/comments";
 import { formatNoteText } from "./formatting/format-note";
 import { t as translate } from "../i18n/i18n";
 import { missingLinks } from "./links/missing-links";
+import { templateFields } from "./template-fields";
+import { templatesEnabledPreference } from "../templates/template-options";
 import { tablePreview } from "./table/live-preview-table";
 import { sourceTables } from "./table/source-table";
 import { embedPreview } from "./live-preview/live-preview-embed";
@@ -133,6 +135,8 @@ export interface EditorCompartments {
   propertiesBlock: Compartment;
   /** Which tables take the whole width of the note. */
   wide: Compartment;
+  /** The fields of templates shown apart, while their module is on. */
+  templateFields: Compartment;
 }
 
 /**
@@ -201,6 +205,9 @@ export function noteExtensions(
       propertiesShown.of(propertiesPreference.get()),
     ),
     compartments.wide.of(wideTables.of(wideTablesOf(latest.current.notePath))),
+    compartments.templateFields.of(
+      templatesEnabledPreference.get() ? templateFields : [],
+    ),
     listHangingIndent,
     imageInput,
     imageHost.of({

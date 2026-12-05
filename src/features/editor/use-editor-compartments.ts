@@ -20,6 +20,8 @@ import {
   type EditorCompartments,
 } from "./editor-setup";
 import { keepingPlace } from "./editor-text";
+import { templateFields } from "./template-fields";
+import { templatesEnabledPreference } from "../templates/template-options";
 
 /**
  * The compartments of an editor and the settings they follow: each is
@@ -42,12 +44,14 @@ export function useEditorCompartments(
     numbers: new Compartment(),
     propertiesBlock: new Compartment(),
     wide: new Compartment(),
+    templateFields: new Compartment(),
   }));
   const indent = indentPreference.use();
   const showGuides = listGuidesPreference.use();
   const showNumbers = lineNumbersPreference.use();
   const showProperties = propertiesPreference.use();
   const wideOnes = useWideTables(notePath);
+  const showFields = templatesEnabledPreference.use();
 
   useEffect(() => {
     const view = editor.current;
@@ -98,6 +102,14 @@ export function useEditorCompartments(
       effects: compartments.wide.reconfigure(wideTables.of(wideOnes)),
     });
   }, [wideOnes, compartments, editor]);
+
+  useEffect(() => {
+    editor.current?.dispatch({
+      effects: compartments.templateFields.reconfigure(
+        showFields ? templateFields : [],
+      ),
+    });
+  }, [showFields, compartments, editor]);
 
   useEffect(() => {
     const view = editor.current;
