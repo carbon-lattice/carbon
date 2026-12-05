@@ -3,7 +3,6 @@ import { historyEnabledPreference } from "../../history/history-options";
 import { templatesEnabledPreference } from "../../templates/template-options";
 import { dailyNotesEnabledPreference } from "../../daily-notes/daily-note-options";
 import { graphEnabledPreference } from "../../graph/graph-options";
-import { calendarEnabledPreference } from "../../calendar/calendar-options";
 import { uniqueNoteEnabledPreference } from "../../unique-note/unique-note-options";
 import { SettingSwitch } from "../../../ui/controls";
 import { Tooltip } from "../../../ui/Tooltip";
@@ -12,6 +11,7 @@ import {
   DailyNoteIcon,
   GraphIcon,
   SandboxIcon,
+  SyncIcon,
   UniqueNoteIcon,
   SlidersIcon,
   TemplatesIcon,
@@ -25,10 +25,10 @@ import type { SettingsGroup } from "./settings-groups";
  * The modules: parts of the app that can be turned off, one row each with
  * its switch, and while it is on a button to its settings, a group of
  * their own in the column (`MODULE_GROUPS`). The history of versions, for
- * a start, the graph, the daily notes, the unique notes, the templates and
- * the calendar. A
- * module with no settings, as the graph, has no button; one still in the
- * making, as the calendar, is marked experimental.
+ * a start, the graph, the daily notes, the unique notes, the templates,
+ * the calendar and the sync. A module with no settings, as the graph, has
+ * no button; one still in the making, as the calendar and the sync, is
+ * marked experimental, and cannot be turned on yet.
  */
 export function ModuleSettings({
   onShow,
@@ -40,7 +40,6 @@ export function ModuleSettings({
   const history = historyEnabledPreference.use();
   const graph = graphEnabledPreference.use();
   const dailyNotes = dailyNotesEnabledPreference.use();
-  const calendar = calendarEnabledPreference.use();
   const uniqueNote = uniqueNoteEnabledPreference.use();
   const templates = templatesEnabledPreference.use();
   return (
@@ -88,8 +87,14 @@ export function ModuleSettings({
         about={t("modules.calendar.about")}
         icon={CalendarIcon}
         experimental
-        enabled={calendar}
-        onEnabled={calendarEnabledPreference.set}
+        enabled={false}
+      />
+      <Module
+        name={t("modules.sync")}
+        about={t("modules.sync.about")}
+        icon={SyncIcon}
+        experimental
+        enabled={false}
       />
     </Rows>
   );
@@ -98,7 +103,8 @@ export function ModuleSettings({
 /**
  * A module: its icon, name and what it does, the button to its settings
  * while it is on, if it has any, and the switch that turns it on and off.
- * One still in the making has a mark beside its name.
+ * One still in the making has a mark beside its name; with no
+ * `onEnabled`, its switch cannot be turned.
  */
 function Module({
   name,
@@ -115,7 +121,7 @@ function Module({
   /** Still in the making: marked so beside its name. */
   experimental?: boolean;
   enabled: boolean;
-  onEnabled: (enabled: boolean) => void;
+  onEnabled?: (enabled: boolean) => void;
   onSettings?: () => void;
 }) {
   const t = useT();
@@ -143,7 +149,12 @@ function Module({
           </button>
         </Tooltip>
       )}
-      <SettingSwitch label={name} checked={enabled} onChange={onEnabled} />
+      <SettingSwitch
+        label={name}
+        checked={enabled}
+        onChange={(checked) => onEnabled?.(checked)}
+        disabled={onEnabled === undefined}
+      />
     </div>
   );
 }

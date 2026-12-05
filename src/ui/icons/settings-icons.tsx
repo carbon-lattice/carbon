@@ -55,6 +55,12 @@ export const ShortcutsIcon = createIcon(
   </>,
 );
 
+/** Two arrows chasing each other round: the sync between devices. */
+export const SyncIcon = createIcon(
+  "SyncIcon",
+  <path d="M13.5 6.5a5.5 5.5 0 0 0-9.9-2.1L2.5 5.5M2.5 2.5v3h3M2.5 9.5a5.5 5.5 0 0 0 9.9 2.1l1.1-1.1M13.5 13.5v-3h-3" />,
+);
+
 /** A page with a gap to fill in each line: a template. */
 export const TemplatesIcon = createIcon(
   "TemplatesIcon",

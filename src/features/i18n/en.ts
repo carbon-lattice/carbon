@@ -300,7 +300,7 @@ export const en = {
   "mentions.title": "Unlinked mentions",
   "modules.calendar": "Calendar",
   "modules.calendar.about":
-    "The notes of each day on a calendar. In the making: for now only its button in the top row",
+    "The notes of each day on a calendar. In the making: not available yet",
   "modules.dailyNotes": "Daily notes",
   "modules.dailyNotes.about":
     "A note for each day, named by its date; today's opens from the toolbar",
@@ -313,6 +313,9 @@ export const en = {
     "Keeps earlier versions of notes as you edit them, to compare and bring back",
   "modules.noVault": "Set for each vault: open one to change these settings.",
   "modules.settings": "Settings of {name}",
+  "modules.sync": "Sync",
+  "modules.sync.about":
+    "Keeps the vault the same on your devices. In the making: not available yet",
   "modules.templates": "Templates",
   "modules.templates.about":
     "A folder of notes that new notes start from, such as the daily note",

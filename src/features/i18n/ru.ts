@@ -304,7 +304,7 @@ export const ru: Record<keyof typeof en, Message> = {
   "mentions.title": "Упоминания без ссылки",
   "modules.calendar": "Календарь",
   "modules.calendar.about":
-    "Заметки каждого дня в календаре. В разработке: пока только кнопка в верхней строке",
+    "Заметки каждого дня в календаре. В разработке: пока недоступен",
   "modules.dailyNotes": "Ежедневные заметки",
   "modules.dailyNotes.about":
     "Заметка на каждый день с датой в названии; сегодняшняя открывается с панели инструментов",
@@ -318,6 +318,9 @@ export const ru: Record<keyof typeof en, Message> = {
   "modules.noVault":
     "Задаётся для каждого хранилища: откройте его, чтобы изменить эти настройки.",
   "modules.settings": "Настройки модуля «{name}»",
+  "modules.sync": "Синхронизация",
+  "modules.sync.about":
+    "Хранилище одинаковое на всех ваших устройствах. В разработке: пока недоступна",
   "modules.templates": "Шаблоны",
   "modules.templates.about":
     "Папка заметок, с которых начинаются новые, например ежедневная",
