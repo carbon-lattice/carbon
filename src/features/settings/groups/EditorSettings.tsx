@@ -7,12 +7,18 @@ import {
   focusOnOpenPreference,
   syncNameWithHeadingPreference,
 } from "../editor-options";
+import {
+  formatOnSavePreference,
+  nameHeadingPreference,
+  webImagesPreference,
+} from "../note-style";
 import { SettingSelect, SettingSwitch } from "../../../ui/controls";
 import { Row, Rows } from "./SettingsRows";
 
 /**
- * How the editor behaves: the mode to start in, Tab, the focus, the name
- * following the heading.
+ * How the editor behaves: the mode to start in, Tab, the focus, the
+ * layout tidied on Ctrl+S, images from the web; and how the name of a
+ * note and its first heading go together.
  */
 export function EditorSettings() {
   const t = useT();
@@ -20,6 +26,9 @@ export function EditorSettings() {
   const indent = indentPreference.use();
   const focusOnOpen = focusOnOpenPreference.use();
   const syncName = syncNameWithHeadingPreference.use();
+  const formatOnSave = formatOnSavePreference.use();
+  const webImages = webImagesPreference.use();
+  const nameHeading = nameHeadingPreference.use();
   return (
     <>
       <Rows>
@@ -50,6 +59,29 @@ export function EditorSettings() {
             label={t("settings.focusOnOpen")}
             checked={focusOnOpen}
             onChange={focusOnOpenPreference.set}
+          />
+        </Row>
+        <Row label={t("settings.formatOnSave")}>
+          <SettingSwitch
+            label={t("settings.formatOnSave")}
+            checked={formatOnSave}
+            onChange={formatOnSavePreference.set}
+          />
+        </Row>
+        <Row label={t("settings.webImages")}>
+          <SettingSwitch
+            label={t("settings.webImages")}
+            checked={webImages}
+            onChange={webImagesPreference.set}
+          />
+        </Row>
+      </Rows>
+      <Rows title={t("settings.noteName")}>
+        <Row label={t("settings.nameHeading")}>
+          <SettingSwitch
+            label={t("settings.nameHeading")}
+            checked={nameHeading}
+            onChange={nameHeadingPreference.set}
           />
         </Row>
         <Row label={t("settings.syncNameWithHeading")}>

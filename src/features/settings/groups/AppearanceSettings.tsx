@@ -20,6 +20,9 @@ import {
   useToolOrder,
 } from "../toolbar";
 import { Row, Rows, ResetButton } from "./SettingsRows";
+import { FontSettings } from "./FontSettings";
+import { NoteTextSettings } from "./NoteTextSettings";
+import type { SystemFont } from "../fonts";
 import { dailyNotesEnabledPreference } from "../../daily-notes/daily-note-options";
 import { OPEN_DAILY_NOTE } from "../../daily-notes/use-daily-note";
 import { uniqueNoteEnabledPreference } from "../../unique-note/unique-note-options";
@@ -31,7 +34,16 @@ const THEME_LABELS: Record<Theme, MessageKey> = {
   dark: "settings.theme.dark",
 };
 
-export function AppearanceSettings() {
+/**
+ * How the app looks: the theme, the accent and the zoom, the fonts, the
+ * text of a note, the toolbar and its buttons.
+ */
+export function AppearanceSettings({
+  listFonts,
+}: {
+  /** The font families of the system, offered for the fonts. */
+  listFonts: (() => Promise<readonly SystemFont[]>) | undefined;
+}) {
   const t = useT();
   const theme = themePreference.use();
   const zoom = zoomPreference.use();
@@ -84,6 +96,8 @@ export function AppearanceSettings() {
           />
         </Row>
       </Rows>
+      <FontSettings listFonts={listFonts} />
+      <NoteTextSettings />
       {/* The same as the right-click menu of the toolbar. */}
       <Rows title={t("settings.toolbarButtons")}>
         {tools.map((tool) => (

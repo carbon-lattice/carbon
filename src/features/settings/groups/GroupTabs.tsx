@@ -1,5 +1,6 @@
 import { type KeyboardEvent as ReactKeyboardEvent, type Ref } from "react";
 import { useT } from "../../i18n/i18n";
+import { TruncatedText } from "../../../ui/TruncatedText";
 import {
   GROUPS,
   useModuleGroups,
@@ -48,13 +49,13 @@ export function GroupTabs({
         aria-selected={selected}
         aria-controls="settings-panel"
         tabIndex={selected ? 0 : -1}
-        className={`flex h-8 items-center gap-2.5 rounded-md px-2.5 text-left whitespace-nowrap outline-none hover:bg-raise hover:text-fg focus-visible:ring-1 focus-visible:ring-line-strong ${
+        className={`flex h-8 min-w-0 items-center gap-2.5 rounded-md px-2.5 text-left whitespace-nowrap outline-none hover:bg-raise hover:text-fg focus-visible:ring-1 focus-visible:ring-line-strong ${
           selected ? "bg-selected font-medium text-fg" : "text-muted"
         }`}
         onClick={() => onShow(group)}
       >
         <GroupIcon className="size-4.5 shrink-0" />
-        {t(label)}
+        <TruncatedText text={t(label)} side="right" />
       </button>
     );
   }

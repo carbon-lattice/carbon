@@ -1,5 +1,6 @@
 import { type ReactNode } from "react";
 import { Tooltip } from "../../../ui/Tooltip";
+import { TruncatedText } from "../../../ui/TruncatedText";
 import { ResetIcon } from "../../../ui/icons";
 
 export function Rows({
@@ -33,15 +34,17 @@ export function Row({
 }) {
   return (
     <div className="flex min-h-12 items-center justify-between gap-4 px-4 py-2">
+      {/* A long label is cut short, the whole of it on hover; the control
+          keeps its width. */}
       {hint === undefined ? (
-        <span className="min-w-0">{label}</span>
+        <TruncatedText text={label} side="top" />
       ) : (
         <span className="flex min-w-0 flex-col">
-          <span>{label}</span>
+          <TruncatedText text={label} side="top" />
           <span className="truncate text-small text-faint">{hint}</span>
         </span>
       )}
-      {children}
+      <div className="flex shrink-0 items-center">{children}</div>
     </div>
   );
 }

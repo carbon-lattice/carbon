@@ -24,22 +24,6 @@ export const AppearanceIcon = createIcon(
   </>,
 );
 
-/** A capital and a small a: the fonts. */
-export const FontsIcon = createIcon(
-  "FontsIcon",
-  <>
-    <path d="M1.5 12.5 5 3.5l3.5 9M2.85 9.5h4.3" />
-    <circle cx="12" cy="10.75" r="1.75" />
-    <path d="M13.75 8.75v3.75" />
-  </>,
-);
-
-/** A page with its corner folded: the notes. */
-export const NotesIcon = createIcon(
-  "NotesIcon",
-  <path d="M4 2.5h5l3 3v8H4zM9 2.5v3h3M6 8.5h4M6 11h4" />,
-);
-
 /** A pencil: the editor. */
 export const EditorIcon = createIcon(
   "EditorIcon",

@@ -16,7 +16,8 @@ import { Row, Rows } from "./SettingsRows";
 
 /**
  * The three fonts: of the interface, of the note text, and the monospace
- * one, for code and for note text set to monospace.
+ * one, for code and for note text set to monospace. A part of the
+ * Appearance group.
  */
 export function FontSettings({
   listFonts,
@@ -43,7 +44,7 @@ export function FontSettings({
     }));
   };
   return (
-    <Rows>
+    <Rows title={t("settings.fonts")}>
       <Row label={t("settings.font.ui")}>
         <FontPicker
           label={t("settings.font.ui")}

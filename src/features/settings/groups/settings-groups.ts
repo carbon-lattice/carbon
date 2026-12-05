@@ -3,10 +3,8 @@ import {
   AppearanceIcon,
   DailyNoteIcon,
   EditorIcon,
-  FontsIcon,
   GeneralIcon,
   ModulesIcon,
-  NotesIcon,
   ShortcutsIcon,
   TemplatesIcon,
   VersionsIcon,
@@ -20,8 +18,6 @@ import { dailyNotesEnabledPreference } from "../../daily-notes/daily-note-option
 export type SettingsGroup =
   | "general"
   | "appearance"
-  | "fonts"
-  | "notes"
   | "editor"
   | "modules"
   | "shortcuts"
@@ -47,16 +43,6 @@ export const GROUPS: readonly {
     group: "appearance",
     label: "settings.appearance",
     icon: AppearanceIcon,
-  },
-  {
-    group: "fonts",
-    label: "settings.fonts",
-    icon: FontsIcon,
-  },
-  {
-    group: "notes",
-    label: "settings.notes",
-    icon: NotesIcon,
   },
   {
     group: "editor",

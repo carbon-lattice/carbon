@@ -10,11 +10,9 @@ import { ScrollArea } from "../../ui/ScrollArea";
 import { DialogHeader } from "../../ui/dialog/DialogHeader";
 import { AppearanceSettings } from "./groups/AppearanceSettings";
 import { EditorSettings } from "./groups/EditorSettings";
-import { FontSettings } from "./groups/FontSettings";
 import { GeneralSettings } from "./groups/GeneralSettings";
 import { ModuleSettings } from "./groups/ModuleSettings";
 import { GroupTabs } from "./groups/GroupTabs";
-import { NoteSettings } from "./groups/NoteSettings";
 import {
   GROUPS,
   MODULE_GROUPS,
@@ -86,7 +84,7 @@ export function Settings({
 }: {
   openLogFolder?: () => Promise<void>;
   openWebPage?: (url: string) => Promise<void>;
-  /** The font families of the system, offered in the Fonts group. */
+  /** The font families of the system, offered in the Appearance group. */
   listFonts?: () => Promise<readonly SystemFont[]>;
 }) {
   useNoteStyle();
@@ -155,8 +153,9 @@ export function Settings({
       <DialogHeader title={t("settings.title")} />
       <div className="flex min-h-0 flex-1">
         {/* The groups at the left, one shown at a time at the right. */}
-        {/* As wide as the longest name of a group, in any language. */}
-        <nav className="flex w-max min-w-52 shrink-0 flex-col border-r border-line bg-panel p-2">
+        {/* A share of the dialog, so it grows and shrinks with it; a name
+            that has not the room is cut short (`TruncatedText`). */}
+        <nav className="flex w-[27%] max-w-[260px] min-w-[180px] shrink-0 flex-col border-r border-line bg-panel p-2">
           <GroupTabs current={group} onShow={setGroup} currentRef={groupTab} />
           <p className="mt-auto px-2.5 pb-1 text-small text-faint">
             {t("settings.version", { version: __CARBON_VERSION__ })}
@@ -178,9 +177,9 @@ export function Settings({
               )}
             </h2>
             {group === "general" && <GeneralSettings help={help} />}
-            {group === "appearance" && <AppearanceSettings />}
-            {group === "fonts" && <FontSettings listFonts={listFonts} />}
-            {group === "notes" && <NoteSettings />}
+            {group === "appearance" && (
+              <AppearanceSettings listFonts={listFonts} />
+            )}
             {group === "editor" && <EditorSettings />}
             {group === "modules" && <ModuleSettings onShow={setGroup} />}
             {group === "history" && <HistorySettings />}
