@@ -211,3 +211,23 @@
   --cb-callout-purple: #b994f2;
   --cb-callout-gray: #a4a7ac;
 }
+
+/*
+ * Links and tags in the accent color, a setting (accentLinksPreference in
+ * accent.ts). Text needs more contrast than a switch: in the light theme
+ * the accent is darkened toward the text color, in the dark one it stays
+ * as it is. Last in the file, so it wins over the --cb-link of the themes.
+ */
+:root[data-accent-links] {
+  --cb-link: color-mix(in srgb, var(--cb-accent) 78%, var(--cb-fg));
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-accent-links]:not([data-theme="light"]) {
+    --cb-link: var(--cb-accent);
+  }
+}
+
+:root[data-accent-links][data-theme="dark"] {
+  --cb-link: var(--cb-accent);
+}

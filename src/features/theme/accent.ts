@@ -29,6 +29,18 @@ export const accentPreference = preference<string | null>(
   (value) => value ?? "",
 );
 
+/**
+ * Whether links and tags are drawn in the accent color rather than the
+ * quiet blue of `--cb-link`: `data-accent-links` on the root element
+ * (tokens.css). On until turned off.
+ */
+export const accentLinksPreference = preference<boolean>(
+  "carbon.accent.links",
+  true,
+  (stored) =>
+    stored === "true" ? true : stored === "false" ? false : undefined,
+);
+
 /** How many colors of their own the settings remember. */
 const RECENT_LIMIT = 8;
 
@@ -85,9 +97,18 @@ export function onAccentColor(color: string): string {
   return luminance > 0.3 ? "#0e0f10" : "#ffffff";
 }
 
-/** Puts the accent the user picked on the root element, over the default. */
+/**
+ * Puts the accent the user picked on the root element, over the default,
+ * and marks the root when links take the accent.
+ */
 export function useAccent(): void {
   const accent = accentPreference.use();
+  const accentLinks = accentLinksPreference.use();
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    if (accentLinks) root.dataset.accentLinks = "";
+    else delete root.dataset.accentLinks;
+  }, [accentLinks]);
   // Before the paint, as the theme.
   useLayoutEffect(() => {
     const style = document.documentElement.style;

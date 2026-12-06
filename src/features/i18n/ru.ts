@@ -396,6 +396,7 @@ export const ru: Record<keyof typeof en, Message> = {
   "settings.accent.reset": "Вернуть цвет по умолчанию",
   "settings.accent.teal": "Бирюзовый, по умолчанию",
   "settings.accent.violet": "Фиолетовый",
+  "settings.accentLinks": "Ссылки и теги акцентным цветом",
   "settings.appearance": "Внешний вид",
   "settings.attachments": "Вложения",
   "settings.attachments.folder": "В выбранную папку",

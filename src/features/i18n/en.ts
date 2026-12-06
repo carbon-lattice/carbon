@@ -392,6 +392,7 @@ export const en = {
   "settings.accent.reset": "Back to the default color",
   "settings.accent.teal": "Teal, the default",
   "settings.accent.violet": "Violet",
+  "settings.accentLinks": "Links and tags in the accent color",
   "settings.appearance": "Appearance",
   "settings.attachments": "Attachments",
   "settings.attachments.folder": "A folder of the vault",

@@ -3,6 +3,7 @@ import { useT, type MessageKey } from "../../i18n/i18n";
 import { THEMES, themePreference, type Theme } from "../../theme/use-theme";
 import {
   ACCENT_SWATCHES,
+  accentLinksPreference,
   accentPreference,
   DEFAULT_ACCENT,
   recentAccentsPreference,
@@ -47,6 +48,7 @@ export function AppearanceSettings({
   const t = useT();
   const theme = themePreference.use();
   const zoom = zoomPreference.use();
+  const accentLinks = accentLinksPreference.use();
   const toolbar = toolbarPreference.use();
   const hiddenTools = hiddenToolsPreference.use();
   // In the order they stand on the toolbar.
@@ -76,6 +78,13 @@ export function AppearanceSettings({
         </Row>
         <Row label={t("settings.accent")}>
           <AccentPicker />
+        </Row>
+        <Row label={t("settings.accentLinks")}>
+          <SettingSwitch
+            label={t("settings.accentLinks")}
+            checked={accentLinks}
+            onChange={accentLinksPreference.set}
+          />
         </Row>
         <Row label={t("settings.zoom")}>
           <SettingSelect
