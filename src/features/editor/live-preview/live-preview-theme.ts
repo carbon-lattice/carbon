@@ -21,7 +21,14 @@ export const livePreviewTheme = EditorView.baseTheme({
     borderRadius: "4px",
     backgroundColor: "var(--cb-code)",
     fontSize: noteSize(13),
+    // Broken over two lines, each part is a box of its own.
+    WebkitBoxDecorationBreak: "clone",
+    boxDecorationBreak: "clone",
   },
+  // "pre" or "pre-wrap", as the setting says (`useNoteStyle`): "pre", not
+  // "nowrap", keeps the spaces of the code.
+  ".cm-code-short": { whiteSpace: "var(--cb-short-code-wrap, pre)" },
+  ".cm-code-middle": { whiteSpace: "var(--cb-middle-code-wrap, pre-wrap)" },
   ".cm-unseen, .cm-unseen *": { color: "transparent" },
   // Small text below and above the line (`toggleSubscript`).
   ".cm-sub": { verticalAlign: "sub", fontSize: "0.75em" },

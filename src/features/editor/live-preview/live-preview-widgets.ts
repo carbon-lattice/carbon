@@ -90,7 +90,24 @@ class RuleWidget extends WidgetType {
 
 export const hide = Decoration.replace({});
 
-export const inlineCode = Decoration.mark({ class: "cm-inline-code" });
+/**
+ * Inline code by its length, backticks counted: a short one and one of
+ * middle length may move down whole at the end of a line, as the setting
+ * says (`inlineCodeWrapPreference`), a long one breaks where it must.
+ */
+export function inlineCode(length: number): Decoration {
+  return length <= SHORT_CODE
+    ? shortCode
+    : length <= MIDDLE_CODE
+      ? middleCode
+      : longCode;
+}
+
+const SHORT_CODE = 25;
+const MIDDLE_CODE = 60;
+const shortCode = Decoration.mark({ class: "cm-inline-code cm-code-short" });
+const middleCode = Decoration.mark({ class: "cm-inline-code cm-code-middle" });
+const longCode = Decoration.mark({ class: "cm-inline-code" });
 
 export const unseen = Decoration.mark({ class: "cm-unseen" });
 

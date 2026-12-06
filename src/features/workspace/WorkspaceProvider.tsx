@@ -1,5 +1,5 @@
 import type { NotePath, Vault } from "@carbon-lattice/core";
-import { leaveHome } from "./home";
+import { leaveHome } from "../home/home";
 import {
   useEffect,
   useMemo,

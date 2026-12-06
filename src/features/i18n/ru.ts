@@ -334,6 +334,9 @@ export const ru: Record<keyof typeof en, Message> = {
   "modules.history": "История версий",
   "modules.history.about":
     "Сохраняет прежние версии заметок по мере правки, чтобы сравнить и вернуть",
+  "modules.home": "Стартовая страница",
+  "modules.home.about":
+    "Показывается вместо заметок по кнопке в верхней панели и сочетанию клавиш",
   "modules.interactive": "Интерактивный режим",
   "modules.interactive.about": "В разработке: пока недоступен",
   "modules.noVault":
@@ -443,6 +446,10 @@ export const ru: Record<keyof typeof en, Message> = {
   "settings.indent.spaces2": "2 пробела",
   "settings.indent.spaces4": "4 пробела",
   "settings.indent.tab": "Табуляция",
+  "settings.inlineCodeWrap": "Код в строке у края",
+  "settings.inlineCodeWrap.middle": "Переносится целиком, если не длинный",
+  "settings.inlineCodeWrap.never": "Разрывается где угодно",
+  "settings.inlineCodeWrap.short": "Переносится целиком, если короткий",
   "settings.inlineTitle": "Встроенный заголовок",
   "settings.language": "Язык",
   "settings.language.en": "English",

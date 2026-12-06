@@ -5,6 +5,7 @@ import { dailyNotesEnabledPreference } from "../../daily-notes/daily-note-option
 import { graphEnabledPreference } from "../../graph/graph-options";
 import { uniqueNoteEnabledPreference } from "../../unique-note/unique-note-options";
 import { formatterEnabledPreference } from "../../formatter/formatter-options";
+import { homeEnabledPreference } from "../../home/home-options";
 import { SettingSwitch } from "../../../ui/controls";
 import { Tooltip } from "../../../ui/Tooltip";
 import {
@@ -13,6 +14,7 @@ import {
   DailyNoteIcon,
   FormatNoteIcon,
   GraphIcon,
+  HomeIcon,
   InteractiveModeIcon,
   SandboxIcon,
   SyncIcon,
@@ -29,9 +31,10 @@ import type { SettingsGroup } from "./settings-groups";
  * The modules: parts of the app that can be turned off, one row each with
  * its switch, and while it is on a button to its settings, a group of
  * their own in the column (`MODULE_GROUPS`). The history of versions, for
- * a start, the graph, the daily notes, the unique notes, the templates,
- * the formatting of notes, the calendar, the notifications, the sync and the interactive mode. A
- * module with no settings, as the graph, has no button; one still in the
+ * a start, the start page, the graph, the daily notes, the unique notes,
+ * the templates, the formatting of notes, the calendar, the
+ * notifications, the sync and the interactive mode. A module with no
+ * settings, as the graph, has no button; one still in the
  * making, as the last four, is marked experimental, and cannot be turned
  * on yet.
  */
@@ -43,6 +46,7 @@ export function ModuleSettings({
 }) {
   const t = useT();
   const history = historyEnabledPreference.use();
+  const home = homeEnabledPreference.use();
   const graph = graphEnabledPreference.use();
   const dailyNotes = dailyNotesEnabledPreference.use();
   const uniqueNote = uniqueNoteEnabledPreference.use();
@@ -57,6 +61,13 @@ export function ModuleSettings({
         enabled={history}
         onEnabled={historyEnabledPreference.set}
         onSettings={() => onShow("history")}
+      />
+      <Module
+        name={t("modules.home")}
+        about={t("modules.home.about")}
+        icon={HomeIcon}
+        enabled={home}
+        onEnabled={homeEnabledPreference.set}
       />
       <Module
         name={t("modules.graph")}

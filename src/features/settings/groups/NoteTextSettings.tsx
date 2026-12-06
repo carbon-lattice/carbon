@@ -13,6 +13,8 @@ import {
   inlineTitlePreference,
   lineNumbersPreference,
   listGuidesPreference,
+  INLINE_CODE_WRAPS,
+  inlineCodeWrapPreference,
 } from "../note-style";
 import { SettingSelect, SettingSwitch } from "../../../ui/controls";
 import { Row, Rows, ResetButton } from "./SettingsRows";
@@ -30,6 +32,7 @@ export function NoteTextSettings() {
   const inlineTitle = inlineTitlePreference.use();
   const lineNumbers = lineNumbersPreference.use();
   const listGuides = listGuidesPreference.use();
+  const codeWrap = inlineCodeWrapPreference.use();
   return (
     <Rows title={t("settings.noteText")}>
       <Row label={t("settings.fontSize")}>
@@ -100,6 +103,17 @@ export function NoteTextSettings() {
           label={t("settings.listGuides")}
           checked={listGuides}
           onChange={listGuidesPreference.set}
+        />
+      </Row>
+      <Row label={t("settings.inlineCodeWrap")}>
+        <SettingSelect
+          label={t("settings.inlineCodeWrap")}
+          value={codeWrap}
+          items={INLINE_CODE_WRAPS.map(({ value, label }) => ({
+            value,
+            label: t(label),
+          }))}
+          onChange={inlineCodeWrapPreference.set}
         />
       </Row>
     </Rows>

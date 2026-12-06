@@ -244,7 +244,9 @@ function decorate(view: EditorView): DecorationSet {
           decorateListMark(node);
         }
         if (name === "InlineCode") {
-          ranges.push(inlineCode.range(node.from, node.to));
+          ranges.push(
+            inlineCode(node.to - node.from).range(node.from, node.to),
+          );
         }
         if (/^ATXHeading[1-6]$/.test(name)) {
           // A heading is edited anywhere on its line, also before the "#".

@@ -1,6 +1,6 @@
 import { useT } from "../../../features/i18n/i18n";
 import { useShortcutLabel } from "../../../features/shortcuts/shortcuts";
-import { toggleHome, useStartShown } from "../../../features/workspace/home";
+import { toggleHome, useStartShown } from "../../../features/home/home";
 import { HomeIcon } from "../../../ui/icons";
 import { Tooltip } from "../../../ui/Tooltip";
 import { TopRowButton } from "../../../ui/TopRowButton";

@@ -3,6 +3,7 @@ import { useCommands } from "../../features/commands/commands";
 import { onHistoryPanelAsked } from "../../features/history/history-preview";
 import { historyEnabledPreference } from "../../features/history/history-options";
 import { graphEnabledPreference } from "../../features/graph/graph-options";
+import { homeEnabledPreference } from "../../features/home/home-options";
 import { calendarEnabledPreference } from "../../features/calendar/calendar-options";
 import { notificationsEnabledPreference } from "../../features/notifications/notification-options";
 import { useT } from "../../features/i18n/i18n";
@@ -151,6 +152,8 @@ export function DesktopShell({
   const hiddenButtons = hiddenTopRowButtonsPreference.use();
   const graphEnabled = graphEnabledPreference.use();
   const shownButton = (id: TopRowButtonId) => !hiddenButtons.includes(id);
+  // The start page's button not while its module is off.
+  const homeButton = homeEnabledPreference.use() && shownButton("home");
   // The graph's button not while its module is off.
   const graphButton = graphEnabled && !hiddenButtons.includes("graph");
   // Nor the calendar's, off until it is turned on.
@@ -320,9 +323,7 @@ export function DesktopShell({
       }`}
     >
       <AppMark
-        home={
-          vault !== null && shownButton("home") ? <HomeButton /> : undefined
-        }
+        home={vault !== null && homeButton ? <HomeButton /> : undefined}
       />
       <HeaderMenu enabled={vault !== null} />
       <WindowControls

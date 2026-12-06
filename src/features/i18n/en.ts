@@ -331,6 +331,9 @@ export const en = {
   "modules.history": "Version history",
   "modules.history.about":
     "Keeps earlier versions of notes as you edit them, to compare and bring back",
+  "modules.home": "Start page",
+  "modules.home.about":
+    "Shown in place of the notes from the button in the top row and its keys",
   "modules.interactive": "Interactive mode",
   "modules.interactive.about": "In the making: not available yet",
   "modules.noVault": "Set for each vault: open one to change these settings.",
@@ -437,6 +440,10 @@ export const en = {
   "settings.indent.spaces2": "2 spaces",
   "settings.indent.spaces4": "4 spaces",
   "settings.indent.tab": "Tab",
+  "settings.inlineCodeWrap": "Inline code at the end of a line",
+  "settings.inlineCodeWrap.middle": "Moves down whole unless long",
+  "settings.inlineCodeWrap.never": "Breaks anywhere",
+  "settings.inlineCodeWrap.short": "Moves down whole if short",
   "settings.inlineTitle": "Inline title",
   "settings.language": "Language",
   "settings.language.en": "English",

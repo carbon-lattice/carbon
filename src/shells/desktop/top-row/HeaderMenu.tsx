@@ -22,6 +22,7 @@ import {
   type TopRowButtonId,
 } from "../../../features/settings/top-row-buttons";
 import { graphEnabledPreference } from "../../../features/graph/graph-options";
+import { homeEnabledPreference } from "../../../features/home/home-options";
 import { calendarEnabledPreference } from "../../../features/calendar/calendar-options";
 import { notificationsEnabledPreference } from "../../../features/notifications/notification-options";
 
@@ -99,14 +100,16 @@ const GROUPS: readonly (readonly Item[])[] = [
 export function HeaderMenu({ enabled }: { enabled: boolean }) {
   const t = useT();
   const hidden = hiddenTopRowButtonsPreference.use();
-  // The buttons of the graph, the calendar and the notifications not while
-  // their module is off.
+  // The buttons of the start page, the graph, the calendar and the
+  // notifications not while their module is off.
+  const home = homeEnabledPreference.use();
   const graph = graphEnabledPreference.use();
   const calendar = calendarEnabledPreference.use();
   const notifications = notificationsEnabledPreference.use();
   const groups = GROUPS.map((items) =>
     items.filter(
       ({ id }) =>
+        (home || id !== "home") &&
         (graph || id !== "graph") &&
         (calendar || id !== "calendar") &&
         (notifications || id !== "notifications"),

@@ -3,6 +3,7 @@ import { useCommands } from "../commands/commands";
 import { useT } from "../i18n/i18n";
 import { matchesShortcut, useShortcutLabel } from "../shortcuts/shortcuts";
 import { createSignal, useSignal } from "../../lib/signal";
+import { homeEnabledPreference } from "./home-options";
 
 /** The id of the command that goes to the start page and back. */
 export const TOGGLE_HOME = "shell.home";
@@ -60,26 +61,32 @@ export function useHome(): boolean {
  * The start page, the mark of the app and a few commands, shown in place
  * of the notes without closing their tabs: from its button in the top
  * row, the palette and its keys (Ctrl+Shift+H). The same again, or a note
- * opened, shows the notes.
+ * opened, shows the notes. Not while its module is off: the notes show
+ * again.
  */
 export function useHomeCommand(): void {
   const t = useT();
   const shortcut = useShortcutLabel("shell.home");
+  const enabled = homeEnabledPreference.use();
   useCommands(
     useMemo(
-      () => [
-        {
-          id: TOGGLE_HOME,
-          title: t("shell.home"),
-          shortcut,
-          run: toggleHome,
-        },
-      ],
-      [t, shortcut],
+      () =>
+        enabled
+          ? [
+              {
+                id: TOGGLE_HOME,
+                title: t("shell.home"),
+                shortcut,
+                run: toggleHome,
+              },
+            ]
+          : [],
+      [t, shortcut, enabled],
     ),
   );
 
   useEffect(() => {
+    if (!enabled) return;
     function onKeyDown(event: KeyboardEvent) {
       if (!matchesShortcut(event, "shell.home")) return;
       toggleHome();
@@ -90,8 +97,8 @@ export function useHomeCommand(): void {
     window.addEventListener("keydown", onKeyDown, true);
     return () => {
       window.removeEventListener("keydown", onKeyDown, true);
-      // A vault closed: the next one opens on its notes.
+      // A vault closed, or the module turned off: the notes show again.
       leaveHome();
     };
-  }, []);
+  }, [enabled]);
 }

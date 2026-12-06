@@ -17,6 +17,7 @@ import {
   type ShortcutSection,
 } from "../../shortcuts/shortcuts";
 import { templatesEnabledPreference } from "../../templates/template-options";
+import { homeEnabledPreference } from "../../home/home-options";
 import { Row, Rows, ResetButton } from "./SettingsRows";
 
 /**
@@ -24,7 +25,7 @@ import { Row, Rows, ResetButton } from "./SettingsRows";
  * keys to give it. Keys another shortcut has too are marked red on both;
  * keys the app keeps for itself, or without Ctrl, Cmd or Alt, are not
  * taken. Listed in parts: the app, the editor, and the templates while
- * their module is on.
+ * their module is on; the keys of the start page only while its is.
  */
 export function ShortcutSettings() {
   const t = useT();
@@ -33,6 +34,8 @@ export function ShortcutSettings() {
   const changed = useAnyChanged();
   const conflicts = useConflicts();
   const templates = templatesEnabledPreference.use();
+  // The keys of the start page not while its module is off.
+  const home = homeEnabledPreference.use();
   const sections: readonly ShortcutSection[] = templates
     ? ["app", "editor", "templates"]
     : ["app", "editor"];
@@ -86,7 +89,8 @@ export function ShortcutSettings() {
         <Rows key={section} title={t(`settings.shortcuts.${section}`)}>
           {SHORTCUTS.filter(
             (shortcut) =>
-              ("section" in shortcut ? shortcut.section : "app") === section,
+              ("section" in shortcut ? shortcut.section : "app") === section &&
+              (home || shortcut.id !== "shell.home"),
           ).map((shortcut) => (
             <ShortcutRow
               key={shortcut.id}

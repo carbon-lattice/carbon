@@ -19,7 +19,7 @@ import {
   setStartShown,
   useHome,
   useHomeCommand,
-} from "../../../features/workspace/home";
+} from "../../../features/home/home";
 import { useRandomNote } from "../../../features/random-note/use-random-note";
 import { useUniqueNote } from "../../../features/unique-note/use-unique-note";
 import { useDailyNote } from "../../../features/daily-notes/use-daily-note";
