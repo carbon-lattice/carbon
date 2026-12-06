@@ -68,12 +68,18 @@ export const livePreviewTheme = EditorView.baseTheme({
     borderBottom: "1px solid var(--cb-line-strong)",
   },
   ".cm-wiki-link.cm-wiki-link-missing": { borderBottomStyle: "dashed" },
-  // The colors reach the text inside too: the highlighting draws a link
-  // in a span of its own, in the link color, inside or around this one.
+  // Under the pointer the line takes the link color, the text keeps it.
+  ".cm-wiki-link:hover": { borderBottomColor: "var(--cb-link)" },
+  // A note that does not exist yet: the link color, muted, full again
+  // under the pointer. The colors reach the text inside too: the
+  // highlighting draws a link in a span of its own, in the link color,
+  // inside or around this one.
   ".cm-wiki-link-missing, .cm-wiki-link-missing *": {
-    color: "var(--cb-faint)",
+    color: "color-mix(in srgb, var(--cb-link) 55%, transparent)",
   },
-  ".cm-wiki-link:hover, .cm-wiki-link:hover *": { color: "var(--cb-fg)" },
+  ".cm-wiki-link-missing:hover, .cm-wiki-link-missing:hover *": {
+    color: "var(--cb-link)",
+  },
   ".cm-wiki-link-separator": { color: "var(--cb-faint)" },
   // Drawn, not the box of the system: that one sits low and draws its
   // own coarse tick. One drawing for the box and the tick, so the tick
