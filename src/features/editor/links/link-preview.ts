@@ -81,9 +81,10 @@ export const linkPreview = [
       fontSize: "13px",
       lineHeight: "1.5",
     },
+    // One line where there is room for it, as wide as a preview at most.
     ".cm-link-preview-missing": {
-      width: "auto",
-      maxWidth: "360px",
+      width: "max-content",
+      maxWidth: "min(480px, calc(100vw - 32px))",
       padding: "8px 12px",
     },
     // The name of the note is a bar of its own above its text: it is not

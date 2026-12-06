@@ -15,7 +15,8 @@ import {
   wikiLink,
 } from "@carbon-lattice/core";
 import { Compartment, EditorState, type Extension } from "@codemirror/state";
-import { drawSelection, EditorView, keymap } from "@codemirror/view";
+import { drawSelection, EditorView, keymap, tooltips } from "@codemirror/view";
+import { scrollParentOf } from "./glide";
 import {
   editorTheme,
   markdownHighlight,
@@ -105,6 +106,22 @@ export const livePreviewExtensions: Extension = [
   // Source mode shows the address: no need to tell it on hover.
   webLinkHover,
 ];
+/**
+ * Tooltips of the note, as link previews, stay in the text area of its
+ * pane: past the column of the note, but not over the side panels nor
+ * the bars above and below the text. Without room above a link, one
+ * goes below it.
+ */
+const noteTooltips = tooltips({
+  tooltipSpace: (view) =>
+    scrollParentOf(view.dom)?.getBoundingClientRect() ?? {
+      top: 0,
+      left: 0,
+      right: window.innerWidth,
+      bottom: window.innerHeight,
+    },
+});
+
 /** Source mode: the Markdown as it is, its tables whole (`sourceTables`). */
 export const noPreview: Extension = [
   syntaxHighlighting(sourceHighlight),
@@ -250,6 +267,7 @@ export function noteExtensions(
         : latest.current.openWebLink(url),
     ),
     linkPreview,
+    noteTooltips,
     footnoteHover,
     missingLinks,
     linkHost.of({
