@@ -81,7 +81,7 @@ export function MenuSubmenu({
 }) {
   return (
     <Menu.SubmenuRoot>
-      <MenuSubmenuTrigger className="data-popup-open:bg-raise">
+      <MenuSubmenuTrigger>
         <MenuItemBody icon={icon}>{label}</MenuItemBody>
       </MenuSubmenuTrigger>
       <MenuPanel

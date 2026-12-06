@@ -15,14 +15,17 @@ export const menuPopup =
 const itemBase =
   "flex h-7 cursor-default items-center gap-2 rounded-sm px-2 whitespace-nowrap outline-none select-none data-disabled:text-faint";
 
-/** An item of a menu: highlighted under the pointer or the keys, faint when off. */
-export const menuItem = `${itemBase} data-highlighted:bg-raise`;
+/**
+ * An item of a menu: highlighted under the pointer or the keys, and
+ * while the submenu it opens is open; faint when off.
+ */
+export const menuItem = `${itemBase} data-highlighted:bg-raise data-popup-open:bg-raise`;
 
 /**
  * An item among `SpecialItems`: tinted gold, and more so when
  * highlighted.
  */
-export const menuSpecialItem = `${itemBase} bg-special/10 data-highlighted:bg-special/22`;
+export const menuSpecialItem = `${itemBase} bg-special/10 data-highlighted:bg-special/22 data-popup-open:bg-special/22`;
 
 /** The line between groups of items. */
 export const menuSeparator = "mx-1 my-1 h-px bg-line";
