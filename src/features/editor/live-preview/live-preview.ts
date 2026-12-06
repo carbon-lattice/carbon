@@ -266,6 +266,16 @@ function decorate(view: EditorView): DecorationSet {
             decorateWikiLink(state, node, ranges);
           }
           return false;
+        } else if (name === "Link") {
+          // "[text](address)" reads as its text: "[" and "](address)"
+          // are shown only to edit. A reference link, "[text][ref]",
+          // stays as written.
+          const marks = node.getChildren("LinkMark");
+          const inline = marks.length >= 4 && node.getChild("URL") !== null;
+          if (inline && !editing(node.from, node.to)) {
+            ranges.push(hide.range(marks[0].from, marks[0].to));
+            ranges.push(hide.range(marks[1].from, node.to));
+          }
         } else if (name === "Escape") {
           // "\-" reads as "-": the backslash is shown only to edit.
           if (!editing(node.from, node.to)) {

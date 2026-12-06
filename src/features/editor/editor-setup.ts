@@ -60,6 +60,7 @@ import { tagHost, type TagHost } from "./links/tag-completion";
 import { followOnClick, followOnModClick } from "./links/link-follow";
 import {
   openWebLinkOnClick,
+  webLinkHover,
   webLinkOpener,
   webLinkStyle,
 } from "./links/web-link";
@@ -101,6 +102,8 @@ export const livePreviewExtensions: Extension = [
   embedPreview,
   followOnClick,
   webLinkStyle,
+  // Source mode shows the address: no need to tell it on hover.
+  webLinkHover,
 ];
 /** Source mode: the Markdown as it is, its tables whole (`sourceTables`). */
 export const noPreview: Extension = [

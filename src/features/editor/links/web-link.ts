@@ -3,6 +3,7 @@ import { Facet, type EditorState, type Range } from "@codemirror/state";
 import {
   Decoration,
   EditorView,
+  hoverTooltip,
   ViewPlugin,
   type DecorationSet,
   type ViewUpdate,
@@ -110,6 +111,55 @@ export const openWebLinkOnClick = [
   }),
 ];
 
+/**
+ * `cm-links-open` on the editor while a click opens web links: Ctrl or
+ * Cmd held, or the editor read-only (reading mode). The keys are watched
+ * on the window, as the mouse may rest on a link of an editor without
+ * the focus; a move of the mouse catches a key pressed outside the app.
+ */
+const modHeld = ViewPlugin.fromClass(
+  class {
+    private held = false;
+    private readonly onKey = (event: KeyboardEvent) =>
+      this.hold(event.ctrlKey || event.metaKey);
+    private readonly onMove = (event: MouseEvent) =>
+      this.hold(event.ctrlKey || event.metaKey);
+    private readonly onBlur = () => this.hold(false);
+
+    constructor(private readonly view: EditorView) {
+      window.addEventListener("keydown", this.onKey);
+      window.addEventListener("keyup", this.onKey);
+      window.addEventListener("blur", this.onBlur);
+      view.dom.addEventListener("mousemove", this.onMove);
+      this.show();
+    }
+
+    update(update: ViewUpdate) {
+      if (update.startState.readOnly !== update.state.readOnly) this.show();
+    }
+
+    private hold(held: boolean) {
+      if (held === this.held) return;
+      this.held = held;
+      this.show();
+    }
+
+    private show() {
+      this.view.dom.classList.toggle(
+        "cm-links-open",
+        this.held || this.view.state.readOnly,
+      );
+    }
+
+    destroy() {
+      window.removeEventListener("keydown", this.onKey);
+      window.removeEventListener("keyup", this.onKey);
+      window.removeEventListener("blur", this.onBlur);
+      this.view.dom.removeEventListener("mousemove", this.onMove);
+    }
+  },
+);
+
 const webLinkMark = Decoration.mark({ class: "cm-web-link" });
 
 /**
@@ -176,10 +226,75 @@ export const webLinkStyle = [
     { decorations: (plugin) => plugin.decorations },
   ),
   EditorView.baseTheme({
-    ".cm-web-link": { borderBottom: "1px solid var(--cb-line-strong)" },
+    // Underlined as on a web page, not the line below a link to a note:
+    // so the two tell apart without an icon.
+    ".cm-web-link": {
+      textDecorationLine: "underline",
+      textDecorationThickness: "1px",
+      textUnderlineOffset: "3px",
+      textDecorationColor:
+        "color-mix(in srgb, var(--cb-link) 45%, transparent)",
+    },
     // The highlighting draws the text in a span of its own inside: a bare
     // address in the faint color of addresses.
     ".cm-web-link, .cm-web-link *": { color: "var(--cb-link)" },
-    ".cm-web-link:hover, .cm-web-link:hover *": { color: "var(--cb-fg)" },
+    // Only where a click opens the link: with Ctrl or Cmd held
+    // (`modHeld`), or in reading mode. Otherwise a click puts the cursor.
+    ".cm-links-open .cm-web-link": { cursor: "pointer" },
+    ".cm-links-open .cm-web-link:hover": {
+      textDecorationColor: "var(--cb-link)",
+    },
+  }),
+  modHeld,
+];
+
+/**
+ * Resting the mouse on a Markdown link to the web shows where it goes, as
+ * the status bar of a browser does: live preview shows only its text. Not
+ * while the cursor is in the link, which shows the address then.
+ */
+export const webLinkHover = [
+  hoverTooltip(
+    (view, pos, side) => {
+      const { state } = view;
+      let node: SyntaxNode | null = syntaxTree(state).resolveInner(pos, side);
+      while (node !== null && node.name !== "Link") node = node.parent;
+      const url = node?.getChild("URL");
+      if (node === null || url === null || url === undefined) return null;
+      const link = toWebLink(state.sliceDoc(url.from, url.to));
+      const { from, to } = node;
+      const editing = state.selection.ranges.some(
+        (range) => range.from <= to && range.to >= from,
+      );
+      if (link === null || (editing && view.hasFocus)) return null;
+      return {
+        pos: from,
+        end: to,
+        above: true,
+        create: () => {
+          const dom = document.createElement("div");
+          dom.className = "cm-web-link-address";
+          dom.textContent = link.email
+            ? link.url.replace(/^mailto:/i, "")
+            : link.url;
+          return { dom };
+        },
+      };
+    },
+    { hoverTime: 300 },
+  ),
+  EditorView.baseTheme({
+    ".cm-web-link-address": {
+      maxWidth: "min(480px, calc(100vw - 32px))",
+      padding: "4px 8px",
+      border: "1px solid var(--cb-line-strong)",
+      borderRadius: "6px",
+      backgroundColor: "var(--cb-panel)",
+      color: "var(--cb-muted)",
+      fontFamily: "var(--font-sans)",
+      fontSize: "12px",
+      lineHeight: "1.4",
+      overflowWrap: "anywhere",
+    },
   }),
 ];
