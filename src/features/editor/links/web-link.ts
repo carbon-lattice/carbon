@@ -1,5 +1,11 @@
 import { syntaxTree } from "@codemirror/language";
-import { Facet, type EditorState, type Range } from "@codemirror/state";
+import {
+  EditorState,
+  Facet,
+  StateEffect,
+  StateField,
+  type Range,
+} from "@codemirror/state";
 import {
   Decoration,
   EditorView,
@@ -111,54 +117,68 @@ export const openWebLinkOnClick = [
   }),
 ];
 
+/** Whether Ctrl or Cmd is held, as `modHeld` last saw it. */
+const setModHeld = StateEffect.define<boolean>();
+
+const modHeldField = StateField.define<boolean>({
+  create: () => false,
+  update: (held, tr) =>
+    tr.effects.reduce((value, e) => (e.is(setModHeld) ? e.value : value), held),
+});
+
 /**
  * `cm-links-open` on the editor while a click opens web links: Ctrl or
- * Cmd held, or the editor read-only (reading mode). The keys are watched
- * on the window, as the mouse may rest on a link of an editor without
- * the focus; a move of the mouse catches a key pressed outside the app.
+ * Cmd held, or the editor read-only (reading mode). Through
+ * `editorAttributes`, as CodeMirror rewrites the classes of the editor.
+ * The keys are watched on the window, as the mouse may rest on a link of
+ * an editor without the focus; a move of the mouse catches a key pressed
+ * outside the app.
  */
-const modHeld = ViewPlugin.fromClass(
-  class {
-    private held = false;
-    private readonly onKey = (event: KeyboardEvent) =>
-      this.hold(event.ctrlKey || event.metaKey);
-    private readonly onMove = (event: MouseEvent) =>
-      this.hold(event.ctrlKey || event.metaKey);
-    private readonly onBlur = () => this.hold(false);
+const modHeld = [
+  modHeldField,
+  EditorView.editorAttributes.compute(
+    [modHeldField, EditorState.readOnly],
+    (state): Record<string, string> =>
+      state.field(modHeldField) || state.readOnly
+        ? { class: "cm-links-open" }
+        : {},
+  ),
+  ViewPlugin.fromClass(
+    class {
+      // On GTK the key event of Ctrl itself tells the keys held before
+      // it: false as Ctrl goes down, true as it comes up. For Ctrl and
+      // Meta the key says it, for any other the flags.
+      private readonly onKey = (event: KeyboardEvent) =>
+        this.hold(
+          event.key === "Control" || event.key === "Meta"
+            ? event.type === "keydown"
+            : event.ctrlKey || event.metaKey,
+        );
+      private readonly onMove = (event: MouseEvent) =>
+        this.hold(event.ctrlKey || event.metaKey);
+      private readonly onBlur = () => this.hold(false);
 
-    constructor(private readonly view: EditorView) {
-      window.addEventListener("keydown", this.onKey);
-      window.addEventListener("keyup", this.onKey);
-      window.addEventListener("blur", this.onBlur);
-      view.dom.addEventListener("mousemove", this.onMove);
-      this.show();
-    }
+      constructor(private readonly view: EditorView) {
+        window.addEventListener("keydown", this.onKey);
+        window.addEventListener("keyup", this.onKey);
+        window.addEventListener("blur", this.onBlur);
+        view.dom.addEventListener("mousemove", this.onMove);
+      }
 
-    update(update: ViewUpdate) {
-      if (update.startState.readOnly !== update.state.readOnly) this.show();
-    }
+      private hold(held: boolean) {
+        if (held === this.view.state.field(modHeldField)) return;
+        this.view.dispatch({ effects: setModHeld.of(held) });
+      }
 
-    private hold(held: boolean) {
-      if (held === this.held) return;
-      this.held = held;
-      this.show();
-    }
-
-    private show() {
-      this.view.dom.classList.toggle(
-        "cm-links-open",
-        this.held || this.view.state.readOnly,
-      );
-    }
-
-    destroy() {
-      window.removeEventListener("keydown", this.onKey);
-      window.removeEventListener("keyup", this.onKey);
-      window.removeEventListener("blur", this.onBlur);
-      this.view.dom.removeEventListener("mousemove", this.onMove);
-    }
-  },
-);
+      destroy() {
+        window.removeEventListener("keydown", this.onKey);
+        window.removeEventListener("keyup", this.onKey);
+        window.removeEventListener("blur", this.onBlur);
+        this.view.dom.removeEventListener("mousemove", this.onMove);
+      }
+    },
+  ),
+];
 
 const webLinkMark = Decoration.mark({ class: "cm-web-link" });
 
@@ -240,8 +260,8 @@ export const webLinkStyle = [
     ".cm-web-link, .cm-web-link *": { color: "var(--cb-link)" },
     // Only where a click opens the link: with Ctrl or Cmd held
     // (`modHeld`), or in reading mode. Otherwise a click puts the cursor.
-    ".cm-links-open .cm-web-link": { cursor: "pointer" },
-    ".cm-links-open .cm-web-link:hover": {
+    "&.cm-links-open .cm-web-link": { cursor: "pointer" },
+    "&.cm-links-open .cm-web-link:hover": {
       textDecorationColor: "var(--cb-link)",
     },
   }),
