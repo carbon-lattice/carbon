@@ -1,7 +1,7 @@
 import { ContextMenu } from "@base-ui/react/context-menu";
 import type { EditorView } from "@codemirror/view";
 import type { ReactNode } from "react";
-import { MenuPanel, MenuSeparator } from "../../../ui/menu";
+import { MenuPanel, MenuSeparator, SpecialItems } from "../../../ui/menu";
 import { PaneItems, type PaneActions } from "./PaneItems";
 import { scrollParentOf } from "../glide";
 import { heldTableFocus } from "../table/drawn-table";
@@ -78,14 +78,17 @@ export function EditorContextMenu({
           },
         }}
       >
-        {title !== undefined && !readOnly && (
-          <HeadingItems menu={menu} title={title} />
-        )}
-        <TaskItems menu={menu} />
-        <WebLinkItems menu={menu} />
-        <ImageItems menu={menu} />
-        <TableItems menu={menu} readOnly={readOnly} notePath={notePath} />
-        <CodeItems menu={menu} />
+        {/* What it was opened on: gold icons, apart from the rest. */}
+        <SpecialItems>
+          {title !== undefined && !readOnly && (
+            <HeadingItems menu={menu} title={title} />
+          )}
+          <TaskItems menu={menu} />
+          <WebLinkItems menu={menu} />
+          <ImageItems menu={menu} />
+          <TableItems menu={menu} readOnly={readOnly} notePath={notePath} />
+          <CodeItems menu={menu} />
+        </SpecialItems>
         <EditItems menu={menu} readOnly={readOnly} />
         <MenuSeparator />
         <NoteLookItems />

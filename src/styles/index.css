@@ -50,6 +50,7 @@
   --color-accent: var(--cb-accent);
   --color-on-accent: var(--cb-on-accent);
   --color-link: var(--cb-link);
+  --color-special: var(--cb-special);
   --color-highlight: var(--cb-highlight);
   --color-solid: var(--cb-solid);
   --color-on-solid: var(--cb-on-solid);

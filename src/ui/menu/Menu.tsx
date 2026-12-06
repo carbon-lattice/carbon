@@ -3,8 +3,10 @@ import type { ComponentProps, ReactNode } from "react";
 import { cx } from "../cx";
 import { CheckIcon, ChevronRightIcon, type IconComponent } from "../icons";
 import { MenuItemBody } from "./MenuItemBody";
+import { useSpecialItems } from "./special-context";
 import {
   menuItem,
+  menuSpecialItem,
   menuLabel,
   menuPopup,
   menuPositioner,
@@ -17,6 +19,11 @@ import {
  * in either: the root, the trigger and the positioner come from base-ui,
  * the rest from here.
  */
+
+/** The classes of an item: tinted gold among `SpecialItems`. */
+function useItemClass(className: string | undefined): string {
+  return cx(useSpecialItems() ? menuSpecialItem : menuItem, className);
+}
 
 type WithClass<T> = Omit<T, "className"> & { className?: string };
 
@@ -146,7 +153,7 @@ export function MenuItem({
   className,
   ...props
 }: WithClass<ComponentProps<typeof Menu.Item>>) {
-  return <Menu.Item className={cx(menuItem, className)} {...props} />;
+  return <Menu.Item className={useItemClass(className)} {...props} />;
 }
 
 /** An item that is on or off; put a `MenuCheckboxMark` in it. */
@@ -154,7 +161,7 @@ export function MenuCheckboxItem({
   className,
   ...props
 }: WithClass<ComponentProps<typeof Menu.CheckboxItem>>) {
-  return <Menu.CheckboxItem className={cx(menuItem, className)} {...props} />;
+  return <Menu.CheckboxItem className={useItemClass(className)} {...props} />;
 }
 
 /** One choice of a `Menu.RadioGroup`; put a `MenuRadioMark` in it. */
@@ -162,7 +169,7 @@ export function MenuRadioItem({
   className,
   ...props
 }: WithClass<ComponentProps<typeof Menu.RadioItem>>) {
-  return <Menu.RadioItem className={cx(menuItem, className)} {...props} />;
+  return <Menu.RadioItem className={useItemClass(className)} {...props} />;
 }
 
 /** The item that opens a submenu, with an arrow at its right. */
@@ -172,7 +179,7 @@ export function MenuSubmenuTrigger({
   ...props
 }: WithClass<ComponentProps<typeof Menu.SubmenuTrigger>>) {
   return (
-    <Menu.SubmenuTrigger className={cx(menuItem, className)} {...props}>
+    <Menu.SubmenuTrigger className={useItemClass(className)} {...props}>
       {children}
       <MenuSubmenuArrow />
     </Menu.SubmenuTrigger>
