@@ -20,7 +20,8 @@ Lists go round an image as well:
 - another one
 - and a third
 
-Write straight on the empty side of the picture: put the cursor at the end of the line above, press Enter, and type.
+
+Two blank lines in a row take the text below the picture, as this paragraph. To write on its empty side instead, put the cursor at the end of the list above, press Enter, and type.
 
 ## A small one
 

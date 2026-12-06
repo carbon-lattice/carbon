@@ -173,11 +173,17 @@ export const imagePreview = [
     },
     // Not on the lines that have an `::after` of their own: a line of a
     // diff, an image being edited.
-    ".cm-line.cm-image-clear:not(.cm-code-diff, .cm-image-edited)::after": {
+    ".cm-line.cm-image-clear-before::before": {
       content: '""',
       display: "block",
       clear: "both",
     },
+    ".cm-line.cm-image-clear:not(.cm-code-diff, .cm-image-edited, .cm-image-clear-before)::after":
+      {
+        content: '""',
+        display: "block",
+        clear: "both",
+      },
     ".cm-image-tools": {
       position: "absolute",
       top: "8px",
@@ -649,32 +655,65 @@ const CLEARING_BLOCK =
 
 /**
  * The line before a block that starts below the images the text goes
- * round (`CLEARING_BLOCK`): an empty block at its end clears them. The
- * editor counts the height of each line alone: the room it makes is in
- * this line, not between lines, as with `clear` on the block itself,
- * where the editor would not see it. A drawn table could not take it
- * either: its box keeps clear of an image beside it, not under it. A
+ * round (`CLEARING_BLOCK`): an empty block in it clears them. The editor
+ * counts the height of each line alone: the room it makes is in this
+ * line, not between lines, as with `clear` on the block itself, where
+ * the editor would not see it. A drawn table could not take it either:
+ * its box keeps clear of an image beside it, not under it. A
  * pseudo-element, not a widget: the editor puts its own elements around
  * a widget, for the cursor, and an empty line would grow a second line.
+ *
+ * Before its text on a blank line (`clearBefore`): the blank line itself
+ * goes below the image, a line of room between them that the cursor can
+ * be put on. After it on a line with text, which stays beside the image.
  */
 const clearFloat = Decoration.line({ class: "cm-image-clear" });
+const clearBefore = Decoration.line({
+  class: "cm-image-clear cm-image-clear-before",
+});
 
 /** A line that takes no room beside an image the text goes round. */
 const floatLine = Decoration.line({ class: "cm-image-float-line" });
 
-/** Marks the line before every clearing block after `from` (`clearFloat`). */
+/**
+ * Clears the images the text goes round after `from`: before every
+ * clearing block, and at the second of two blank lines or more, which
+ * say that the text goes on below the image (`formatNote` keeps them).
+ * Also with no block below them yet, at the end of the note: two
+ * presses of Enter beside an image put the cursor below it.
+ */
 function clearFloats(
   state: EditorState,
   from: number,
   ranges: Range<Decoration>[],
 ): void {
+  const { doc } = state;
+  const first = doc.lineAt(from).number;
+  const cleared = new Set<number>();
+  const clear = (number: number, before: boolean) => {
+    if (cleared.has(number)) return;
+    cleared.add(number);
+    ranges.push(
+      (before ? clearBefore : clearFloat).range(doc.line(number).from),
+    );
+  };
+  /** The blank lines between the lines `above` and `below`. */
+  const gap = (above: number, below: number) => {
+    if (above >= first && below - above - 1 >= 2) clear(above + 2, true);
+  };
   const top = syntaxTree(state).topNode;
+  let previous: number | null = null;
   for (let node = top.firstChild; node !== null; node = node.nextSibling) {
-    if (node.to <= from || !CLEARING_BLOCK.test(node.name)) continue;
-    const line = state.doc.lineAt(node.from);
-    if (line.number === 1) continue;
-    ranges.push(clearFloat.range(state.doc.line(line.number - 1).from));
+    const line = doc.lineAt(node.from).number;
+    if (previous !== null) gap(previous, line);
+    previous = doc.lineAt(Math.max(node.from, node.to - 1)).number;
+    if (node.to <= from || line === 1 || !CLEARING_BLOCK.test(node.name)) {
+      continue;
+    }
+    const blank = doc.line(line - 1).text.trim() === "";
+    clear(line - 1, blank);
   }
+  if (previous !== null) gap(previous, doc.lines + 1);
 }
 
 /**

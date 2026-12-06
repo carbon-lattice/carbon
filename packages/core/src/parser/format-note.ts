@@ -21,6 +21,27 @@ const STACKED = new Set(["LinkReference", "FootnoteDefinition"]);
 /** A block id alone on its line, as under a table: `^id`. */
 const BLOCK_ID_LINE = /^[ \t]*\^[A-Za-z0-9-]+[ \t]*$/;
 
+/**
+ * Blocks that start below an image the text goes round, never beside it:
+ * as the editor draws them.
+ */
+const CLEARING =
+  /^(ATXHeading[1-6]|SetextHeading[12]|Table|FencedCode|CodeBlock|Blockquote|HorizontalRule)$/;
+
+/** The alt text of an image: what stands between "![" and "]". */
+const IMAGE_ALT = /^!\[([^\]]*)\]/;
+
+/**
+ * Whether the alt text of an image puts it on one side, the text going
+ * round it: "Cat|right|300".
+ */
+function floatsAlt(alt: string): boolean {
+  return alt
+    .split("|")
+    .slice(1)
+    .some((part) => /^(left|right)$/i.test(part.trim()));
+}
+
 /** A line of only spaces and tabs, or of nothing. */
 const BLANK = /^[ \t]*$/;
 
@@ -70,6 +91,11 @@ export const DEFAULT_FORMAT_RULES: FormatRules = {
  *   The same around an image alone on its line, one the text goes round
  *   (`![Cat|right](cat.png)`) too: the editor puts the paragraphs below
  *   it beside it all the same.
+ * - Below an image the text goes round, two blank lines between blocks
+ *   stay two: they mark where the text goes on below the image, not
+ *   beside it, as the editor draws it. Only the first such pair, and only
+ *   before a block that starts below images anyway (`CLEARING`): there
+ *   the image is cleared already.
  * - Inside a block, as between the items of a list, more blank lines
  *   become one, and none is put in: a list stays tight or loose. In code,
  *   block comments and HTML, blank lines are left as they are.
@@ -114,6 +140,8 @@ export function formatNote(
 
   // The lines of an image alone on its line, with a blank line around it.
   const imageLines = new Set<number>();
+  // Those of them the text goes round.
+  const floatLines = new Set<number>();
   // For each line, the block of the note it is in, by its place among
   // them, and what kind of block that is; blank lines between blocks have
   // none.
@@ -142,7 +170,9 @@ export function formatNote(
       for (const image of node.getChildren("Image")) {
         const line = lineAt(plainLines, image.from);
         const written = plain.slice(image.from, image.to);
-        if (plainLines[line].text.trim() === written) imageLines.add(line);
+        if (plainLines[line].text.trim() !== written) continue;
+        imageLines.add(line);
+        if (floatsAlt(IMAGE_ALT.exec(written)?.[1] ?? "")) floatLines.add(line);
       }
     }
     if (node.name === "Table") {
@@ -214,9 +244,13 @@ export function formatNote(
       insert: lineBreak.repeat(leading),
     });
   }
+  // Whether an image the text goes round is above, not cleared yet: by a
+  // block that starts below it, or by two blank lines.
+  let floating = false;
   // Between the first and the last line with text: each run of blank
   // lines, or the place where one is missing.
   for (let i = first; i < last; i++) {
+    if (floatLines.has(i)) floating = true;
     let next = i + 1;
     while (BLANK.test(lines[next].text)) next++;
     const blanks = next - i - 1;
@@ -245,9 +279,17 @@ export function formatNote(
     // With its rule off, a run stays as it is.
     const between = on.blocks ? 1 : blanks;
     const inside = on.inside ? Math.min(blanks, 1) : blanks;
-    if (imageLines.has(above) || imageLines.has(below)) return between;
     const block = blockOf[above];
     const next = blockOf[below];
+    if (floating && block !== next && next !== undefined) {
+      if (CLEARING.test(kinds[next])) floating = false;
+      else if (blanks >= 2 && on.blocks) {
+        // Below the image from here: the two blank lines say so.
+        floating = false;
+        return 2;
+      }
+    }
+    if (imageLines.has(above) || imageLines.has(below)) return between;
     // Inside a block, as between the items of a list: at most one.
     if (block === undefined || block === next) return inside;
     // Link reference definitions may stand one under another, and so

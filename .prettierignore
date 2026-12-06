@@ -19,3 +19,7 @@ test/fixtures/
 # The landing page is formatted by its own package, with its plugin
 # (bun run --filter @carbon-lattice/website format)
 website/
+
+# The notes of the sandbox, laid out by Carbon's own formatter (formatNote):
+# it keeps two blank lines below an image the text goes round, Prettier not
+src/features/sandbox/vault/

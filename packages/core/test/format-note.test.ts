@@ -110,6 +110,35 @@ describe("formatNote", () => {
     );
   });
 
+  test("keeps two blank lines below an image the text goes round", () => {
+    // The text goes on below the image from the second blank line.
+    const below = "![Cat|left](cat.png)\n\n- one\n- two\n\n\nBelow it\n";
+    expect(format(below)).toBe(below);
+    expect(format("![Cat|right](cat.png)\n\n\nBelow it\n")).toBe(
+      "![Cat|right](cat.png)\n\n\nBelow it\n",
+    );
+    // More than two become two; only the first pair counts.
+    expect(
+      format("![Cat|left](cat.png)\n\nBeside\n\n\n\nBelow\n\n\nMore\n"),
+    ).toBe("![Cat|left](cat.png)\n\nBeside\n\n\nBelow\n\nMore\n");
+  });
+
+  test("keeps one blank line before what starts below an image anyway", () => {
+    expect(format("![Cat|left](cat.png)\n\nBeside\n\n\n> Quote\n")).toBe(
+      "![Cat|left](cat.png)\n\nBeside\n\n> Quote\n",
+    );
+    // Cleared by the quote: two blank lines after it become one.
+    expect(format("![Cat|left](cat.png)\n\n> Quote\n\n\nText\n")).toBe(
+      "![Cat|left](cat.png)\n\n> Quote\n\nText\n",
+    );
+  });
+
+  test("makes two blank lines one with no image beside", () => {
+    expect(format("![Cat](cat.png)\n\nText\n\n\nMore\n")).toBe(
+      "![Cat](cat.png)\n\nText\n\nMore\n",
+    );
+  });
+
   test("leaves an image in the middle of text, a list or a quote", () => {
     const tidy =
       "Text with ![an icon](icon.png) in it\n\n- ![Cat](cat.png)\n- ![Dog](dog.png)\n\n> ![Cat](cat.png)\n";
