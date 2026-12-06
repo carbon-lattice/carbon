@@ -108,6 +108,8 @@ export const en = {
   "editor.selectAll": "Select all",
   "editor.source": "Source",
   "editor.taskDone": "Task done",
+  "editor.tasksDone": "Mark all items done",
+  "editor.tasksOpen": "Mark all items not done",
   "editor.toggleReading": "Toggle reading mode",
   "editor.toggleSource": "Toggle source mode",
   "editor.undo": "Undo",

@@ -11,6 +11,11 @@ import { holdSelection } from "../held-selection";
 import { insertLink, insertWikiLink } from "../formatting/insert-links";
 import { pasteIntoListItem } from "../formatting/list-paste";
 import {
+  markTasks,
+  taskGroupAt,
+  type TaskGroup,
+} from "../formatting/task-group";
+import {
   drawnSpanAt,
   releaseDrawnTable,
   selectDrawnSpan,
@@ -58,6 +63,8 @@ export interface MenuTarget {
   image: MenuImage | null;
   /** The first heading of the note, if it was opened on it. */
   heading: FirstHeading | null;
+  /** The list with tasks it was opened in, unless the note is read-only. */
+  tasks: TaskGroup | null;
   /** Whether there were edits to undo and to redo. */
   steps: { undo: boolean; redo: boolean };
 }
@@ -69,6 +76,7 @@ const NOWHERE: MenuTarget = {
   table: null,
   image: null,
   heading: null,
+  tasks: null,
   steps: { undo: false, redo: false },
 };
 
@@ -141,6 +149,7 @@ export function useEditorMenu({
         first !== null && at !== null && first.from <= at && at <= first.to
           ? first
           : null,
+      tasks: readOnly || at === null ? null : taskGroupAt(editor.state, at),
       table:
         span === null || size === null
           ? null
@@ -294,6 +303,15 @@ export function useEditorMenu({
     });
   }
 
+  /** Ticks every task of the list it was opened in, or unticks them. */
+  function markAllTasks(done: boolean) {
+    const editor = view();
+    const { tasks } = target;
+    if (editor === null || tasks === null) return;
+    const changes = markTasks(editor.state, tasks.from, tasks.to, done);
+    if (changes.length > 0) editor.dispatch({ changes, userEvent: "input" });
+  }
+
   function selectAll() {
     const editor = view();
     // In the properties block: its field alone.
@@ -315,6 +333,7 @@ export function useEditorMenu({
     editTable,
     floatImage,
     headingFromName,
+    markAllTasks,
     selectAll,
     /** Opens the emoji picker once the menu is shut. */
     laterEmoji: () => {

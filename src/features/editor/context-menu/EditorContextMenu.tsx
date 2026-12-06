@@ -13,6 +13,7 @@ import {
   HeadingItems,
   ImageItems,
   TableItems,
+  TaskItems,
   WebLinkItems,
 } from "./TargetItems";
 import { useEditorMenu } from "./use-editor-menu";
@@ -35,7 +36,7 @@ interface EditorContextMenuProps extends PaneActions {
 
 /**
  * The menu of the right button in a note. First what depends on where it
- * was opened (`TargetItems`): the first heading, a web link or an email
+ * was opened (`TargetItems`): the first heading, a list with tasks, a web link or an email
  * address, a drawn image, a table, code. Then the text (`EditItems`), the
  * look of notes (`NoteLookItems`) and the pane and the tab (`PaneItems`). It takes the place
  * of the menu of the WebView, which the app shuts (`useContextMenuGuard`).
@@ -80,6 +81,7 @@ export function EditorContextMenu({
         {title !== undefined && !readOnly && (
           <HeadingItems menu={menu} title={title} />
         )}
+        <TaskItems menu={menu} />
         <WebLinkItems menu={menu} />
         <ImageItems menu={menu} />
         <TableItems menu={menu} readOnly={readOnly} notePath={notePath} />

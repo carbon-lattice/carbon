@@ -23,6 +23,8 @@ import {
   TableRowIcon,
   TablesWideIcon,
   TableWideIcon,
+  TasksDoneIcon,
+  TasksOpenIcon,
   TrashIcon,
   type IconComponent,
 } from "../../../ui/icons";
@@ -48,7 +50,8 @@ import type { EditorMenu } from "./use-editor-menu";
 
 /*
  * The items of the menu of a note that depend on where it was opened: on
- * the first heading, a web link, a drawn image, a table or code. Each
+ * the first heading, a list with tasks, a web link, a drawn image, a
+ * table or code. Each
  * group is there only on its target, first in the menu so it is seen at
  * once, and ends with a line.
  */
@@ -81,6 +84,37 @@ export function HeadingItems({
       >
         <MenuItemBody icon={InlineTitleIcon}>
           {t("editor.headingFromName")}
+        </MenuItemBody>
+      </MenuItem>
+      <MenuSeparator />
+    </>
+  );
+}
+
+/**
+ * In a list with tasks: tick them all, or untick them all. That list
+ * only, with the lists nested in it, not the other lists of the note.
+ */
+export function TaskItems({ menu }: { menu: EditorMenu }) {
+  const t = useT();
+  const { tasks } = menu.target;
+  if (tasks === null) return null;
+  return (
+    <>
+      <MenuItem
+        disabled={tasks.open === 0}
+        onClick={() => menu.markAllTasks(true)}
+      >
+        <MenuItemBody icon={TasksDoneIcon}>
+          {t("editor.tasksDone")}
+        </MenuItemBody>
+      </MenuItem>
+      <MenuItem
+        disabled={tasks.done === 0}
+        onClick={() => menu.markAllTasks(false)}
+      >
+        <MenuItemBody icon={TasksOpenIcon}>
+          {t("editor.tasksOpen")}
         </MenuItemBody>
       </MenuItem>
       <MenuSeparator />

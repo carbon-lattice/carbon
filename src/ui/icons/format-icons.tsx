@@ -82,6 +82,18 @@ export const TaskListIcon = createIcon(
   <path d="M2.25 2.75h3.5v3.5h-3.5zM2.25 9.75h3.5v3.5h-3.5zM3.1 4.55l.65.65 1.2-1.3M8 4.5h5.5M8 11.5h5.5" />,
 );
 
+/** Two boxes ticked: every task of a list done. */
+export const TasksDoneIcon = createIcon(
+  "TasksDoneIcon",
+  <path d="M2.25 2.75h3.5v3.5h-3.5zM2.25 9.75h3.5v3.5h-3.5zM3.1 4.55l.65.65 1.2-1.3M3.1 11.55l.65.65 1.2-1.3M8 4.5h5.5M8 11.5h5.5" />,
+);
+
+/** Two empty boxes: every task of a list not done. */
+export const TasksOpenIcon = createIcon(
+  "TasksOpenIcon",
+  <path d="M2.25 2.75h3.5v3.5h-3.5zM2.25 9.75h3.5v3.5h-3.5zM8 4.5h5.5M8 11.5h5.5" />,
+);
+
 export const QuoteIcon = createIcon(
   "QuoteIcon",
   <path d="M3 3.25v9.5M6.5 5h7M6.5 8h7M6.5 11h4.5" />,

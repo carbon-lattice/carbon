@@ -103,6 +103,8 @@ export const ru: Record<keyof typeof en, Message> = {
   "editor.selectAll": "Выделить всё",
   "editor.source": "Исходный код",
   "editor.taskDone": "Задача выполнена",
+  "editor.tasksDone": "Отметить все пункты выполненными",
+  "editor.tasksOpen": "Отметить все пункты невыполненными",
   "editor.toggleReading": "Включить или выключить режим чтения",
   "editor.toggleSource": "Показать или скрыть исходный Markdown",
   "editor.undo": "Отменить",
