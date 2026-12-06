@@ -164,6 +164,13 @@ export const imagePreview = [
     },
     // A missing image keeps its place, beside the text as well.
     ".cm-image.cm-image-missing[data-float]": { width: "50%" },
+    // The image floats out of it, beside the text below. A line that
+    // clears the images keeps its height: its `::after` makes the room.
+    ".cm-line.cm-image-float-line:not(.cm-image-clear)": {
+      height: "0",
+      paddingTop: "0",
+      paddingBottom: "0",
+    },
     // Not on the lines that have an `::after` of their own: a line of a
     // diff, an image being edited.
     ".cm-line.cm-image-clear:not(.cm-code-diff, .cm-image-edited)::after": {
@@ -538,6 +545,25 @@ function decorate(view: EditorView, edit: ImageEdit): DecorationSet {
   };
   /** Where the first image the text goes round is, if one is. */
   let firstFloat: number | null = null;
+  /**
+   * The line of an image the text goes round, alone on it, and the empty
+   * line under it take no room (`floatLine`): the text beside starts at
+   * the top of the image, not two empty lines down. Not a line the
+   * cursor is on, which shows as a line to edit.
+   */
+  const foldFloatLines = (from: number, to: number) => {
+    const line = state.doc.lineAt(from);
+    if (to > line.to) return;
+    if (state.sliceDoc(line.from, line.to).trim() !== state.sliceDoc(from, to))
+      return;
+    if (editing(line.from, line.to)) return;
+    ranges.push(floatLine.range(line.from));
+    if (line.number === state.doc.lines) return;
+    const below = state.doc.line(line.number + 1);
+    if (below.text.trim() === "" && !editing(below.from, below.to)) {
+      ranges.push(floatLine.range(below.from));
+    }
+  };
 
   // Every image of the note, not only those in sight: the editor knows
   // the heights of those it has not drawn, so the scroll bar does not
@@ -605,6 +631,7 @@ function decorate(view: EditorView, edit: ImageEdit): DecorationSet {
       );
     } else {
       ranges.push(Decoration.replace({ widget }).range(node.from, node.to));
+      if (layout.float !== null) foldFloatLines(node.from, node.to);
     }
   }
   // No image line is edited any more: the next one starts afresh.
@@ -631,6 +658,9 @@ const CLEARING_BLOCK =
  * a widget, for the cursor, and an empty line would grow a second line.
  */
 const clearFloat = Decoration.line({ class: "cm-image-clear" });
+
+/** A line that takes no room beside an image the text goes round. */
+const floatLine = Decoration.line({ class: "cm-image-float-line" });
 
 /** Marks the line before every clearing block after `from` (`clearFloat`). */
 function clearFloats(
