@@ -128,12 +128,15 @@ export const livePreviewTheme = EditorView.baseTheme({
     backgroundColor:
       "color-mix(in srgb, var(--cb-callout) var(--cb-callout-tint), transparent)",
   },
+  // Less room above than below: the space of the line above the capitals
+  // of the title reads as room already, while the last line ends on its
+  // baseline. So the two look even.
   ".cm-line.cm-callout-first": {
-    paddingTop: "8px",
+    paddingTop: "7px",
     borderRadius: "8px 8px 0 0",
   },
   ".cm-line.cm-callout-last": {
-    paddingBottom: "8px",
+    paddingBottom: "10px",
     borderRadius: "0 0 8px 8px",
   },
   ".cm-line.cm-callout-first.cm-callout-last": { borderRadius: "8px" },
