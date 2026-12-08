@@ -37,8 +37,8 @@ export function ToolbarMenu({
           checked={!hidden.has(item.id)}
           onCheckedChange={(checked) => onShowItem(item.id, checked)}
         >
-          <MenuCheckboxMark />
           <MenuItemBody icon={item.icon}>{item.label}</MenuItemBody>
+          <MenuCheckboxMark />
         </MenuCheckboxItem>
       ))}
       <MenuSeparator />

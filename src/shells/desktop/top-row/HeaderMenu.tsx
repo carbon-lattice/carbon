@@ -163,9 +163,9 @@ export function HeaderMenu({ enabled }: { enabled: boolean }) {
                 checked={!hidden.includes(id)}
                 onCheckedChange={(checked) => setTopRowButtonShown(id, checked)}
               >
-                <MenuCheckboxMark />
                 {icon}
                 <span className="min-w-0 flex-1 truncate">{t(label)}</span>
+                <MenuCheckboxMark />
               </MenuCheckboxItem>
             ))}
           </Fragment>
