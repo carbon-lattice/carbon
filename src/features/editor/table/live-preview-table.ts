@@ -91,6 +91,11 @@ export const tablePreview = [
       width: "100%",
       overflowX: "auto",
       overflowY: "hidden",
+      // A pixel to spare below, taken back by the margin: a table of a
+      // height in fractions of a pixel was given a box rounded down, which
+      // cut off its bottom line.
+      paddingBottom: "1px",
+      marginBottom: "-1px",
       scrollbarWidth: "thin",
       ...fadeBase(),
     },
