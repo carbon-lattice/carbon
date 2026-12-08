@@ -710,7 +710,6 @@ export const en = {
   "theme.light": "Theme: Light",
   "theme.system": "Theme: Follow system",
   "toolbar.resetOrder": "Reset button order",
-  "topRow.buttons": "Show buttons",
   "topRow.calendar": "Calendar",
   "topRow.dev": "Dev tools",
   "topRow.graph": "Graph",

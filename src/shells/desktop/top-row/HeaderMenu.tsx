@@ -11,7 +11,6 @@ import {
 import {
   MenuCheckboxItem,
   MenuCheckboxMark,
-  MenuLabel,
   MenuPanel,
   MenuSeparator,
 } from "../../../ui/menu";
@@ -153,7 +152,6 @@ export function HeaderMenu({ enabled }: { enabled: boolean }) {
           collisionPadding: 8,
         }}
       >
-        <MenuLabel>{t("topRow.buttons")}</MenuLabel>
         {groups.map((items, index) => (
           <Fragment key={items[0].id}>
             {index > 0 && <MenuSeparator />}

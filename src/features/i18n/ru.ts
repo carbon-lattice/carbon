@@ -751,7 +751,6 @@ export const ru: Record<keyof typeof en, Message> = {
   "theme.light": "Тема: светлая",
   "theme.system": "Тема: как в системе",
   "toolbar.resetOrder": "Сбросить порядок кнопок",
-  "topRow.buttons": "Показывать кнопки",
   "topRow.calendar": "Календарь",
   "topRow.dev": "Инструменты разработчика",
   "topRow.graph": "Граф",
