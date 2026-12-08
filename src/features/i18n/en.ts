@@ -211,6 +211,8 @@ export const en = {
   "formatter.end.hint": "One line break at the end",
   "formatter.inside": "Blank lines inside blocks",
   "formatter.inside.hint": "At most one, as between the items of a list",
+  "formatter.lists": "Nested lists",
+  "formatter.lists.hint": "One indent in from their item, as Tab puts it",
   "formatter.rules": "Rules",
   "formatter.start": "Start of the note",
   "formatter.start.hint":

@@ -15,6 +15,7 @@ const RULE_TEXT: Record<
   start: { label: "formatter.start", hint: "formatter.start.hint" },
   blocks: { label: "formatter.blocks", hint: "formatter.blocks.hint" },
   inside: { label: "formatter.inside", hint: "formatter.inside.hint" },
+  lists: { label: "formatter.lists", hint: "formatter.lists.hint" },
   end: { label: "formatter.end", hint: "formatter.end.hint" },
   tables: { label: "formatter.tables", hint: "formatter.tables.hint" },
   comments: { label: "formatter.comments", hint: "formatter.comments.hint" },

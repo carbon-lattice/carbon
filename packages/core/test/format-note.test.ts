@@ -190,7 +190,9 @@ describe("formatNote", () => {
   describe("inside a block", () => {
     test("more blank lines between the items of a list become one", () => {
       expect(format("- a\n\n\n- b\n\n\n\n- c\n")).toBe("- a\n\n- b\n\n- c\n");
-      expect(format("- a\n  - b\n\n\n  - c\n")).toBe("- a\n  - b\n\n  - c\n");
+      expect(format("- a\n    - b\n\n\n    - c\n")).toBe(
+        "- a\n    - b\n\n    - c\n",
+      );
     });
 
     test("a tight list stays tight, a loose one loose", () => {
@@ -259,6 +261,49 @@ describe("formatNote", () => {
   });
 });
 
+describe("formatNote: the indent of nested lists", () => {
+  const formatIn = (text: string, indent?: string) =>
+    applyChanges(text, formatNote(text, {}, indent));
+
+  test("a nested list goes one indent in, four spaces until told", () => {
+    expect(formatIn("- a\n  - b\n")).toBe("- a\n    - b\n");
+    expect(formatIn("- a\n  - b\n", "\t")).toBe("- a\n\t- b\n");
+    expect(formatIn("- a\n    - b\n", "  ")).toBe("- a\n  - b\n");
+  });
+
+  test("leaves a list indented as it should be", () => {
+    expect(formatIn("- a\n    - b\n- c\n")).toBe("- a\n    - b\n- c\n");
+    expect(formatIn("- a\n\t- b\n", "\t")).toBe("- a\n\t- b\n");
+  });
+
+  test("each level one more", () => {
+    expect(formatIn("- a\n  - b\n    - c\n- d\n")).toBe(
+      "- a\n    - b\n        - c\n- d\n",
+    );
+  });
+
+  test("never less far in than the text of the item", () => {
+    expect(formatIn("1. a\n   - b\n", "  ")).toBe("1. a\n   - b\n");
+  });
+
+  test("a list of the note itself at the edge", () => {
+    expect(formatIn("  - a\n  - b\n")).toBe("- a\n- b\n");
+  });
+
+  test("the rest of an item moves with its marker", () => {
+    expect(formatIn("- a\n  - b\n    more\n")).toBe(
+      "- a\n    - b\n      more\n",
+    );
+    expect(formatIn("- a\n  - b\n\n    ```\n    x\n      y\n    ```\n")).toBe(
+      "- a\n    - b\n\n      ```\n      x\n        y\n      ```\n",
+    );
+  });
+
+  test("a list in a quote stays as it is", () => {
+    expect(formatIn("> - a\n>   - b\n")).toBe("> - a\n>   - b\n");
+  });
+});
+
 describe("formatNote with rules off", () => {
   const formatWith = (text: string, rules: Partial<FormatRules>) =>
     applyChanges(text, formatNote(text, rules));
@@ -290,6 +335,11 @@ describe("formatNote with rules off", () => {
       "- a\n\n\n- b\n",
     );
     expect(formatWith("- a\n\n\n- b\n", {})).toBe("- a\n\n- b\n");
+  });
+
+  test("lists: nested lists keep their indent", () => {
+    expect(formatWith("- a\n  - b\n", { lists: false })).toBe("- a\n  - b\n");
+    expect(formatWith("- a\n  - b\n", {})).toBe("- a\n    - b\n");
   });
 
   test("tables: left as written", () => {

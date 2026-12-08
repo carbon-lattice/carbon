@@ -1,6 +1,7 @@
 import { findFrontmatter } from "./frontmatter";
 import type { TextChange } from "./frontmatter-edit";
 import { formatTable } from "./format-table";
+import { listIndents } from "./format-lists";
 import { markdownParser } from "./parse-note";
 
 /**
@@ -53,6 +54,7 @@ const BLANK = /^[ \t]*$/;
  *   alone on its line.
  * - `inside`: at most one blank line inside a block, as between the
  *   items of a list, and between link references or footnotes.
+ * - `lists`: a nested list one indent further in than its item.
  * - `end`: one line break at the end.
  * - `tables`: tables laid out, their pipes in line.
  * - `comments`: a space each side of a comment in a line.
@@ -61,6 +63,7 @@ export interface FormatRules {
   start: boolean;
   blocks: boolean;
   inside: boolean;
+  lists: boolean;
   end: boolean;
   tables: boolean;
   comments: boolean;
@@ -71,6 +74,7 @@ export const DEFAULT_FORMAT_RULES: FormatRules = {
   start: true,
   blocks: true,
   inside: true,
+  lists: true,
   end: true,
   tables: true,
   comments: true,
@@ -99,6 +103,10 @@ export const DEFAULT_FORMAT_RULES: FormatRules = {
  * - Inside a block, as between the items of a list, more blank lines
  *   become one, and none is put in: a list stays tight or loose. In code,
  *   block comments and HTML, blank lines are left as they are.
+ * - A nested list stands one indent further in than the item it is in,
+ *   the indent being `indent`, as Tab puts it in: a tab, or so many
+ *   spaces; a list of the note itself at the left edge (`listIndents`).
+ *   The rest of an item moves with its marker.
  * - It ends in one line break: blank lines at the end go, and a note
  *   without a line break at its end gets one. An empty note stays empty.
  * - Every table is laid out as Prettier lays it out (`formatTable`): its
@@ -123,6 +131,7 @@ export const DEFAULT_FORMAT_RULES: FormatRules = {
 export function formatNote(
   text: string,
   rules: Partial<FormatRules> = {},
+  indent = "    ",
 ): TextChange[] {
   const on: FormatRules = { ...DEFAULT_FORMAT_RULES, ...rules };
   const frontmatter = findFrontmatter(text);
@@ -216,6 +225,14 @@ export function formatNote(
       return false;
     },
   });
+  // The indent of each line of a list that is not as it should be.
+  if (on.lists) {
+    for (const [line, wanted] of listIndents(tree, plainLines, indent)) {
+      const from = start + lines[line].from;
+      const written = /^[ \t]*/.exec(lines[line].text)![0];
+      changes.push({ from, to: from + written.length, insert: wanted });
+    }
+  }
   // Each table, as a whole, if its layout changes. Only the text of its
   // lines: the breaks between them stay.
   for (const { first, last } of on.tables ? tables : []) {

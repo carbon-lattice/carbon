@@ -14,7 +14,7 @@ The keyboard button above the note opens the formatting bar: select some text an
 
 - A list item
 - Another one
-  - Tab nests an item, Shift+Tab takes it back
+    - Tab nests an item, Shift+Tab takes it back
 - Enter on an empty item ends the list
 
 1. Numbered lists

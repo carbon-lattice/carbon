@@ -206,6 +206,8 @@ export const ru: Record<keyof typeof en, Message> = {
   "formatter.end.hint": "Один перевод строки в конце",
   "formatter.inside": "Пустые строки внутри блоков",
   "formatter.inside.hint": "Не больше одной, например между пунктами списка",
+  "formatter.lists": "Вложенные списки",
+  "formatter.lists.hint": "На один отступ правее своего пункта, как ставит Tab",
   "formatter.rules": "Правила",
   "formatter.start": "Начало заметки",
   "formatter.start.hint": "Без пустых строк в начале, одна под свойствами",

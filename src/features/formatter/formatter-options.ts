@@ -32,6 +32,7 @@ export const FORMAT_RULES = [
   "start",
   "blocks",
   "inside",
+  "lists",
   "end",
   "tables",
   "comments",
