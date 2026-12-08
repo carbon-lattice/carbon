@@ -47,8 +47,6 @@ export function ToolbarMenu({
         className="data-disabled:text-fg data-disabled:opacity-40"
         onClick={onResetOrder}
       >
-        {/* As far in as the names above, past their checks. */}
-        <span className="size-4 shrink-0" />
         <MenuItemBody icon={RestoreIcon}>
           {t("toolbar.resetOrder")}
         </MenuItemBody>
