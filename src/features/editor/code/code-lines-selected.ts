@@ -17,10 +17,11 @@ interface Marked {
 const none: Marked = { decorations: Decoration.none, only: false };
 
 /**
- * The lines of a code block the selection runs over, one or more, marked
- * whole, from one side of the block to the other: the lines "Copy N lines
- * of code" puts on the clipboard (`codeAt`), so what is seen is what is
- * copied, though the selection itself starts and ends inside a line.
+ * The lines of a code block the selection takes whole (Ctrl and the
+ * mouse, `codeLineDrag`), one or more, marked from one side of the block
+ * to the other: the lines "Copy N lines of code" puts on the clipboard
+ * (`codeAt`), so what is seen is what is copied. A selection of a part of
+ * a line is drawn as anywhere else.
  * Blank lines at either end are marked too, though not copied: the mark
  * runs on as the selection does. On those lines the mark takes the place
  * of the selection, which would be drawn over it, part of a line: the

@@ -15,10 +15,10 @@ export interface CodeAt {
    */
   line: string | null;
   /**
-   * The lines of a code block the selection runs over, one or more:
-   * whole lines, wherever in them it starts and ends, less the indent they
-   * all share, so they read as they would on their own. `null` for inline
-   * code, without a selection, and for one of only blank lines.
+   * The lines of a code block the selection takes whole, one or more, less
+   * the indent they all share, so they read as they would on their own.
+   * `null` for inline code, without a selection, for one of a part of a
+   * line, and for one of only blank lines.
    */
   lines: SelectedLines | null;
 }
@@ -91,7 +91,40 @@ export function codeAt(
 }
 
 /**
- * The lines of `code` that `selected` runs over, one or more: a selection
+ * The numbers of the first and the last line of the code of the block at
+ * `pos`, without its fences. `null` outside a code block, and for a block
+ * without a line of code.
+ */
+export function codeBlockLines(
+  state: EditorState,
+  pos: number,
+): { first: number; last: number } | null {
+  const tree = ensureSyntaxTree(state, pos, 50) ?? syntaxTree(state);
+  for (const side of [1, -1] as const) {
+    for (
+      let node: SyntaxNode | null = tree.resolveInner(pos, side);
+      node !== null;
+      node = node.parent
+    ) {
+      if (node.name === "FencedCode" || node.name === "CodeBlock") {
+        const code =
+          node.name === "FencedCode"
+            ? fencedCode(state, node)
+            : indentedCode(state, node);
+        if (code.lines.length === 0) return null;
+        return { first: code.first, last: code.first + code.lines.length - 1 };
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * The lines of `code` that `selected` runs over, one or more, if it takes
+ * them whole: from the start of a line to the end of one, or to the start
+ * of the next, as Ctrl and the mouse select them (`codeLineDrag`). A
+ * selection of a part of a line is the user's own, and not taken. A
+ * selection
  * that ends at the very start of a line of code leaves that line out, the
  * fences and the blank lines at either end do not count, and the indent
  * all of them share goes. The lines to mark are the same, the blank ones
@@ -105,6 +138,12 @@ function selectedLines(
   if (selected === null || selected.from === selected.to) return null;
   const start = state.doc.lineAt(selected.from);
   let end = state.doc.lineAt(selected.to);
+  if (
+    selected.from !== start.from ||
+    (selected.to !== end.to && selected.to !== end.from)
+  ) {
+    return null;
+  }
   // A selection of whole lines by the mouse ends at the start of the next
   // one: a line of code there is not taken. A blank line is: it has no
   // other place to end in, and is marked, though not copied.

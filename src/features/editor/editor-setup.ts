@@ -25,6 +25,7 @@ import {
 import { headingNameHost, headingNameSync } from "./header/heading-name";
 import { heldSelection } from "./held-selection";
 import { codeLinesSelected } from "./code/code-lines-selected";
+import { codeLineDrag } from "./code/code-line-drag";
 import { markdownInput } from "./markdown-input";
 import { type NoteStats } from "./stats/note-stats";
 import { findReplace } from "./find-replace";
@@ -313,6 +314,7 @@ export function noteExtensions(
     editorTheme,
     heldSelection,
     codeLinesSelected,
+    codeLineDrag,
     // Tab indents, as a notes editor should. It never moves the focus
     // out: the app turns that off (useTabFocusGuard).
     keymap.of([

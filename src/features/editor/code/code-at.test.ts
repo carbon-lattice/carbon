@@ -81,20 +81,26 @@ describe("codeAt", () => {
     expect(code("```\nx\n|\ny\n```")?.line).toBeNull();
   });
 
-  test("the whole lines a selection runs over, two or more, by number", () => {
-    expect(selectedLines("```\na\nb[c\nd]e\nf\n```")).toMatchObject({
+  test("the whole lines a selection takes, two or more, by number", () => {
+    expect(selectedLines("```\na\n[bc\nde]\nf\n```")).toMatchObject({
       text: "bc\nde",
       count: 2,
     });
   });
 
-  test("one line, whole, for a selection inside it", () => {
-    expect(selectedLines("```\n  a[b]c\nd\n```")).toMatchObject({
+  test("one line, taken whole", () => {
+    expect(selectedLines("```\n[  abc]\nd\n```")).toMatchObject({
       text: "abc",
       count: 1,
       from: 2,
       to: 2,
     });
+  });
+
+  test("none for a selection of a part of a line", () => {
+    expect(selectedLines("```\n  a[b]c\nd\n```")).toBeNull();
+    expect(selectedLines("```\na\nb[c\nd]e\nf\n```")).toBeNull();
+    expect(selectedLines("```\n[ab\nc]d\n```")).toBeNull();
   });
 
   test("none without a selection, or for only blank lines", () => {
@@ -129,7 +135,7 @@ describe("codeAt", () => {
 
   test("less the indent the lines share, the rest of it kept", () => {
     expect(
-      selectedLines("```\nfn() {\n  [if (x) {\n    y();\n  }]\n}\n```"),
+      selectedLines("```\nfn() {\n[  if (x) {\n    y();\n  }]\n}\n```"),
     ).toEqual({
       text: "if (x) {\n  y();\n}",
       count: 3,
@@ -156,11 +162,11 @@ describe("codeAt", () => {
   });
 
   test("in a list or a quote, without its indent and marks", () => {
-    expect(selectedLines("> ```\n> [one\n> two]\n> ```")).toMatchObject({
+    expect(selectedLines("> ```\n[> one\n> two]\n> ```")).toMatchObject({
       text: "one\ntwo",
       count: 2,
     });
-    expect(selectedLines("- x\n\n  ```\n  [a\n    b]\n  ```")).toMatchObject({
+    expect(selectedLines("- x\n\n  ```\n[  a\n    b]\n  ```")).toMatchObject({
       text: "a\n  b",
       count: 2,
     });
