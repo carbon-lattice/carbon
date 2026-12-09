@@ -8,12 +8,10 @@ export const frontmatterTheme = EditorView.baseTheme({
     gridTemplateColumns: "minmax(5.5em, max-content) 1fr auto",
     columnGap: "16px",
     rowGap: "2px",
-    // A part of the note of its own, as the inline title above it: the
-    // line below runs across the whole column, past the padding of the
-    // text, and the space around it is the title's.
-    margin: "0 calc(-1 * var(--cb-note-pad)) 24px",
-    padding: "0 var(--cb-note-pad) 24px",
-    borderBottom: "1px solid var(--cb-line)",
+    // A part of the note, as in Obsidian: no line between it and the
+    // text, only the room of the blank line below the YAML, which the
+    // editor does not show.
+    marginBottom: "16px",
     fontFamily: "var(--font-sans)",
     fontSize: noteSize(13),
     lineHeight: "1.5",
@@ -137,12 +135,7 @@ export const frontmatterTheme = EditorView.baseTheme({
     textDecorationColor: "color-mix(in srgb, var(--cb-link) 40%, transparent)",
     textUnderlineOffset: "2px",
   },
-  // The closing "---", and the line below it as below the block.
-  ".cm-line.cm-frontmatter-end": {
-    margin: "0 calc(-1 * var(--cb-note-pad))",
-    padding: "0 var(--cb-note-pad) 24px",
-    borderBottom: "1px solid var(--cb-line)",
-  },
-  ".cm-line.cm-frontmatter-after": { paddingTop: "24px" },
+  // The line below the closing "---", as below the block.
+  ".cm-line.cm-frontmatter-after": { paddingTop: "16px" },
   ".cm-line.cm-frontmatter-gap": { height: "0", overflow: "hidden" },
 });

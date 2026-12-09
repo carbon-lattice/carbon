@@ -1,9 +1,9 @@
 /*
  * What the parts of the properties block share: the requests to open a
- * field, whether the block is shown, and making an edit in the YAML.
+ * field and making an edit in the YAML.
  */
 import { editFrontmatter, type PropertyEdit } from "@carbon-lattice/core";
-import { EditorState, Facet, StateEffect } from "@codemirror/state";
+import { StateEffect } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { frontmatterEnd, textStart } from "./frontmatter-range";
 
@@ -14,19 +14,6 @@ export const openRequest = StateEffect.define<OpenRequest>();
 
 /** The field for a first property, opened in a note without any, closed. */
 export const stopAdding = StateEffect.define<null>();
-
-/**
- * Whether the block of properties is shown (`propertiesPreference`). When
- * not, the whole frontmatter is hidden in live preview and reading mode,
- * and the cursor kept out of it, so typing never lands in the YAML.
- */
-export const propertiesShown = Facet.define<boolean, boolean>({
-  combine: (values) => values.at(-1) ?? true,
-});
-
-export function hidden(state: EditorState): boolean {
-  return !state.facet(propertiesShown);
-}
 
 /** Makes `edit` in the frontmatter of the note; then opens `next`. */
 export function apply(

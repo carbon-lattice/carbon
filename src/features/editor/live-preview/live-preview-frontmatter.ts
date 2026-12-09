@@ -1,5 +1,11 @@
 import { readFrontmatter } from "@carbon-lattice/core";
-import { EditorState, Prec, StateField } from "@codemirror/state";
+import {
+  EditorState,
+  Prec,
+  StateField,
+  type Transaction,
+  type TransactionSpec,
+} from "@codemirror/state";
 import {
   Decoration,
   EditorView,
@@ -8,18 +14,8 @@ import {
   type DecorationSet,
 } from "@codemirror/view";
 import { frontmatterEnd, textStart } from "./frontmatter-range";
-import {
-  OpenRequest,
-  hidden,
-  openRequest,
-  stopAdding,
-} from "./frontmatter-state";
-import {
-  crossesBlock,
-  hiddenBlock,
-  keptOut,
-  yamlLines,
-} from "./frontmatter-source";
+import { OpenRequest, openRequest, stopAdding } from "./frontmatter-state";
+import { crossesBlock, keptOut, yamlLines } from "./frontmatter-source";
 import { frontmatterTheme } from "./frontmatter-theme";
 import { FrontmatterWidget } from "./frontmatter-widget";
 
@@ -57,9 +53,8 @@ interface FieldValue {
  *
  * A note without properties has no block (`frontmatterEnd`); "Add
  * property" draws one for the first, and writes nothing until a key is
- * typed. With the properties hidden (`propertiesShown`) the whole
- * frontmatter is taken out of the note as shown, and the cursor kept out
- * of it.
+ * typed. As in Obsidian, "---" typed as the first line of a note
+ * without properties opens that block too, in place of the dashes.
  */
 const previewField = StateField.define<FieldValue>({
   create: (state) => ({
@@ -102,15 +97,11 @@ const previewField = StateField.define<FieldValue>({
 
 export const frontmatterPreview = [
   previewField,
-  // A hidden frontmatter is stepped over as one thing.
-  EditorView.atomicRanges.of((view) =>
-    hidden(view.state)
-      ? view.state.field(previewField).decorations
-      : Decoration.none,
-  ),
   EditorState.transactionFilter.of((transaction) => {
     // Typing and deleting stay on their side of the block: dropped whole.
     if (crossesBlock(transaction)) return [];
+    const opened = dashesTyped(transaction);
+    if (opened !== null) return [transaction, opened];
     const moved = keptOut(transaction.state, transaction.newSelection);
     return moved === null
       ? transaction
@@ -148,7 +139,7 @@ export function selectText(view: EditorView): boolean {
   const end = frontmatterEnd(state);
   if (end === null || end >= state.doc.length) return false;
   const { head } = state.selection.main;
-  if (!hidden(state) && head > 0 && head <= end) {
+  if (head > 0 && head <= end) {
     const closing = state.doc.lineAt(end).number;
     const from = state.doc.line(2).from;
     const to = state.doc.line(closing - 1).to;
@@ -182,6 +173,31 @@ export function addProperty(view: EditorView): void {
   });
 }
 
+/**
+ * "---" just typed as the whole first line of a note without properties:
+ * the dashes go, and the block opens for a first property, as in
+ * Obsidian. `null` for any other change.
+ */
+function dashesTyped(transaction: Transaction): TransactionSpec | null {
+  if (!transaction.docChanged || !transaction.isUserEvent("input.type")) {
+    return null;
+  }
+  const { state, startState } = transaction;
+  if (state.readOnly) return null;
+  const first = state.doc.line(1);
+  if (!/^---[ \t]*$/.test(first.text)) return null;
+  if (/^---[ \t]*$/.test(startState.doc.line(1).text)) return null;
+  if (frontmatterEnd(state) !== null) return null;
+  // The text below, if any, moves up to where the dashes were.
+  const to = state.doc.lines > 1 ? first.to + 1 : first.to;
+  return {
+    changes: { from: 0, to },
+    selection: { anchor: 0 },
+    effects: openRequest.of({ kind: "add" }),
+    sequential: true,
+  };
+}
+
 /** The last YAML read: the cursor moves far more often than it changes. */
 let cache: { source: string; read: ReturnType<typeof readFrontmatter> } = {
   source: "",
@@ -196,7 +212,7 @@ function decorate(
 ): DecorationSet {
   const end = frontmatterEnd(state);
   if (end === null) {
-    if (!adding || hidden(state) || state.readOnly) return Decoration.none;
+    if (!adding || state.readOnly) return Decoration.none;
     const widget = new FrontmatterWidget({
       source: "",
       entries: [],
@@ -210,7 +226,6 @@ function decorate(
   }
   // The block stands for the blank line below the YAML too.
   const blockEnd = Math.max(end, textStart(state, end) - 1);
-  if (hidden(state)) return Decoration.set(hiddenBlock.range(0, blockEnd));
   const editing = state.selection.ranges.some(
     (range) => range.to > 0 && range.from <= end,
   );
@@ -242,7 +257,7 @@ function enter(view: EditorView, direction: 1 | -1): boolean {
   const { state } = view;
   const { main } = state.selection;
   const end = frontmatterEnd(state);
-  if (end === null || !main.empty || hidden(state)) return false;
+  if (end === null || !main.empty) return false;
   const closing = state.doc.lineAt(end);
   let target: number;
   if (direction === 1 && main.head === 0) {

@@ -6,19 +6,11 @@ import { scrollParentOf } from "./glide";
 import { takeHandedView } from "./view-handover";
 import { shortcutLetter } from "../workspace/shortcut-letter";
 import { EditorContextMenu } from "./context-menu/EditorContextMenu";
-import {
-  noteProperties,
-  noteTextStats,
-  textStats,
-  type NoteStats,
-} from "./stats/note-stats";
+import { noteTextStats, textStats, type NoteStats } from "./stats/note-stats";
 import { openReplace } from "./find-replace";
 import { isMac, keys, useCommands } from "../commands/commands";
 import { openSearchPanel } from "@codemirror/search";
-import {
-  inlineTitlePreference,
-  propertiesPreference,
-} from "../settings/note-style";
+import { inlineTitlePreference } from "../settings/note-style";
 import { type ImageHost } from "./images/image-host";
 import { type LinkHost } from "./links/link-completion";
 import { type TagHost } from "./links/tag-completion";
@@ -210,13 +202,11 @@ export function MarkdownEditor({
     // key: a long note would slow typing down. A selection is counted at
     // once, it is short.
     let counted = noteTextStats(latest.current.text);
-    let properties = noteProperties(latest.current.text);
     let counting: ReturnType<typeof setTimeout> | undefined;
     const report = (state: EditorState) => {
       const { from, to, empty } = state.selection.main;
       latest.current.onStats?.({
         text: counted,
-        properties,
         selection: empty ? null : textStats(state.sliceDoc(from, to)),
       });
     };
@@ -235,7 +225,6 @@ export function MarkdownEditor({
           counting = setTimeout(() => {
             const text = view.state.doc.toString();
             counted = noteTextStats(text);
-            properties = noteProperties(text);
             report(view.state);
           }, STATS_DELAY_MS);
         }
@@ -297,8 +286,6 @@ export function MarkdownEditor({
             // The block that takes it is drawn only in live preview.
             if (view === null || latest.current.sourceMode) return;
             if (latest.current.readOnly) return;
-            // The block opens for it, if it was hidden.
-            propertiesPreference.set(true);
             addProperty(view);
           },
         },

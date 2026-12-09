@@ -100,12 +100,6 @@ export const ReadingModeIcon = createIcon(
   <path d="M8 4.25C6.5 3.1 4.5 2.75 1.75 2.75v9.75c2.75 0 4.75.35 6.25 1.5 1.5-1.15 3.5-1.5 6.25-1.5V2.75C11.5 2.75 9.5 3.1 8 4.25zM8 4.25V14" />,
 );
 
-/** Keys and values, a line below them: the properties of a note. */
-export const NotePropertiesIcon = createIcon(
-  "NotePropertiesIcon",
-  <path d="M2.5 3.5h3M7.5 3.5h6M2.5 6.5h3M7.5 6.5h6M2 10h12M2.5 13h8" />,
-);
-
 /** A pointer clicking: interactive mode, planned and not made yet. */
 export const InteractiveModeIcon = createIcon(
   "InteractiveModeIcon",

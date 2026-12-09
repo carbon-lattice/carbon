@@ -97,7 +97,6 @@ export const ru: Record<keyof typeof en, Message> = {
   "editor.nameFromHeading": "Назвать заметку по заголовку",
   "editor.noteBorders": "Границы заметки",
   "editor.noteName": "Название заметки",
-  "editor.properties": "Свойства заметки",
   "editor.openLink": "Открыть ссылку в браузере",
   "editor.paste": "Вставить",
   "editor.propertyName": "Название свойства",
@@ -634,7 +633,6 @@ export const ru: Record<keyof typeof en, Message> = {
     many: "{count} символов",
     other: "{count} символа",
   },
-  "stats.hiddenProperties": "Скрытые свойства: {keys}",
   "stats.label": "О заметке",
   "stats.lines": {
     one: "{count} строка",
@@ -651,12 +649,6 @@ export const ru: Record<keyof typeof en, Message> = {
     few: "{count} символа без пробелов",
     many: "{count} символов без пробелов",
     other: "{count} символа без пробелов",
-  },
-  "stats.properties": {
-    one: "{count} свойство",
-    few: "{count} свойства",
-    many: "{count} свойств",
-    other: "{count} свойства",
   },
   "stats.selected": "Выделено:",
   "stats.showCharacters": "Число символов",

@@ -41,7 +41,6 @@ import { listPaste } from "./formatting/list-paste";
 import {
   lineNumbersPreference,
   listGuidesPreference,
-  propertiesPreference,
 } from "../settings/note-style";
 import { codeLanguage } from "./code/code-languages";
 import { imageHost, type ImageHost } from "./images/image-host";
@@ -83,7 +82,6 @@ import { sourceTables } from "./table/source-table";
 import { embedPreview } from "./live-preview/live-preview-embed";
 import { frontmatterPreview } from "./live-preview/live-preview-frontmatter";
 import { frontmatterSource } from "./live-preview/frontmatter-source";
-import { propertiesShown } from "./live-preview/frontmatter-state";
 import { outlineHost, outlineTracker, type OutlineLink } from "./outline";
 import type { NoteName } from "./MarkdownEditor";
 
@@ -155,8 +153,6 @@ export interface EditorCompartments {
   guides: Compartment;
   /** The line numbers, while the settings show them. */
   numbers: Compartment;
-  /** Whether the block of properties is shown. */
-  propertiesBlock: Compartment;
   /** Which tables take the whole width of the note. */
   wide: Compartment;
   /** The fields of templates shown apart, while their module is on. */
@@ -232,9 +228,6 @@ export function noteExtensions(
     compartments.options.of(editorOptions(indentPreference.get())),
     compartments.guides.of(listGuidesPreference.get() ? listGuides : []),
     compartments.numbers.of(lineNumbersPreference.get() ? lineNumbers : []),
-    compartments.propertiesBlock.of(
-      propertiesShown.of(propertiesPreference.get()),
-    ),
     compartments.wide.of(wideTables.of(wideTablesOf(latest.current.notePath))),
     compartments.templateFields.of(
       templatesEnabledPreference.get() ? templateFields : [],

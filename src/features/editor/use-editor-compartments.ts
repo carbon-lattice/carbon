@@ -7,10 +7,8 @@ import { useWideTables, wideTables } from "./table/wide-tables";
 import {
   lineNumbersPreference,
   listGuidesPreference,
-  propertiesPreference,
 } from "../settings/note-style";
 import { indentPreference } from "../settings/editor-options";
-import { propertiesShown } from "./live-preview/frontmatter-state";
 import { useState, type RefObject } from "react";
 import {
   editable,
@@ -42,14 +40,12 @@ export function useEditorCompartments(
     options: new Compartment(),
     guides: new Compartment(),
     numbers: new Compartment(),
-    propertiesBlock: new Compartment(),
     wide: new Compartment(),
     templateFields: new Compartment(),
   }));
   const indent = indentPreference.use();
   const showGuides = listGuidesPreference.use();
   const showNumbers = lineNumbersPreference.use();
-  const showProperties = propertiesPreference.use();
   const wideOnes = useWideTables(notePath);
   const showFields = templatesEnabledPreference.use();
 
@@ -82,20 +78,6 @@ export function useEditorCompartments(
       effects: compartments.numbers.reconfigure(showNumbers ? lineNumbers : []),
     });
   }, [showNumbers, compartments, editor]);
-
-  useEffect(() => {
-    const view = editor.current;
-    if (view === null) return;
-    // The block comes or goes above the text: the line at the top of the
-    // view stays where it is.
-    keepingPlace(view, () =>
-      view.dispatch({
-        effects: compartments.propertiesBlock.reconfigure(
-          propertiesShown.of(showProperties),
-        ),
-      }),
-    );
-  }, [showProperties, compartments, editor]);
 
   useEffect(() => {
     editor.current?.dispatch({

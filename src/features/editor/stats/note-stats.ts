@@ -1,5 +1,3 @@
-import { readFrontmatter } from "@carbon-lattice/core";
-
 /** What the bar below a note tells about its text, or about a part of it. */
 export interface TextStats {
   words: number;
@@ -15,8 +13,6 @@ export interface NoteStats {
   text: TextStats;
   /** `null` while nothing is selected. */
   selection: TextStats | null;
-  /** The keys of its properties, told in the bar while they are hidden. */
-  properties: readonly string[];
 }
 
 /** Words read in a minute, for the reading time. */
@@ -35,11 +31,6 @@ const FRONTMATTER = /^---\r?\n[\s\S]*?\r?\n(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/;
 /** Counts the text of a note, past its frontmatter. */
 export function noteTextStats(text: string): TextStats {
   return textStats(text.replace(FRONTMATTER, ""));
-}
-
-/** The keys of the properties of a note; none if its YAML does not parse. */
-export function noteProperties(text: string): string[] {
-  return readFrontmatter(text)?.entries.map((entry) => entry.key) ?? [];
 }
 
 /** Counts a piece of text as it is. */
