@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
 import {
-  characterCount,
   codeBadge,
   highlightTarget,
   parseCodeInfo,
@@ -183,11 +182,5 @@ describe("summarizeCode", () => {
   test("a block with no marks is kept as it is", () => {
     const summary = summarizeCode(["a", "  b"], parseCodeInfo("ts"));
     expect(summary).toEqual({ code: "a\n  b", lines: 2, added: 0, removed: 0 });
-  });
-});
-
-describe("counts", () => {
-  test("characters as people count them: an emoji is one", () => {
-    expect(characterCount("aб😀")).toBe(3);
   });
 });

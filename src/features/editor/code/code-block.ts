@@ -240,8 +240,3 @@ export function summarizeCode(lines: string[], info: CodeInfo): CodeSummary {
   });
   return { code: kept.join("\n"), lines: lines.length, added, removed };
 }
-
-/** The number of characters as people count them: an emoji is one. */
-export function characterCount(text: string): number {
-  return [...text].length;
-}
