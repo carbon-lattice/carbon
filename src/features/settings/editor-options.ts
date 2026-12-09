@@ -48,6 +48,19 @@ export const startModePreference = preference<StartMode>(
 );
 
 /**
+ * Whether "Copy all code" and "Copy lines of code" leave out the comments
+ * of the code (`BareCode`): off until turned on, as cutting them silently
+ * could change what the code does. The menu says so when it does, and
+ * Shift copies the other way.
+ */
+export const copyCodeWithoutCommentsPreference = preference<boolean>(
+  "carbon.editor.copyCodeWithoutComments",
+  false,
+  (stored) =>
+    stored === "true" ? true : stored === "false" ? false : undefined,
+);
+
+/**
  * Whether a note opened in the active pane takes the focus: its scroll,
  * not the text, so the keys scroll it and no cursor shows until a click.
  */

@@ -62,13 +62,21 @@ export const ru: Record<keyof typeof en, Message> = {
   },
   "editor.copy": "Копировать",
   "editor.copyAllCode": "Копировать весь код",
+  "editor.copyAllCodeBare": "Копировать весь код без комментариев",
   "editor.copyCode": "Копировать код",
   "editor.copyCodeLine": "Копировать эту строку кода",
+  "editor.copyCodeLineBare": "Копировать эту строку без комментария",
   "editor.copyCodeLines": {
     one: "Копировать {count} строку кода",
     few: "Копировать {count} строки кода",
     many: "Копировать {count} строк кода",
     other: "Копировать {count} строки кода",
+  },
+  "editor.copyCodeLinesBare": {
+    one: "Копировать {count} строку кода без комментариев",
+    few: "Копировать {count} строки кода без комментариев",
+    many: "Копировать {count} строк кода без комментариев",
+    other: "Копировать {count} строки кода без комментариев",
   },
   "editor.copyEmail": "Копировать адрес почты",
   "editor.copyLink": "Копировать ссылку",
@@ -513,6 +521,9 @@ export const ru: Record<keyof typeof en, Message> = {
   "settings.toolbarButtons": "Кнопки панели инструментов",
   "settings.version": "Carbon {version}",
   "settings.webImages": "Загружать картинки из интернета",
+  "settings.copyCodeWithoutComments": "Копировать код без комментариев",
+  "settings.copyCodeWithoutComments.hint":
+    "Shift+клик в меню копирует наоборот",
   "settings.wheelSize":
     "{key} + колёсико меняет размер текста, нажатие сбрасывает",
   "settings.width": "Ширина содержимого",

@@ -69,11 +69,17 @@ export const en = {
   },
   "editor.copy": "Copy",
   "editor.copyAllCode": "Copy all code",
+  "editor.copyAllCodeBare": "Copy all code without comments",
   "editor.copyCode": "Copy code",
   "editor.copyCodeLine": "Copy this line of code",
+  "editor.copyCodeLineBare": "Copy this line without the comment",
   "editor.copyCodeLines": {
     one: "Copy {count} line of code",
     other: "Copy {count} lines of code",
+  },
+  "editor.copyCodeLinesBare": {
+    one: "Copy {count} line of code without comments",
+    other: "Copy {count} lines of code without comments",
   },
   "editor.copyEmail": "Copy email address",
   "editor.copyLink": "Copy link",
@@ -506,6 +512,9 @@ export const en = {
   "settings.toolbarButtons": "Toolbar buttons",
   "settings.version": "Carbon {version}",
   "settings.webImages": "Load images from the web",
+  "settings.copyCodeWithoutComments": "Copy code without comments",
+  "settings.copyCodeWithoutComments.hint":
+    "Shift+click in the menu copies it the other way",
   "settings.wheelSize":
     "{key} + wheel changes the text size, a press of it resets it",
   "settings.width": "Content width",

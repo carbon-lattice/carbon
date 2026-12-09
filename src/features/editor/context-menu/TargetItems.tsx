@@ -1,6 +1,7 @@
 import { Menu } from "@base-ui/react/menu";
 import { useT, type MessageKey } from "../../i18n/i18n";
 import { log } from "../../log/log";
+import { copyCodeWithoutCommentsPreference } from "../../settings/editor-options";
 import {
   CodeIcon,
   CodeLineIcon,
@@ -294,28 +295,53 @@ export function TableItems({
  */
 export function CodeItems({ menu }: { menu: EditorMenu }) {
   const t = useT();
+  const stripping = copyCodeWithoutCommentsPreference.use();
   const { code } = menu.target;
   if (code === null) return null;
+  const { bare } = code;
+  /**
+   * Copies `plain`, or `stripped`, the code without its comments, as the
+   * settings say; Shift the other way. `stripped` is `null` where it is
+   * the same.
+   */
+  const copy =
+    (plain: string, stripped: string | null | undefined) =>
+    (event: { shiftKey: boolean }) => {
+      const without = stripping !== event.shiftKey;
+      menu.copyText(without ? (stripped ?? plain) : plain);
+    };
+  // The items say so when they leave the comments out.
+  const allBare = stripping && bare?.text != null;
+  const linesBare = stripping && bare?.lines != null;
+  const lineBare = stripping && bare?.line != null;
   return (
     <>
-      <MenuItem onClick={() => menu.copyText(code.text)}>
+      <MenuItem onClick={copy(code.text, bare?.text)}>
         {/* "All" sets it apart from the line, in a block. */}
         <MenuItemBody icon={CodeIcon}>
-          {t(code.block ? "editor.copyAllCode" : "editor.copyCode")}
+          {t(
+            !code.block
+              ? "editor.copyCode"
+              : allBare
+                ? "editor.copyAllCodeBare"
+                : "editor.copyAllCode",
+          )}
         </MenuItemBody>
       </MenuItem>
       {code.lines !== null && code.lines.count > 1 ? (
         // Lines selected: they, in place of the line clicked.
-        <MenuItem onClick={() => menu.copyText(code.lines!.text)}>
+        <MenuItem onClick={copy(code.lines.text, bare?.lines?.text)}>
           <MenuItemBody icon={CodeLineIcon}>
-            {t("editor.copyCodeLines", { count: code.lines.count })}
+            {linesBare
+              ? t("editor.copyCodeLinesBare", { count: bare!.lines!.count })
+              : t("editor.copyCodeLines", { count: code.lines.count })}
           </MenuItemBody>
         </MenuItem>
       ) : (
         code.line !== null && (
-          <MenuItem onClick={() => menu.copyText(code.line!)}>
+          <MenuItem onClick={copy(code.line, bare?.line)}>
             <MenuItemBody icon={CodeLineIcon}>
-              {t("editor.copyCodeLine")}
+              {t(lineBare ? "editor.copyCodeLineBare" : "editor.copyCodeLine")}
             </MenuItemBody>
           </MenuItem>
         )

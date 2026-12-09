@@ -1,6 +1,7 @@
 import { ensureSyntaxTree, syntaxTree } from "@codemirror/language";
 import type { EditorState } from "@codemirror/state";
 import type { SyntaxNode } from "@lezer/common";
+import { highlightTree, tagHighlighter, tags } from "@lezer/highlight";
 
 /** The code at a place of a note, as "Copy code" puts it on the clipboard. */
 export interface CodeAt {
@@ -21,6 +22,22 @@ export interface CodeAt {
    * line, and for one of only blank lines.
    */
   lines: SelectedLines | null;
+  /**
+   * The same without the comments of the code's language, as the
+   * highlighting finds them: `null` where that leaves it as it is, as in
+   * a block of a language not highlighted.
+   */
+  bare: BareCode | null;
+}
+
+/**
+ * Code without its comments: a comment at the end of a line goes, a line
+ * of only a comment goes whole. Each `null` where nothing would change.
+ */
+export interface BareCode {
+  text: string | null;
+  line: string | null;
+  lines: { text: string; count: number } | null;
 }
 
 /** The lines of a code block a selection runs over, as they are copied. */
@@ -70,6 +87,7 @@ export function codeAt(
           block: false,
           line: null,
           lines: null,
+          bare: null,
         };
       }
       if (node.name === "FencedCode" || node.name === "CodeBlock") {
@@ -77,12 +95,16 @@ export function codeAt(
           node.name === "FencedCode"
             ? fencedCode(state, node)
             : indentedCode(state, node);
-        const line = code.lines[state.doc.lineAt(pos).number - code.first];
+        const index = state.doc.lineAt(pos).number - code.first;
+        const line = trimmedLine(code.lines[index]);
+        const text = code.lines.join("\n");
+        const lines = selectedLines(state, code, selected);
         return {
-          text: code.lines.join("\n"),
+          text,
           block: true,
-          line: line === undefined || line.trim() === "" ? null : line.trim(),
-          lines: selectedLines(state, code, selected),
+          line,
+          lines,
+          bare: bareCode(code, index, { text, line, lines }),
         };
       }
     }
@@ -178,6 +200,109 @@ function selectedLines(
   };
 }
 
+/** A line of code without the spaces around it; `null` for a blank one. */
+function trimmedLine(line: string | null | undefined): string | null {
+  return line === undefined || line === null || line.trim() === ""
+    ? null
+    : line.trim();
+}
+
+/**
+ * `code` without its comments, as the whole of it, the line at `index`
+ * and the lines selected, where each is not as `plain` has it.
+ */
+function bareCode(
+  code: BlockLines,
+  index: number,
+  plain: { text: string; line: string | null; lines: SelectedLines | null },
+): BareCode | null {
+  const { bare } = code;
+  if (bare === null) return null;
+  const kept = bare.filter((line) => line !== null);
+  const text = kept.join("\n");
+  const line = trimmedLine(bare[index]);
+  // The lines selected, as `selectedLines` takes them, from the bare ones.
+  let lines: BareCode["lines"] = null;
+  if (plain.lines !== null) {
+    const picked = bare
+      .slice(plain.lines.first - code.first, plain.lines.last - code.first + 1)
+      .filter((l) => l !== null);
+    const indent = Math.min(
+      ...picked
+        .filter((l) => l !== "")
+        .map((l) => /^[ \t]*/.exec(l)![0].length),
+    );
+    const joined = picked.map((l) => l.slice(indent)).join("\n");
+    if (picked.length > 0 && joined !== plain.lines.text) {
+      lines = { text: joined, count: picked.length };
+    }
+  }
+  const result: BareCode = {
+    text: text !== plain.text ? text : null,
+    // A line of only a comment has nothing left to copy.
+    line: line !== null && line !== plain.line ? line : null,
+    lines,
+  };
+  return result.text === null && result.line === null && result.lines === null
+    ? null
+    : result;
+}
+
+/** The comments of the code's language, as the highlighting finds them. */
+const commentHighlighter = tagHighlighter([
+  { tag: tags.comment, class: "comment" },
+]);
+
+/**
+ * The text of the note from `from` to `to` without the comments of the
+ * code in it, their line breaks kept, so it has as many lines; `null` if
+ * it has none.
+ */
+function withoutComments(
+  state: EditorState,
+  from: number,
+  to: number,
+): string | null {
+  const comments: { from: number; to: number }[] = [];
+  highlightTree(
+    syntaxTree(state),
+    commentHighlighter,
+    (start, end) => comments.push({ from: start, to: end }),
+    from,
+    to,
+  );
+  if (comments.length === 0) return null;
+  let text = "";
+  let at = from;
+  for (const comment of comments) {
+    const start = Math.max(comment.from, at);
+    const end = Math.min(comment.to, to);
+    if (end <= start) continue;
+    text += state.sliceDoc(at, start);
+    text += state.sliceDoc(start, end).replace(/[^\n]/g, "");
+    at = end;
+  }
+  return text + state.sliceDoc(at, to);
+}
+
+/**
+ * The lines of a block without its comments, as `all` has them with:
+ * each without the spaces left at its end, `null` for one that was only
+ * a comment. `null` if the block has none.
+ */
+function bareLines(
+  all: readonly string[],
+  text: string | null,
+  depth: number,
+  indent: number,
+): (string | null)[] | null {
+  if (text === null) return null;
+  const bare = lines(text, depth, indent).slice(0, all.length);
+  return bare.map((line, i) =>
+    line.trim() === "" && all[i]!.trim() !== "" ? null : line.trimEnd(),
+  );
+}
+
 /** "`` `a` ``" reads as "`a`": the marks and one space inside each. */
 function inlineCode(state: EditorState, node: SyntaxNode): string {
   const marks = node.getChildren("CodeMark");
@@ -193,13 +318,15 @@ function inlineCode(state: EditorState, node: SyntaxNode): string {
 interface BlockLines {
   lines: string[];
   first: number;
+  /** The same without comments (`bareLines`). */
+  bare: (string | null)[] | null;
 }
 
 function fencedCode(state: EditorState, node: SyntaxNode): BlockLines {
   // In a list or a quote the code is one piece per line, between the
   // marks and the indent those add.
   const pieces = node.getChildren("CodeText");
-  if (pieces.length === 0) return { lines: [], first: 0 };
+  if (pieces.length === 0) return { lines: [], first: 0, bare: null };
   const code = { from: pieces[0]!.from, to: pieces[pieces.length - 1]!.to };
   // The column of the opening fence: what a list adds before every line.
   const fenceLine = state.doc.lineAt(node.from);
@@ -208,7 +335,14 @@ function fencedCode(state: EditorState, node: SyntaxNode): BlockLines {
   // start of their line.
   const first = state.doc.lineAt(code.from);
   const text = state.sliceDoc(first.from, code.to);
-  return { lines: lines(text, quoteDepth(node), indent), first: first.number };
+  const depth = quoteDepth(node);
+  const all = lines(text, depth, indent);
+  const bare = withoutComments(state, first.from, code.to);
+  return {
+    lines: all,
+    first: first.number,
+    bare: bareLines(all, bare, depth, indent),
+  };
 }
 
 function indentedCode(state: EditorState, node: SyntaxNode): BlockLines {
@@ -217,9 +351,15 @@ function indentedCode(state: EditorState, node: SyntaxNode): BlockLines {
   const column = node.from - first.from - quoteWidth(first.text);
   // The block starts after its four spaces of indent; the blank lines
   // that end it are not code.
-  const all = lines(text, quoteDepth(node), Math.max(0, column));
+  const depth = quoteDepth(node);
+  const all = lines(text, depth, Math.max(0, column));
   while (all.length > 0 && all[all.length - 1]!.trim() === "") all.pop();
-  return { lines: all, first: first.number };
+  const bare = withoutComments(state, first.from, node.to);
+  return {
+    lines: all,
+    first: first.number,
+    bare: bareLines(all, bare, depth, Math.max(0, column)),
+  };
 }
 
 /** Lines of `text` without `depth` quote marks and `indent` spaces each. */

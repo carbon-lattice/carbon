@@ -1,5 +1,6 @@
-import { describe, expect, test } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
+import { languages } from "@codemirror/language-data";
 import { EditorState } from "@codemirror/state";
 import { codeAt } from "./code-at";
 
@@ -31,6 +32,7 @@ describe("codeAt", () => {
       block: false,
       line: null,
       lines: null,
+      bare: null,
     });
     expect(code("Run `|x`")?.text).toBe("x");
     expect(code("A `` a ` b| `` c")?.text).toBe("a ` b");
@@ -42,6 +44,7 @@ describe("codeAt", () => {
       block: true,
       line: "const a = 1;",
       lines: null,
+      bare: null,
     });
     // On the fence itself too, and in a block that is not closed.
     expect(code("|```\nx\n```")?.text).toBe("x");
@@ -170,5 +173,68 @@ describe("codeAt", () => {
       text: "a\n  b",
       count: 2,
     });
+  });
+});
+
+describe("codeAt without comments", () => {
+  // Loaded ahead, so the code in blocks is parsed, and its comments found.
+  const named = ["JavaScript", "Python", "CSS"];
+  const loaded = languages.filter((l) => named.includes(l.name));
+  beforeAll(async () => {
+    await Promise.all(loaded.map((l) => l.load()));
+  });
+
+  /** The code where `|` is in `doc`, the selection between `[` and `]`. */
+  function bare(doc: string) {
+    let text = doc;
+    const marks: Record<string, number> = {};
+    for (const mark of ["[", "]", "|"]) {
+      const at = text.indexOf(mark);
+      if (at < 0) continue;
+      marks[mark] = at;
+      text = text.slice(0, at) + text.slice(at + 1);
+      for (const other of Object.keys(marks)) {
+        if (other !== mark && marks[other]! > at) marks[other]!--;
+      }
+    }
+    const state = EditorState.create({
+      doc: text,
+      extensions: [markdown({ base: markdownLanguage, codeLanguages: loaded })],
+    });
+    const pos = marks["|"] ?? marks["["]!;
+    const selected =
+      marks["["] === undefined ? null : { from: marks["["], to: marks["]"]! };
+    return codeAt(state, pos, selected)?.bare ?? null;
+  }
+
+  test("the code without its comments, lines of only one gone", () => {
+    expect(
+      bare("```js\n// note\nconst a = 1; // one|\nconst b = 2;\n```")?.text,
+    ).toBe("const a = 1;\nconst b = 2;");
+    expect(bare("```python\n# x\nif a:|\n    b()  # y\n```")?.text).toBe(
+      "if a:\n    b()",
+    );
+  });
+
+  test("a comment over several lines goes whole", () => {
+    expect(bare("```css\n/* a\n   b */\np {|}\n```")?.text).toBe("p {}");
+  });
+
+  test("the line, without the comment at its end", () => {
+    expect(bare("```js\nconst a = 1; // one|\n```")?.line).toBe("const a = 1;");
+    // Only a comment: nothing to copy of it.
+    expect(bare("```js\n// no|te\nx;\n```")?.line).toBeNull();
+  });
+
+  test("the lines selected, without their comments", () => {
+    expect(bare("```js\n[// a\nf();\n  g(); // b]\n```")?.lines).toEqual({
+      text: "f();\n  g();",
+      count: 2,
+    });
+  });
+
+  test("none for code without comments, or not highlighted", () => {
+    expect(bare("```js\nconst a = 1;|\n```")).toBeNull();
+    expect(bare("```\n// not js|\n```")).toBeNull();
   });
 });

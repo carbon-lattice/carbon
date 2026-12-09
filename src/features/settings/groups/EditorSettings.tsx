@@ -6,6 +6,7 @@ import {
   startModePreference,
   focusOnOpenPreference,
   syncNameWithHeadingPreference,
+  copyCodeWithoutCommentsPreference,
 } from "../editor-options";
 import { nameHeadingPreference, webImagesPreference } from "../note-style";
 import { SettingSelect, SettingSwitch } from "../../../ui/controls";
@@ -13,7 +14,7 @@ import { Row, Rows } from "./SettingsRows";
 
 /**
  * How the editor behaves: the mode to start in, Tab, the focus, images
- * from the web; and how the name of a note and its first heading go
+ * from the web, comments in code copied; and how the name of a note and its first heading go
  * together.
  */
 export function EditorSettings() {
@@ -24,6 +25,7 @@ export function EditorSettings() {
   const syncName = syncNameWithHeadingPreference.use();
   const webImages = webImagesPreference.use();
   const nameHeading = nameHeadingPreference.use();
+  const copyBare = copyCodeWithoutCommentsPreference.use();
   return (
     <>
       <Rows>
@@ -61,6 +63,16 @@ export function EditorSettings() {
             label={t("settings.webImages")}
             checked={webImages}
             onChange={webImagesPreference.set}
+          />
+        </Row>
+        <Row
+          label={t("settings.copyCodeWithoutComments")}
+          hint={t("settings.copyCodeWithoutComments.hint")}
+        >
+          <SettingSwitch
+            label={t("settings.copyCodeWithoutComments")}
+            checked={copyBare}
+            onChange={copyCodeWithoutCommentsPreference.set}
           />
         </Row>
       </Rows>
