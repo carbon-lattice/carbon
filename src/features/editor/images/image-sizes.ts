@@ -11,14 +11,14 @@ import { isWebImage, webImageAddress, webImageAllowed } from "./web-images";
 import { ImageHost, ImageSizes, imageHost } from "./image-host";
 
 /**
- * The shape of an image that is not there, as it is drawn and edited: a
- * wide box as wide as the note (`editedImageLine` stretches it).
+ * The shape of an image that is not there, as it is drawn: a wide box as
+ * wide as the note.
  */
 export const MISSING_IMAGE: SeenImage = { url: "", width: 560, height: 315 };
 
 /**
  * An image may now be shown that could not, or the other way round: a web
- * image was allowed, or the address being edited was looked up. Draw
+ * image was allowed, or found once it was loaded. Draw
  * them again.
  */
 export const imagesChanged = StateEffect.define<null>();

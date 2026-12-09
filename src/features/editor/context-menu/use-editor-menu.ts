@@ -31,9 +31,7 @@ import {
   type TableSpan,
 } from "../table/table-edit";
 import { tableKey } from "../table/wide-tables";
-import { drawnImageAt } from "../images/live-preview-image";
 import { selectText } from "../live-preview/live-preview-frontmatter";
-import { withImageFloat, type ImageFloat } from "../images/image-layout";
 import { webLinkAt, type WebLink } from "../links/web-link";
 import { firstHeading, type FirstHeading } from "../outline";
 import type { NoteName } from "../MarkdownEditor";
@@ -46,13 +44,6 @@ export interface MenuTable {
   key: string;
 }
 
-/** The drawn image the menu was opened on, where its alt text is. */
-export interface MenuImage {
-  altFrom: number;
-  altTo: number;
-  alt: string;
-}
-
 /** What the menu was opened on, read as it opens. */
 export interface MenuTarget {
   /** Whether text was selected. */
@@ -60,7 +51,6 @@ export interface MenuTarget {
   code: CodeAt | null;
   webLink: WebLink | null;
   table: MenuTable | null;
-  image: MenuImage | null;
   /** The first heading of the note, if it was opened on it. */
   heading: FirstHeading | null;
   /** The list with tasks it was opened in, unless the note is read-only. */
@@ -74,7 +64,6 @@ const NOWHERE: MenuTarget = {
   code: null,
   webLink: null,
   table: null,
-  image: null,
   heading: null,
   tasks: null,
   steps: { undo: false, redo: false },
@@ -144,7 +133,6 @@ export function useEditorMenu({
       selected: editor.state.selection.ranges.some((r) => !r.empty),
       code: at === null ? null : codeAt(editor.state, at, main),
       webLink: at === null ? null : webLinkAt(editor.state, at),
-      image: readOnly ? null : drawnImageAt(editor, element),
       heading:
         first !== null && at !== null && first.from <= at && at <= first.to
           ? first
@@ -267,27 +255,6 @@ export function useEditorMenu({
     selectDrawnSpan(editor, after && { ...after, from: span.from }, span.from);
   }
 
-  /** Sets the side of the image the text goes round, or none. */
-  function floatImage(float: ImageFloat | null) {
-    const editor = view();
-    const { image } = target;
-    if (editor === null || image === null) return;
-    const { altFrom, altTo, alt } = image;
-    // The note changed under the menu: nothing is written.
-    if (editor.state.sliceDoc(altFrom, altTo) !== alt) return;
-    const next = withImageFloat(alt, float);
-    editor.dispatch({
-      changes: { from: altFrom, to: altTo, insert: next },
-      userEvent: "input",
-    });
-    // The menu stays open, as for the width: another side can be picked
-    // at once, over the alt text as it is now.
-    setTarget((now) => ({
-      ...now,
-      image: { altFrom, altTo: altFrom + next.length, alt: next },
-    }));
-  }
-
   /** Puts the name of the note in place of the text of the heading. */
   function headingFromName() {
     const editor = view();
@@ -331,7 +298,6 @@ export function useEditorMenu({
     paste,
     run,
     editTable,
-    floatImage,
     headingFromName,
     markAllTasks,
     selectAll,

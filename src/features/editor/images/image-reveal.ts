@@ -1,5 +1,5 @@
 /*
- * The Markdown of a drawn image, shown over it while its button asks for
+ * The Markdown of a drawn image, shown above it while its button asks for
  * it, and where the cursor goes beside it.
  */
 import { syntaxTree } from "@codemirror/language";
