@@ -179,7 +179,71 @@ export function tableChange(
   const table = tableLines(state, span.from);
   if (table === null) return null;
   const lines = editTable(table.lines, span, action);
-  if (lines === null) return null;
+  return lines === null ? null : linesChange(span.from, table, lines);
+}
+
+/** A row (by its place below the header) or a column, of a table. */
+export type TableAxis = "row" | "column";
+
+/**
+ * The change that moves the row or the column at `from` of the table
+ * that starts at `tableFrom` so it ends up at `to`; null if the table is
+ * not there or nothing moves.
+ */
+export function tableMove(
+  state: EditorState,
+  tableFrom: number,
+  axis: TableAxis,
+  from: number,
+  to: number,
+): ChangeSpec | null {
+  const table = tableLines(state, tableFrom);
+  if (table === null) return null;
+  const lines = moveInTable(table.lines, axis, from, to);
+  return lines === null ? null : linesChange(tableFrom, table, lines);
+}
+
+/**
+ * The lines of a table with a row of its body, or a column, moved from
+ * `from` to `to`; the header stays the first row. Null if either place
+ * is not in the table, or they are the same.
+ */
+export function moveInTable(
+  lines: readonly string[],
+  axis: TableAxis,
+  from: number,
+  to: number,
+): string[] | null {
+  const columns = splitRow(lines[0] ?? "").cells.length;
+  const rows = lines.length - 2;
+  const count = axis === "row" ? rows : columns;
+  if (from === to || from < 0 || to < 0 || from >= count || to >= count) {
+    return null;
+  }
+  const result = [...lines];
+  if (axis === "row") {
+    result.splice(to + 2, 0, ...result.splice(from + 2, 1));
+    return result;
+  }
+  return result.map((text, index) => {
+    const parsed = splitRow(text);
+    const { cells } = parsed;
+    // A row may have fewer cells than the header: empty ones fill it.
+    while (cells.length < columns) cells.push(index === 1 ? " --- " : "   ");
+    cells.splice(to, 0, ...cells.splice(from, 1));
+    return joinRow(parsed.indent, cells);
+  });
+}
+
+/**
+ * The change from the lines of a table to `lines`, only over the lines
+ * that differ, so a cursor in the table stays in it.
+ */
+function linesChange(
+  from: number,
+  table: { lines: string[]; to: number },
+  lines: string[],
+): ChangeSpec | null {
   // The lines the same at the start and at the end are left as they are.
   const old = table.lines;
   let start = 0;
@@ -199,8 +263,7 @@ export function tableChange(
     end++;
   }
   const lineFrom = (index: number) =>
-    span.from +
-    old.slice(0, index).reduce((sum, line) => sum + line.length + 1, 0);
+    from + old.slice(0, index).reduce((sum, line) => sum + line.length + 1, 0);
   const removed = old.slice(start, old.length - end);
   const added = lines.slice(start, lines.length - end);
   if (removed.length === 0 && added.length === 0) return null;
@@ -210,11 +273,15 @@ export function tableChange(
       ? { from: lineFrom(start), insert: added.join("\n") + "\n" }
       : { from: table.to, insert: "\n" + added.join("\n") };
   }
-  const from = lineFrom(start);
-  const to = from + removed.join("\n").length;
-  if (added.length > 0) return { from, to, insert: added.join("\n") };
+  const changeFrom = lineFrom(start);
+  const to = changeFrom + removed.join("\n").length;
+  if (added.length > 0) {
+    return { from: changeFrom, to, insert: added.join("\n") };
+  }
   // Only lines taken away, with the line break before them, or after.
-  return start > 0 ? { from: from - 1, to } : { from, to: to + 1 };
+  return start > 0
+    ? { from: changeFrom - 1, to }
+    : { from: changeFrom, to: to + 1 };
 }
 
 /**

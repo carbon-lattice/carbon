@@ -29,9 +29,12 @@ import { webLinkStyle } from "../links/web-link";
 import {
   tableActions,
   tableChange,
+  tableMove,
   type SpanBounds,
+  type TableAxis,
   type TableSpan,
 } from "./table-edit";
+import { TableHandles } from "./table-handles";
 import { Cell, Row, TableModel, appendInline, onEdgeLine } from "./table-model";
 import { cellContent, paintSelection } from "./table-selection-frame";
 import { cellChange, cellOf, rangeText, rowOf } from "./table-cells";
@@ -168,6 +171,10 @@ export function releaseDrawnTable(): void {
  * or the rows selected whole and empty other cells (`deleteSelected`),
  * Ctrl+C and Ctrl+X copy them as rows of text split by tabs, as a
  * spreadsheet takes them; Escape, Enter or a click edit a cell again.
+ *
+ * Around the table is room for its handles (`TableHandles`): a row or a
+ * column is selected or dragged to another place by the handle beside it,
+ * and one is added by the button past the last.
  */
 export class DrawnTable {
   /** The box the table scrolls in, which the widget is. */
@@ -185,6 +192,7 @@ export class DrawnTable {
   private whole = false;
   /** The frame around the selected cells, or the whole table. */
   private readonly frame: HTMLElement;
+  private readonly handles: TableHandles;
 
   constructor(
     private readonly view: EditorView,
@@ -198,13 +206,28 @@ export class DrawnTable {
     );
     this.dom = document.createElement("div");
     this.dom.className = "cm-table-scroll";
+    // The table with room around it for its handles.
+    const pad = document.createElement("div");
+    pad.className = "cm-table-pad";
+    pad.append(this.table);
     this.frame = document.createElement("div");
     this.frame.className = "cm-table-frame";
-    this.dom.append(this.table, this.frame);
+    this.dom.append(pad, this.frame);
+    this.handles = new TableHandles({
+      dom: this.dom,
+      table: this.table,
+      editable: () => !this.view.state.readOnly,
+      select: (axis, index) => this.selectWhole(axis, index),
+      move: (axis, from, to) => this.moveWhole(axis, from, to),
+      add: (axis) => this.addLast(axis),
+    });
     // Takes the keys while cells are selected (`select`).
     this.table.tabIndex = -1;
     this.draw();
-    watchOverflow(this.dom, () => this.drawSelection());
+    watchOverflow(this.dom, () => {
+      this.drawSelection();
+      this.handles.refresh();
+    });
 
     this.table.addEventListener("mousedown", (event) => this.click(event));
     this.table.addEventListener("keydown", (event) => this.rangeKey(event));
@@ -329,6 +352,7 @@ export class DrawnTable {
     );
     while (body.rows.length > this.model.rows.length) body.lastChild!.remove();
     this.drawSelection();
+    this.handles.refresh();
     // The row being edited went, as by an undo.
     if (this.editing !== null && !this.editing.element.isConnected) {
       this.editing.view.destroy();
@@ -759,6 +783,63 @@ export class DrawnTable {
     const row = place.row + direction;
     if (row < -1 || row >= this.model.rows.length) this.leave(direction);
     else this.edit({ row, column: place.column }, "end");
+  }
+
+  /** The bounds of a whole row (by its place below the header) or column. */
+  private wholeBounds(axis: TableAxis, index: number): SpanBounds {
+    return axis === "row"
+      ? { top: index, bottom: index, left: 0, right: this.columns - 1 }
+      : {
+          top: -1,
+          bottom: this.model.rows.length - 1,
+          left: index,
+          right: index,
+        };
+  }
+
+  /** Selects a whole row or column, from its handle. */
+  private selectWhole(axis: TableAxis, index: number): void {
+    const { top, bottom, left, right } = this.wholeBounds(axis, index);
+    this.select({
+      anchor: { row: top, column: left },
+      head: { row: bottom, column: right },
+    });
+  }
+
+  /** Moves a row or a column dragged by its handle; it stays selected. */
+  private moveWhole(axis: TableAxis, from: number, to: number): void {
+    if (this.view.state.readOnly) return;
+    const changes = tableMove(this.view.state, this.start, axis, from, to);
+    if (changes === null) return;
+    this.view.dispatch({ changes, userEvent: "input" });
+    this.selectWhole(axis, to);
+  }
+
+  /**
+   * Adds a row below the last or a column after the last, from the
+   * button past them, and edits its first cell.
+   */
+  private addLast(axis: TableAxis): void {
+    if (axis === "row") {
+      this.addRow(0);
+      return;
+    }
+    const column = this.columns;
+    const changes = tableChange(
+      this.view.state,
+      {
+        from: this.start,
+        top: -1,
+        bottom: -1,
+        left: column - 1,
+        right: column - 1,
+      },
+      "columnRight",
+    );
+    if (changes === null) return;
+    this.select(null);
+    this.view.dispatch({ changes, userEvent: "input" });
+    this.edit({ row: -1, column }, "start");
   }
 
   /** Adds an empty row after the last and edits its cell in `column`. */

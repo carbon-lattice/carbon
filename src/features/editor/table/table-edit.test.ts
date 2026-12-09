@@ -4,10 +4,12 @@ import { ensureSyntaxTree } from "@codemirror/language";
 import { EditorState } from "@codemirror/state";
 import {
   editTable,
+  moveInTable,
   spanAfter,
   splitRow,
   tableCellAtPos,
   tableChange,
+  tableMove,
   tableSize,
 } from "./table-edit";
 
@@ -202,5 +204,64 @@ describe("editTable: selected cells", () => {
       "| 6 |",
       "| 9 |",
     ]);
+  });
+});
+
+describe("moveInTable", () => {
+  const rows = [
+    "| A | B | C |",
+    "| --- | :-: | --: |",
+    "| 1 | 2 | 3 |",
+    "| 4 | 5 |",
+    "| 7 | 8 | 9 |",
+  ];
+
+  test("moves a row of the body, the header staying first", () => {
+    expect(moveInTable(rows, "row", 0, 2)).toEqual([
+      rows[0],
+      rows[1],
+      rows[3],
+      rows[4],
+      rows[2],
+    ]);
+    expect(moveInTable(rows, "row", 2, 0)).toEqual([
+      rows[0],
+      rows[1],
+      rows[4],
+      rows[2],
+      rows[3],
+    ]);
+  });
+
+  test("moves a column with its alignment, a short row filled", () => {
+    expect(moveInTable(rows, "column", 0, 2)).toEqual([
+      "| B | C | A |",
+      "| :-: | --: | --- |",
+      "| 2 | 3 | 1 |",
+      "| 5 |   | 4 |",
+      "| 8 | 9 | 7 |",
+    ]);
+    expect(moveInTable(rows, "column", 2, 1)).toEqual([
+      "| A | C | B |",
+      "| --- | --: | :-: |",
+      "| 1 | 3 | 2 |",
+      "| 4 |   | 5 |",
+      "| 7 | 9 | 8 |",
+    ]);
+  });
+
+  test("nothing to move", () => {
+    expect(moveInTable(rows, "row", 1, 1)).toBeNull();
+    expect(moveInTable(rows, "row", 0, 3)).toBeNull();
+    expect(moveInTable(rows, "column", -1, 0)).toBeNull();
+  });
+
+  test("as a change in the note, the block id kept", () => {
+    const doc = `Text\n\n${table.join("\n")}\n^table\n\nMore`;
+    const state = stateOf(doc);
+    const change = tableMove(state, doc.indexOf("| A"), "row", 1, 0);
+    expect(state.update({ changes: change! }).state.doc.toString()).toBe(
+      `Text\n\n${[...table.slice(0, 2), table[3], table[2]].join("\n")}\n^table\n\nMore`,
+    );
   });
 });

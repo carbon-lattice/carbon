@@ -664,6 +664,8 @@ export const ru: Record<keyof typeof en, Message> = {
   "switcher.open": "Открыть или создать заметку",
   "switcher.placeholder": "Найти или создать заметку",
   "switcher.recent": "Недавние заметки",
+  "table.addColumn": "Добавить столбец",
+  "table.addRow": "Добавить строку",
   "table.column": "Столбец",
   "table.columnDelete": "Удалить столбец",
   "table.columnDuplicate": "Продублировать столбец",

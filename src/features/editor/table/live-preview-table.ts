@@ -18,6 +18,7 @@ import {
   selectedCell,
 } from "./drawn-table";
 import { TableModel, readTable } from "./table-model";
+import { handleStyles } from "./table-handles";
 
 /** The drawn tables, and the lines of the ones shown as Markdown. */
 const tables = StateField.define<DecorationSet>({
@@ -125,9 +126,10 @@ export const tablePreview = [
       overflowWrap: "normal",
       wordBreak: "normal",
     },
-    // Stretched to the width of the note, never narrower than its cells
-    // want: a wider one still scrolls.
+    // Stretched to the width of the note, less the room of the handles,
+    // never narrower than its cells want: a wider one still scrolls.
     ".cm-table-wide .cm-table": { minWidth: "100%" },
+    ...handleStyles,
     ".cm-table th, .cm-table td": {
       padding: "6px 12px",
       borderRight: "1px solid var(--cb-line)",

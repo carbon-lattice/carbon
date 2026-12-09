@@ -631,6 +631,8 @@ export const en = {
   "switcher.open": "Open or create a note",
   "switcher.placeholder": "Find or create a note",
   "switcher.recent": "Recent notes",
+  "table.addColumn": "Add column",
+  "table.addRow": "Add row",
   "table.column": "Column",
   "table.columnDelete": "Delete column",
   "table.columnDuplicate": "Duplicate column",
