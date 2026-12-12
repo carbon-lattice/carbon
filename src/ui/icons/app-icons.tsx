@@ -71,22 +71,20 @@ export const UniqueNoteIcon = createIcon(
   </>,
 );
 
-/** A calendar with one day filled in: the note of today. */
+/**
+ * A calendar with its days: the note of today. Lucide's "calendar-days"
+ * (ISC license), on its own 24 by 24 grid: its line as thick as those of
+ * the 16 by 16 icons.
+ */
 export const DailyNoteIcon = createIcon(
   "DailyNoteIcon",
   <>
-    <rect x="2" y="3" width="12" height="11.5" rx="2" />
-    <path d="M5.5 1.5v3M10.5 1.5v3M2 7h12" />
-    <rect
-      x="6.25"
-      y="8.75"
-      width="3.5"
-      height="3.5"
-      rx="0.75"
-      fill="currentColor"
-      stroke="none"
-    />
+    <path d="M8 2v3M16 2v3" />
+    <rect x="3" y="3" width="18" height="18" rx="2" />
+    <path d="M3 9h18" />
+    <path d="M8 13h.01M12 13h.01M16 13h.01M8 17h.01M12 17h.01M16 17h.01" />
   </>,
+  { viewBox: "0 0 24 24", strokeWidth: 1.875 },
 );
 
 /** Three notes and the links between them. */
