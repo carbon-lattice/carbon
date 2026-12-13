@@ -164,6 +164,7 @@ export function Settings({
         </nav>
         <ScrollArea
           rootClassName="min-w-0 flex-1"
+          autoHide
           className="flex-1"
           role="tabpanel"
           id="settings-panel"
