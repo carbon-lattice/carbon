@@ -302,10 +302,12 @@ function handle(className: string, title?: string): HTMLElement {
 
 /** The look of the handles, for the theme of tables. */
 export const handleStyles = {
-  // The room around the table that the handles are in.
+  // The room around the table that the handles are in, no wider than the
+  // note while the table can wrap to fit it.
   ".cm-table-pad": {
     boxSizing: "border-box",
-    width: "max-content",
+    width: "fit-content",
+    maxWidth: "100%",
     padding: `${THICK + GAP + 2}px ${THICK + GAP + 4}px ${THICK + GAP + 4}px ${THICK + GAP + 2}px`,
   },
   ".cm-table-wide .cm-table-pad": { minWidth: "100%" },
