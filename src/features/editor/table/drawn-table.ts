@@ -87,6 +87,14 @@ function watchOverflow(scroll: HTMLElement, onResize: () => void): void {
   observers.set(scroll, observer);
 }
 
+/**
+ * The most characters a cell keeps to one line with (`.cm-table-short`):
+ * a table squeezed to the note narrows every column it can, so a short
+ * time or name would break in two while the long cells beside it have
+ * room to wrap.
+ */
+const SHORT_CELL = 24;
+
 const observers = new WeakMap<HTMLElement, ResizeObserver>();
 
 export const drawnTables = new WeakMap<HTMLElement, DrawnTable>();
@@ -394,6 +402,10 @@ export class DrawnTable {
       } else {
         content.replaceChildren();
         appendInline(content, cell?.content ?? []);
+        content.classList.toggle(
+          "cm-table-short",
+          (content.textContent ?? "").length <= SHORT_CELL,
+        );
       }
     }
     while (tr.cells.length > this.columns) tr.lastChild!.remove();

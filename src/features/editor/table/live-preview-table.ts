@@ -137,6 +137,8 @@ export const tablePreview = [
       textAlign: "left",
       verticalAlign: "top",
     },
+    // A short cell keeps to one line (`SHORT_CELL`).
+    ".cm-table-short": { whiteSpace: "nowrap" },
     ".cm-table tr > :last-child": { borderRight: "none" },
     ".cm-table tbody tr:last-child > *": { borderBottom: "none" },
     // A table of only a header: the line below it is the box itself.
