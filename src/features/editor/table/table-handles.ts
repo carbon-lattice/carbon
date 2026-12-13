@@ -28,6 +28,14 @@ export interface HandleHost {
 const GAP = 3;
 /** How thick a handle and a button are, across the table's edge. */
 const THICK = 12;
+/**
+ * The room for the handles on the left and the right of the table. The
+ * box the table scrolls in reaches as far into the margin of the note
+ * (`.cm-table-scroll`), so the table lines up with the text.
+ */
+export const PAD_LEFT = THICK + GAP + 2;
+export const PAD_RIGHT = THICK + GAP + 4;
+
 /** How far the pointer goes before a press on a handle is a drag. */
 const DRAG_START = 4;
 /** How near the edge of the box a dragged column scrolls it. */
@@ -308,7 +316,7 @@ export const handleStyles = {
     boxSizing: "border-box",
     width: "fit-content",
     maxWidth: "100%",
-    padding: `${THICK + GAP + 2}px ${THICK + GAP + 4}px ${THICK + GAP + 4}px ${THICK + GAP + 2}px`,
+    padding: `${THICK + GAP + 2}px ${PAD_RIGHT}px ${THICK + GAP + 4}px ${PAD_LEFT}px`,
   },
   ".cm-table-wide .cm-table-pad": { minWidth: "100%" },
   ".cm-table-handle": {

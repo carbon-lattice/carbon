@@ -19,7 +19,7 @@ import {
   selectedCell,
 } from "./drawn-table";
 import { TableModel, readTable } from "./table-model";
-import { handleStyles } from "./table-handles";
+import { handleStyles, PAD_LEFT, PAD_RIGHT } from "./table-handles";
 
 /** The drawn tables, and the lines of the ones shown as Markdown. */
 const tables = StateField.define<DecorationSet>({
@@ -87,10 +87,13 @@ export const tablePreview = [
     // with more of it fading out (`fadeStyles`). The box is as wide as the
     // note, not as the table: WebKitGTK took a table as a little narrower
     // than it is drawn, and a box as wide as that cut off its right edge,
-    // with room to spare beside it.
+    // with room to spare beside it. It reaches into the margin of the note
+    // by the room of the handles at the sides, so the table lines up with
+    // the text, as in Obsidian.
     ".cm-table-scroll": {
       position: "relative",
-      width: "100%",
+      width: `calc(100% + ${PAD_LEFT + PAD_RIGHT}px)`,
+      margin: `0 -${PAD_RIGHT}px 0 -${PAD_LEFT}px`,
       overflowX: "auto",
       overflowY: "hidden",
       // A pixel to spare below, taken back by the margin: a table of a
