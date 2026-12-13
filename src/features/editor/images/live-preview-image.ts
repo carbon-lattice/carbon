@@ -62,6 +62,8 @@ export const imagePreview = [
       const { doc } = view.state;
       const line = doc.lineAt(pos);
       if (!drawnImageLine(view.state, line.from, line.to)) return false;
+      // Beside one the text goes round, the click goes to its line.
+      if (floatedImageLine(line.text)) return false;
       const block = view.lineBlockAt(line.from);
       const middle = view.documentTop + block.top + block.height / 2;
       const above = event.clientY < middle;
@@ -130,6 +132,42 @@ export const imagePreview = [
     ".cm-image[style*='--cm-image-most']": {
       maxWidth: "min(100%, var(--cm-image-most))",
     },
+    // On one side, the text of the note going round it: half the note
+    // at most, unless a width is written.
+    ".cm-image[data-float]": { maxWidth: "50%" },
+    ".cm-image[data-float][style*='--cm-image-most']": {
+      maxWidth: "min(100%, var(--cm-image-most))",
+    },
+    ".cm-image[data-float='left']": {
+      float: "left",
+      margin: "4px 20px 8px 0",
+    },
+    ".cm-image[data-float='right']": {
+      float: "right",
+      margin: "4px 0 8px 20px",
+    },
+    // A missing image keeps its place, beside the text as well.
+    ".cm-image.cm-image-missing[data-float]": { width: "50%" },
+    // The image floats out of it, beside the text below. A line that
+    // clears the images keeps its height: its `::after` makes the room.
+    ".cm-line.cm-image-float-line:not(.cm-image-clear)": {
+      height: "0",
+      paddingTop: "0",
+      paddingBottom: "0",
+    },
+    // Not on the lines that have an `::after` of their own: a line of a
+    // diff.
+    ".cm-line.cm-image-clear-before::before": {
+      content: '""',
+      display: "block",
+      clear: "both",
+    },
+    ".cm-line.cm-image-clear:not(.cm-code-diff, .cm-image-clear-before)::after":
+      {
+        content: '""',
+        display: "block",
+        clear: "both",
+      },
     ".cm-image-tools": {
       position: "absolute",
       top: "8px",
@@ -287,6 +325,34 @@ function drawnImageLine(state: EditorState, from: number, to: number): boolean {
 }
 
 /**
+ * The image drawn in `target`, as one the right button was pressed on:
+ * where its alt text is, to write its layout in (`withImageFloat`).
+ */
+export function drawnImageAt(
+  view: EditorView,
+  target: Element,
+): { altFrom: number; altTo: number; alt: string } | null {
+  const box = target.closest<HTMLElement>(".cm-image");
+  if (box === null || !view.contentDOM.contains(box)) return null;
+  const pos = view.posAtDOM(box);
+  const { state } = view;
+  const node = imageNodes(state).find(
+    (image) => image.from <= pos && pos <= image.to,
+  );
+  if (node === undefined) return null;
+  const alt = /^!\[(.*?)\]/s.exec(state.sliceDoc(node.from, node.to));
+  if (alt === null) return null;
+  const altFrom = node.from + 2;
+  return { altFrom, altTo: altFrom + alt[1]!.length, alt: alt[1]! };
+}
+
+/** Whether a line holds an image the text goes round (`ImageLayout`). */
+function floatedImageLine(text: string): boolean {
+  const alt = /^\s*!\[(.*?)\]/s.exec(text);
+  return alt !== null && parseImageAlt(alt[1]!).float !== null;
+}
+
+/**
  * Moves the cursor as the arrow key would; if it comes to the line of a
  * drawn image, that image shows its Markdown (`revealedImage`), with the
  * cursor at its start coming from the left, at its end coming from above,
@@ -344,6 +410,8 @@ function decorate(view: EditorView): DecorationSet {
   // lines of images out of sight from it.
   const room = view.contentDOM.clientWidth;
   const estimate = (target: string, layout: ImageLayout) => {
+    // Beside the text, its line is a line of text high.
+    if (layout.float !== null) return -1;
     const size = sizes?.get(target);
     if (size === undefined || room === 0) return -1;
     const { width, height } = size ?? MISSING_IMAGE;
@@ -351,6 +419,27 @@ function decorate(view: EditorView): DecorationSet {
     const most = Math.min(room, layout.width ?? room);
     const drawn = size === null ? most : Math.min(width, most);
     return Math.round((drawn * height) / width);
+  };
+  /** Where the first image the text goes round is, if one is. */
+  let firstFloat: number | null = null;
+  /**
+   * The line of an image the text goes round, alone on it, and the empty
+   * line under it take no room (`floatLine`): the text beside starts at
+   * the top of the image, not two empty lines down. Not a line the
+   * cursor is on, which shows as a line to edit.
+   */
+  const foldFloatLines = (from: number, to: number) => {
+    const line = state.doc.lineAt(from);
+    if (to > line.to) return;
+    if (state.sliceDoc(line.from, line.to).trim() !== state.sliceDoc(from, to))
+      return;
+    if (editing(line.from, line.to)) return;
+    ranges.push(floatLine.range(line.from));
+    if (line.number === state.doc.lines) return;
+    const below = state.doc.line(line.number + 1);
+    if (below.text.trim() === "" && !editing(below.from, below.to)) {
+      ranges.push(floatLine.range(below.from));
+    }
   };
 
   // Every image of the note, not only those in sight: the editor knows
@@ -364,6 +453,7 @@ function decorate(view: EditorView): DecorationSet {
     // What stands between "![" and "]", with the layout after "|".
     const alt = /^!\[(.*?)\]/s.exec(state.sliceDoc(node.from, node.to));
     const layout = parseImageAlt(alt?.[1] ?? "");
+    if (layout.float !== null) firstFloat ??= node.from;
     const widget = web
       ? new WebImageWidget(
           target,
@@ -373,15 +463,91 @@ function decorate(view: EditorView): DecorationSet {
         )
       : new ImageWidget(target, layout, estimate(target, layout));
     if (editing(node.from, node.to) && revealed(state, node.from)) {
-      // Being edited: the Markdown on its line, the image below it.
+      // Being edited: the Markdown on its line, the image below it. One
+      // the text goes round stays beside the text, after its Markdown:
+      // below it, it would push the text down.
+      if (layout.float === null) {
+        ranges.push(revealedLine.range(state.doc.lineAt(node.from).from));
+      }
       ranges.push(
-        revealedLine.range(state.doc.lineAt(node.from).from),
         imageSource.range(node.from, node.to),
         Decoration.widget({ widget, side: 1 }).range(node.to),
       );
     } else {
       ranges.push(Decoration.replace({ widget }).range(node.from, node.to));
+      if (layout.float !== null) foldFloatLines(node.from, node.to);
     }
   }
+  if (firstFloat !== null) clearFloats(state, firstFloat, ranges);
   return Decoration.set(ranges, true);
+}
+
+/**
+ * Blocks that start below an image the text goes round, not beside it:
+ * headings, tables, code, quotes and callouts, and lines.
+ */
+const CLEARING_BLOCK =
+  /^(ATXHeading[1-6]|SetextHeading[12]|Table|FencedCode|CodeBlock|Blockquote|HorizontalRule)$/;
+
+/**
+ * The line before a block that starts below the images the text goes
+ * round (`CLEARING_BLOCK`): an empty block in it clears them. The editor
+ * counts the height of each line alone: the room it makes is in this
+ * line, not between lines, as with `clear` on the block itself, where
+ * the editor would not see it. A drawn table could not take it either:
+ * its box keeps clear of an image beside it, not under it. A
+ * pseudo-element, not a widget: the editor puts its own elements around
+ * a widget, for the cursor, and an empty line would grow a second line.
+ *
+ * Before its text on a blank line (`clearBefore`): the blank line itself
+ * goes below the image, a line of room between them that the cursor can
+ * be put on. After it on a line with text, which stays beside the image.
+ */
+const clearFloat = Decoration.line({ class: "cm-image-clear" });
+const clearBefore = Decoration.line({
+  class: "cm-image-clear cm-image-clear-before",
+});
+
+/** A line that takes no room beside an image the text goes round. */
+const floatLine = Decoration.line({ class: "cm-image-float-line" });
+
+/**
+ * Clears the images the text goes round after `from`: before every
+ * clearing block, and at the second of two blank lines or more, which
+ * say that the text goes on below the image. Also with no block below
+ * them yet, at the end of the note: two presses of Enter beside an image
+ * put the cursor below it.
+ */
+function clearFloats(
+  state: EditorState,
+  from: number,
+  ranges: Range<Decoration>[],
+): void {
+  const { doc } = state;
+  const first = doc.lineAt(from).number;
+  const cleared = new Set<number>();
+  const clear = (number: number, before: boolean) => {
+    if (cleared.has(number)) return;
+    cleared.add(number);
+    ranges.push(
+      (before ? clearBefore : clearFloat).range(doc.line(number).from),
+    );
+  };
+  /** The blank lines between the lines `above` and `below`. */
+  const gap = (above: number, below: number) => {
+    if (above >= first && below - above - 1 >= 2) clear(above + 2, true);
+  };
+  const top = syntaxTree(state).topNode;
+  let previous: number | null = null;
+  for (let node = top.firstChild; node !== null; node = node.nextSibling) {
+    const line = doc.lineAt(node.from).number;
+    if (previous !== null) gap(previous, line);
+    previous = doc.lineAt(Math.max(node.from, node.to - 1)).number;
+    if (node.to <= from || line === 1 || !CLEARING_BLOCK.test(node.name)) {
+      continue;
+    }
+    const blank = doc.line(line - 1).text.trim() === "";
+    clear(line - 1, blank);
+  }
+  if (previous !== null) gap(previous, doc.lines + 1);
 }

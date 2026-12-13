@@ -10,6 +10,7 @@ import {
   ColumnRightIcon,
   CopyIcon,
   EmailIcon,
+  ImageWrapIcon,
   InlineTitleIcon,
   LinkIcon,
   MoveDownIcon,
@@ -32,11 +33,13 @@ import {
 import {
   MenuItem,
   MenuItemBody,
+  MenuRadioGroup,
   MenuSeparator,
   MenuSubmenu,
   MenuToggle,
 } from "../../../ui/menu";
 import { noteNameFromHeading } from "../header/heading-name";
+import { parseImageAlt, type ImageFloat } from "../images/image-layout";
 import { useOpenWebLink } from "../links/web-link";
 import type { TableAction } from "../table/table-edit";
 import { setNowrapColumns, useNowrapColumns } from "../table/nowrap-columns";
@@ -154,6 +157,33 @@ export function WebLinkItems({ menu }: { menu: EditorMenu }) {
           {t(webLink.email ? "editor.copyEmail" : "editor.copyLink")}
         </MenuItemBody>
       </MenuItem>
+      <MenuSeparator />
+    </>
+  );
+}
+
+/** On a drawn image: the side of it the text goes round. */
+export function ImageItems({ menu }: { menu: EditorMenu }) {
+  const t = useT();
+  const { image } = menu.target;
+  if (image === null) return null;
+  return (
+    <>
+      <MenuSubmenu
+        icon={ImageWrapIcon}
+        label={t("images.float")}
+        className="min-w-40"
+      >
+        <MenuRadioGroup<ImageFloat | "none">
+          value={parseImageAlt(image.alt).float ?? "none"}
+          options={[
+            ["none", t("images.floatNone")],
+            ["left", t("images.floatLeft")],
+            ["right", t("images.floatRight")],
+          ]}
+          onChange={(value) => menu.floatImage(value === "none" ? null : value)}
+        />
+      </MenuSubmenu>
       <MenuSeparator />
     </>
   );

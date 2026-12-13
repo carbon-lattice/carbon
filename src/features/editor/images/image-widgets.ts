@@ -24,15 +24,16 @@ function drawMissing(view: EditorView, box: HTMLElement, text: string): void {
   view.requestMeasure();
 }
 
-/** Puts the layout of an image on its box: its width. */
+/** Puts the layout of an image on its box: its side and its width. */
 function layOut(box: HTMLElement, layout: ImageLayout): void {
+  if (layout.float !== null) box.dataset.float = layout.float;
   if (layout.width !== null) {
     box.style.setProperty("--cm-image-most", `${layout.width}px`);
   }
 }
 
 function sameLayout(a: ImageLayout, b: ImageLayout): boolean {
-  return a.alt === b.alt && a.width === b.width;
+  return a.alt === b.alt && a.float === b.float && a.width === b.width;
 }
 
 /**

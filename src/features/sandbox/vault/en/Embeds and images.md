@@ -18,4 +18,6 @@ Paste an image or drop a file on a note, and Carbon saves it in the vault and wr
 
 Click an image to see it on its own and zoom in; the buttons in its corner show its Markdown.
 
-Next: [[Shortcuts]].
+Text can also go round an image: see [[Text around images]].
+
+Next: [[Text around images]].

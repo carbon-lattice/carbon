@@ -83,6 +83,15 @@ export const TablesWideIcon = createIcon(
   </>,
 );
 
+/** A picture at the left, lines of text going round it. */
+export const ImageWrapIcon = createIcon(
+  "ImageWrapIcon",
+  <>
+    <rect x="2" y="2.5" width="6" height="6" rx="1" />
+    <path d="M10.5 3.5H14M10.5 7H14M2 11h12M2 14h8" />
+  </>,
+);
+
 export const MoveUpIcon = createIcon(
   "MoveUpIcon",
   <path d="M8 13.5v-11M4 6.5l4-4 4 4" />,
