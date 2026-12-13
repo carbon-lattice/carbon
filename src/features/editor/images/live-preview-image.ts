@@ -1,5 +1,10 @@
 import { syntaxTree } from "@codemirror/language";
-import { Prec, type EditorState, type Range } from "@codemirror/state";
+import {
+  Prec,
+  type EditorState,
+  type Line,
+  type Range,
+} from "@codemirror/state";
 import {
   Decoration,
   EditorView,
@@ -346,6 +351,31 @@ export function drawnImageAt(
   return { altFrom, altTo: altFrom + alt[1]!.length, alt: alt[1]! };
 }
 
+/**
+ * The line above or below `here` if it is folded beside an image the text
+ * goes round (`foldFloatLines`): the line of the image, or the blank line
+ * under it.
+ */
+function foldedFloatLine(
+  state: EditorState,
+  here: Line,
+  forward: boolean,
+): Line | null {
+  const { doc } = state;
+  const number = here.number + (forward ? 1 : -1);
+  if (number < 1 || number > doc.lines) return null;
+  const line = doc.line(number);
+  const image = (at: Line) =>
+    floatedImageLine(at.text) && drawnImageLine(state, at.from, at.to);
+  if (image(line)) return line;
+  const blankBelowImage =
+    line.text.trim() === "" &&
+    number > 1 &&
+    // Drawn, or its Markdown shown as the cursor leaves it.
+    floatedImageLine(doc.line(number - 1).text);
+  return blankBelowImage ? line : null;
+}
+
 /** Whether a line holds an image the text goes round (`ImageLayout`). */
 function floatedImageLine(text: string): boolean {
   const alt = /^\s*!\[(.*?)\]/s.exec(text);
@@ -369,13 +399,31 @@ function enterImage(
   if (state.readOnly) return false;
   const { selection, doc } = state;
   if (selection.ranges.length !== 1 || !selection.main.empty) return false;
-  const moved = vertical
-    ? view.moveVertically(selection.main, forward)
-    : view.moveByChar(selection.main, forward);
-  const line = doc.lineAt(moved.head);
+  const here = doc.lineAt(selection.main.head);
+  // Up or down, the lines folded beside an image the text goes round
+  // (`floatLine`) take no room: moved by the screen, the cursor would
+  // jump over them. It goes to them line by line, as in the source.
+  const folded = vertical ? foldedFloatLine(state, here, forward) : null;
+  const line =
+    folded ??
+    doc.lineAt(
+      (vertical
+        ? view.moveVertically(selection.main, forward)
+        : view.moveByChar(selection.main, forward)
+      ).head,
+    );
   // Already on that line: the usual move, within it.
-  if (doc.lineAt(selection.main.head).number === line.number) return false;
-  if (!drawnImageLine(state, line.from, line.to)) return false;
+  if (here.number === line.number) return false;
+  if (!drawnImageLine(state, line.from, line.to)) {
+    if (folded === null) return false;
+    // The blank line below the image.
+    view.dispatch({
+      selection: { anchor: line.from },
+      scrollIntoView: true,
+      userEvent: "select",
+    });
+    return true;
+  }
   const start = line.from + (line.text.length - line.text.trimStart().length);
   const end = line.from + line.text.trimEnd().length;
   view.dispatch({
