@@ -31,6 +31,7 @@ import {
   type TableSpan,
 } from "../table/table-edit";
 import { tableKey } from "../table/wide-tables";
+import { columnKeys } from "../table/nowrap-columns";
 import { selectText } from "../live-preview/live-preview-frontmatter";
 import { webLinkAt, type WebLink } from "../links/web-link";
 import { firstHeading, type FirstHeading } from "../outline";
@@ -42,6 +43,8 @@ export interface MenuTable {
   actions: Record<TableAction, boolean>;
   /** What tells the table from the others of the note (`tableKey`). */
   key: string;
+  /** The keys of the columns of the span (`columnKey`). */
+  columns: string[];
 }
 
 /** What the menu was opened on, read as it opens. */
@@ -141,11 +144,7 @@ export function useEditorMenu({
       table:
         span === null || size === null
           ? null
-          : {
-              span,
-              actions: tableActions(span, size),
-              key: tableKey(editor.state.doc.lineAt(span.from).text),
-            },
+          : menuTable(editor.state.doc.lineAt(span.from).text, span, size),
       steps: {
         undo: undoDepth(editor.state) > 0,
         redo: redoDepth(editor.state) > 0,
@@ -331,4 +330,19 @@ function addLink(editor: EditorView, kind: "note" | "web"): void {
   const empty = editor.state.selection.main.empty;
   editor.dispatch(spec);
   if (kind === "note" && empty) startCompletion(editor);
+}
+
+/** The table of the menu: its span, what can be done there, its keys. */
+function menuTable(
+  header: string,
+  span: TableSpan,
+  size: { rows: number; columns: number },
+): MenuTable {
+  const key = tableKey(header);
+  return {
+    span,
+    actions: tableActions(span, size),
+    key,
+    columns: columnKeys(key, header).slice(span.left, span.right + 1),
+  };
 }

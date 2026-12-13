@@ -316,6 +316,18 @@ export class DrawnTable {
     this.dom.classList.toggle("cm-table-wide", wide);
   }
 
+  /** Keeps the columns marked `true` to one line, by their index. */
+  setNowrap(columns: readonly boolean[]): void {
+    for (const row of this.table.rows) {
+      for (let column = 0; column < row.cells.length; column++) {
+        row.cells[column]!.classList.toggle(
+          "cm-table-nowrap",
+          columns[column] === true,
+        );
+      }
+    }
+  }
+
   destroy(): void {
     this.editing?.view.destroy();
     this.editing = null;

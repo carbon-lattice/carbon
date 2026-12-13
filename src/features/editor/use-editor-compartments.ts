@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { listGuides } from "./live-preview/list-guides";
 import { lineNumbers } from "./line-numbers";
 import { useWideTables, wideTables } from "./table/wide-tables";
+import { nowrapColumns, useNowrapColumns } from "./table/nowrap-columns";
 import {
   lineNumbersPreference,
   listGuidesPreference,
@@ -41,12 +42,14 @@ export function useEditorCompartments(
     guides: new Compartment(),
     numbers: new Compartment(),
     wide: new Compartment(),
+    nowrap: new Compartment(),
     templateFields: new Compartment(),
   }));
   const indent = indentPreference.use();
   const showGuides = listGuidesPreference.use();
   const showNumbers = lineNumbersPreference.use();
   const wideOnes = useWideTables(notePath);
+  const nowrapOnes = useNowrapColumns(notePath);
   const showFields = templatesEnabledPreference.use();
 
   useEffect(() => {
@@ -84,6 +87,12 @@ export function useEditorCompartments(
       effects: compartments.wide.reconfigure(wideTables.of(wideOnes)),
     });
   }, [wideOnes, compartments, editor]);
+
+  useEffect(() => {
+    editor.current?.dispatch({
+      effects: compartments.nowrap.reconfigure(nowrapColumns.of(nowrapOnes)),
+    });
+  }, [nowrapOnes, compartments, editor]);
 
   useEffect(() => {
     editor.current?.dispatch({

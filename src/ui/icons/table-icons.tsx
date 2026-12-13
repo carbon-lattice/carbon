@@ -67,6 +67,12 @@ export const TableWideIcon = createIcon(
   </>,
 );
 
+/** A line of text running on to a bar: kept to one line. */
+export const ColumnNowrapIcon = createIcon(
+  "ColumnNowrapIcon",
+  <path d="M2 8h9.5M9 5.5 11.5 8 9 10.5M14 3v10" />,
+);
+
 /** Two tables between two bars: all of them stretched. */
 export const TablesWideIcon = createIcon(
   "TablesWideIcon",

@@ -35,6 +35,7 @@ import { commentPreview } from "./live-preview/live-preview-comment";
 import { listGuides } from "./live-preview/list-guides";
 import { lineNumbers } from "./line-numbers";
 import { wideTables, wideTablesOf } from "./table/wide-tables";
+import { nowrapColumns, nowrapColumnsOf } from "./table/nowrap-columns";
 import { listHangingIndent } from "./live-preview/list-hanging-indent";
 import { listContinueKeymap } from "./formatting/list-continue";
 import { listPaste } from "./formatting/list-paste";
@@ -155,6 +156,8 @@ export interface EditorCompartments {
   numbers: Compartment;
   /** Which tables take the whole width of the note. */
   wide: Compartment;
+  /** Which columns of tables keep to one line. */
+  nowrap: Compartment;
   /** The fields of templates shown apart, while their module is on. */
   templateFields: Compartment;
 }
@@ -229,6 +232,9 @@ export function noteExtensions(
     compartments.guides.of(listGuidesPreference.get() ? listGuides : []),
     compartments.numbers.of(lineNumbersPreference.get() ? lineNumbers : []),
     compartments.wide.of(wideTables.of(wideTablesOf(latest.current.notePath))),
+    compartments.nowrap.of(
+      nowrapColumns.of(nowrapColumnsOf(latest.current.notePath)),
+    ),
     compartments.templateFields.of(
       templatesEnabledPreference.get() ? templateFields : [],
     ),

@@ -11,6 +11,7 @@ import type { SyntaxNode } from "@lezer/common";
 import { noteSize } from "../editor-theme";
 import { fadeBase, fadeStyles } from "./table-fade";
 import { tableKey, wideTables } from "./wide-tables";
+import { columnKeys, nowrapColumns } from "./nowrap-columns";
 import {
   DrawnTable,
   drawnTableAt,
@@ -137,8 +138,11 @@ export const tablePreview = [
       textAlign: "left",
       verticalAlign: "top",
     },
-    // A short cell keeps to one line (`SHORT_CELL`).
-    ".cm-table-short": { whiteSpace: "nowrap" },
+    // A short cell keeps to one line (`SHORT_CELL`), and every cell of a
+    // column kept so from the menu (`nowrapColumns`).
+    ".cm-table-short, .cm-table-nowrap > .cm-table-cell": {
+      whiteSpace: "nowrap",
+    },
     ".cm-table tr > :last-child": { borderRight: "none" },
     ".cm-table tbody tr:last-child > *": { borderBottom: "none" },
     // A table of only a header: the line below it is the box itself.
@@ -241,6 +245,7 @@ function decorate(state: EditorState): DecorationSet {
           (from < range.head && range.head < to),
     );
   const wide = state.facet(wideTables);
+  const nowrap = state.facet(nowrapColumns);
   // A selection over the whole of a table, which it shows as selected.
   const selected = (from: number, to: number) =>
     state.selection.ranges.some(
@@ -258,13 +263,15 @@ function decorate(state: EditorState): DecorationSet {
         pos = line.to + 1;
       }
     } else {
+      const header = state.doc.lineAt(node.from).text;
+      const key = tableKey(header);
       const widget = new TableWidget(
         state.sliceDoc(node.from, node.to),
         readTable(state, node),
         state.readOnly,
         selected(node.from, node.to),
-        wide.all ||
-          wide.keys.includes(tableKey(state.doc.lineAt(node.from).text)),
+        wide.all || wide.keys.includes(key),
+        columnKeys(key, header).map((column) => nowrap.includes(column)),
       );
       ranges.push(
         Decoration.replace({ widget, block: true }).range(node.from, node.to),
@@ -319,6 +326,8 @@ class TableWidget extends WidgetType {
     private readonly selected: boolean,
     /** Whether it takes the whole width of the note (`wideTables`). */
     private readonly wide: boolean,
+    /** Which of its columns keep to one line (`nowrapColumns`). */
+    private readonly nowrap: readonly boolean[],
   ) {
     super();
   }
@@ -328,7 +337,8 @@ class TableWidget extends WidgetType {
       other.source === this.source &&
       other.readOnly === this.readOnly &&
       other.selected === this.selected &&
-      other.wide === this.wide
+      other.wide === this.wide &&
+      other.nowrap.join() === this.nowrap.join()
     );
   }
 
@@ -336,6 +346,7 @@ class TableWidget extends WidgetType {
     const table = new DrawnTable(view, this.model);
     drawnTables.set(table.dom, table);
     table.setWide(this.wide);
+    table.setNowrap(this.nowrap);
     table.setSelected(this.selected);
     return table.dom;
   }
@@ -349,6 +360,7 @@ class TableWidget extends WidgetType {
     if (table === undefined) return false;
     table.update(this.model);
     table.setWide(this.wide);
+    table.setNowrap(this.nowrap);
     table.setSelected(this.selected);
     return true;
   }

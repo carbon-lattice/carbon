@@ -6,6 +6,7 @@ import {
   CodeIcon,
   CodeLineIcon,
   ColumnLeftIcon,
+  ColumnNowrapIcon,
   ColumnRightIcon,
   CopyIcon,
   EmailIcon,
@@ -38,6 +39,7 @@ import {
 import { noteNameFromHeading } from "../header/heading-name";
 import { useOpenWebLink } from "../links/web-link";
 import type { TableAction } from "../table/table-edit";
+import { setNowrapColumns, useNowrapColumns } from "../table/nowrap-columns";
 import {
   setWideTable,
   useWideTables,
@@ -206,6 +208,7 @@ export function TableItems({
 }) {
   const t = useT();
   const wide = useWideTables(notePath);
+  const nowrap = useNowrapColumns(notePath);
   const { table } = menu.target;
   if (table === null) return null;
   return (
@@ -245,6 +248,18 @@ export function TableItems({
           onChange={(checked) => setWideTable(notePath, table.key, checked)}
         >
           {t("table.wide")}
+        </MenuToggle>
+      )}
+      {notePath !== undefined && (
+        <MenuToggle
+          icon={ColumnNowrapIcon}
+          // Several columns selected: on when all of them are.
+          checked={table.columns.every((column) => nowrap.includes(column))}
+          onChange={(checked) =>
+            setNowrapColumns(notePath, table.columns, checked)
+          }
+        >
+          {t("table.nowrap")}
         </MenuToggle>
       )}
       <MenuToggle

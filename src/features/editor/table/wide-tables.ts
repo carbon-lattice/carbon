@@ -21,26 +21,43 @@ export const wideTablesPreference = preference<boolean>(
  */
 export const wideTableListPreference = preference<
   Readonly<Record<string, readonly string[]>>
->(
-  "carbon.note.wideTableList",
-  {},
-  (stored) => {
-    try {
-      const value: unknown = JSON.parse(stored);
-      if (typeof value !== "object" || value === null) return undefined;
-      const list: Record<string, string[]> = {};
-      for (const [path, keys] of Object.entries(value)) {
-        if (Array.isArray(keys)) {
-          list[path] = keys.filter((key) => typeof key === "string");
-        }
-      }
-      return list;
-    } catch {
-      return undefined;
-    }
-  },
-  (value) => JSON.stringify(value),
+>("carbon.note.wideTableList", {}, parseKeyLists, (value) =>
+  JSON.stringify(value),
 );
+
+/** Reads back lists of keys by note, `undefined` if they are not that. */
+export function parseKeyLists(
+  stored: string,
+): Record<string, string[]> | undefined {
+  try {
+    const value: unknown = JSON.parse(stored);
+    if (typeof value !== "object" || value === null) return undefined;
+    const list: Record<string, string[]> = {};
+    for (const [path, keys] of Object.entries(value)) {
+      if (Array.isArray(keys)) {
+        list[path] = keys.filter((key) => typeof key === "string");
+      }
+    }
+    return list;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Puts `key` in the list of the note at `path`, or takes it out. */
+export function toggleKey(
+  list: Readonly<Record<string, readonly string[]>>,
+  path: string,
+  key: string,
+  on: boolean,
+): Record<string, readonly string[]> {
+  const keys = (list[path] ?? []).filter((other) => other !== key);
+  if (on) keys.push(key);
+  const next = { ...list };
+  if (keys.length > 0) next[path] = keys;
+  else delete next[path];
+  return next;
+}
 
 /**
  * What tells a table from the others of its note: the text of its header
@@ -54,13 +71,9 @@ export function tableKey(headerLine: string): string {
 
 /** Stretches one table of a note, or puts it back as wide as its cells. */
 export function setWideTable(path: string, key: string, wide: boolean): void {
-  const list = wideTableListPreference.get();
-  const keys = (list[path] ?? []).filter((other) => other !== key);
-  if (wide) keys.push(key);
-  const next = { ...list };
-  if (keys.length > 0) next[path] = keys;
-  else delete next[path];
-  wideTableListPreference.set(next);
+  wideTableListPreference.set(
+    toggleKey(wideTableListPreference.get(), path, key, wide),
+  );
 }
 
 /** Which drawn tables of a note take its whole width. */
