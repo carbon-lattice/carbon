@@ -105,10 +105,11 @@ export const tablePreview = [
       ".cm-table-more-left",
       ".cm-table-more-right",
     ),
-    // As wide as its text; a long cell wraps between its words, never
-    // inside one: the editor breaks long words anywhere, which squeezed a
-    // narrow column down to a letter or two a line. A short cell keeps
-    // to one line.
+    // As wide as its text up to the width of the note, then the long cells
+    // wrap between their words, never inside one: the editor breaks long
+    // words anywhere, which squeezed a narrow column down to a letter or
+    // two a line. So a column is never narrower than its longest word, and
+    // a table of more such words than fit scrolls in its box.
     // A box with rounded corners, as a code block, lines between the
     // columns and the rows. The borders are kept apart, not collapsed:
     // collapsed, a table cannot have rounded corners.
@@ -119,9 +120,8 @@ export const tablePreview = [
       borderRadius: "6px",
       fontSize: noteSize(14),
       cursor: "text",
-      // As wide as its cells want, not squeezed to the note: a wider one
-      // scrolls in its box.
-      width: "max-content",
+      width: "fit-content",
+      maxWidth: "100%",
       whiteSpace: "normal",
       overflowWrap: "normal",
       wordBreak: "normal",
@@ -137,8 +137,6 @@ export const tablePreview = [
       textAlign: "left",
       verticalAlign: "top",
     },
-    // A cell grows with its text up to about 400 pixels, then wraps it.
-    ".cm-table-cell": { maxWidth: "28em" },
     ".cm-table tr > :last-child": { borderRight: "none" },
     ".cm-table tbody tr:last-child > *": { borderBottom: "none" },
     // A table of only a header: the line below it is the box itself.
