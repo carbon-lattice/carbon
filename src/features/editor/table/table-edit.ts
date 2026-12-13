@@ -182,7 +182,10 @@ export function tableChange(
   return lines === null ? null : linesChange(span.from, table, lines);
 }
 
-/** A row (by its place below the header) or a column, of a table. */
+/**
+ * A row (by its place below the header, which is -1) or a column, of a
+ * table.
+ */
 export type TableAxis = "row" | "column";
 
 /**
@@ -204,9 +207,10 @@ export function tableMove(
 }
 
 /**
- * The lines of a table with a row of its body, or a column, moved from
- * `from` to `to`; the header stays the first row. Null if either place
- * is not in the table, or they are the same.
+ * The lines of a table with a row, or a column, moved from `from` to
+ * `to`. The header is row -1: moved, the row that comes first takes its
+ * place, the delimiter row staying under it with the alignments of the
+ * columns. Null if either place is not in the table, or they are the same.
  */
 export function moveInTable(
   lines: readonly string[],
@@ -216,15 +220,19 @@ export function moveInTable(
 ): string[] | null {
   const columns = splitRow(lines[0] ?? "").cells.length;
   const rows = lines.length - 2;
+  const first = axis === "row" ? -1 : 0;
   const count = axis === "row" ? rows : columns;
-  if (from === to || from < 0 || to < 0 || from >= count || to >= count) {
-    return null;
+  if (from === to || from < first || to < first) return null;
+  if (from >= count || to >= count) return null;
+  if (axis === "row") {
+    // The header and the body in one list, the delimiter row left out.
+    const list = [lines[0]!, ...lines.slice(2)];
+    list.splice(to + 1, 0, ...list.splice(from + 1, 1));
+    const [header, ...body] = list;
+    if (header === lines[0]) return [header!, lines[1]!, ...body];
+    return [...headerOf(header!, lines[1]!, columns), ...body];
   }
   const result = [...lines];
-  if (axis === "row") {
-    result.splice(to + 2, 0, ...result.splice(from + 2, 1));
-    return result;
-  }
   return result.map((text, index) => {
     const parsed = splitRow(text);
     const { cells } = parsed;
@@ -233,6 +241,28 @@ export function moveInTable(
     cells.splice(to, 0, ...cells.splice(from, 1));
     return joinRow(parsed.indent, cells);
   });
+}
+
+/**
+ * A row of the body come to be the header, and the delimiter row under
+ * it, with as many cells as each other: a table whose header and
+ * delimiter row differ is no table. A short row is filled with empty
+ * cells; a long one keeps its cells, the delimiter row given more.
+ */
+function headerOf(
+  row: string,
+  delimiter: string,
+  columns: number,
+): [string, string] {
+  const header = splitRow(row);
+  const line = splitRow(delimiter);
+  if (header.cells.length === columns) return [row, delimiter];
+  while (header.cells.length < columns) header.cells.push("   ");
+  while (line.cells.length < header.cells.length) line.cells.push(" --- ");
+  return [
+    joinRow(header.indent, header.cells),
+    joinRow(line.indent, line.cells),
+  ];
 }
 
 /**

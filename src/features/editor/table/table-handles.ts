@@ -106,8 +106,8 @@ export class TableHandles {
     const lastRow = rows.length - 2;
     const lastColumn = columns.length - 1;
 
-    // Not for the header: it stays the first row.
-    const row = show && this.row !== null && this.row >= 0 ? this.row : null;
+    // The header too: moved, a row of the body takes its place.
+    const row = show ? this.row : null;
     this.toggle(this.rowGrip, row !== null || this.isDragging("row"));
     if (row !== null) {
       const { start, end } = rows[row + 1]!;
@@ -177,7 +177,8 @@ export class TableHandles {
     element.addEventListener("mousedown", (event) => {
       if (event.button !== 0 || !this.host.editable()) return;
       const from = axis === "row" ? this.row : this.column;
-      if (from === null || from < 0) return;
+      // The header is row -1.
+      if (from === null || from < (axis === "row" ? -1 : 0)) return;
       event.preventDefault();
       event.stopPropagation();
       const startX = event.clientX;
@@ -197,10 +198,12 @@ export class TableHandles {
           this.host.select(axis, from);
         }
         if (axis === "column") this.scrollNear(event.clientX);
-        const items = axis === "row" ? this.rows().slice(1) : this.columns();
-        const drop = dropTarget(items, along, from);
+        // The rows with the header first, so counted from it, one up.
+        const shift = axis === "row" ? 1 : 0;
+        const items = axis === "row" ? this.rows() : this.columns();
+        const drop = dropTarget(items, along, from + shift);
         if (drop === null) return;
-        target = drop.index;
+        target = drop.index - shift;
         this.showDrop(axis, drop.edge);
       };
       const up = () => {

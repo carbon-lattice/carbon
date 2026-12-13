@@ -250,9 +250,46 @@ describe("moveInTable", () => {
     ]);
   });
 
+  test("moves the header, the row first then taking its place", () => {
+    expect(moveInTable(rows, "row", -1, 1)).toEqual([
+      rows[2],
+      rows[1],
+      rows[3],
+      rows[0],
+      rows[4],
+    ]);
+    expect(moveInTable(rows, "row", 2, -1)).toEqual([
+      rows[4],
+      rows[1],
+      rows[0],
+      rows[2],
+      rows[3],
+    ]);
+  });
+
+  test("a short row come to be the header is filled", () => {
+    expect(moveInTable(rows, "row", 1, -1)).toEqual([
+      "| 4 | 5 |   |",
+      rows[1],
+      rows[0],
+      rows[2],
+      rows[4],
+    ]);
+  });
+
+  test("a long row come to be the header widens the delimiter row", () => {
+    const long = ["| A | B |", "| --- | --- |", "| 1 | 2 | 3 |"];
+    expect(moveInTable(long, "row", 0, -1)).toEqual([
+      "| 1 | 2 | 3 |",
+      "| --- | --- | --- |",
+      "| A | B |",
+    ]);
+  });
+
   test("nothing to move", () => {
     expect(moveInTable(rows, "row", 1, 1)).toBeNull();
     expect(moveInTable(rows, "row", 0, 3)).toBeNull();
+    expect(moveInTable(rows, "row", -2, 0)).toBeNull();
     expect(moveInTable(rows, "column", -1, 0)).toBeNull();
   });
 
