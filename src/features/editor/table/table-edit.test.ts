@@ -207,6 +207,24 @@ describe("editTable: selected cells", () => {
   });
 });
 
+describe("numberRows", () => {
+  test("puts a column of the numbers of the rows first", () => {
+    const lines = ["| A | B |", "| --- | :-: |", "| 1 | 2 |", "| 3 |"];
+    const span = { top: 0, bottom: 0, left: 1, right: 1 };
+    expect(editTable(lines, span, "numberRows")).toEqual([
+      "| # | A | B |",
+      "| --- | --- | :-: |",
+      "| 1 | 1 | 2 |",
+      "| 2 | 3 |",
+    ]);
+    expect(spanAfter(span, "numberRows")).toEqual({
+      ...span,
+      left: 2,
+      right: 2,
+    });
+  });
+});
+
 describe("moveInTable", () => {
   const rows = [
     "| A | B | C |",

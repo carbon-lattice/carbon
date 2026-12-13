@@ -687,6 +687,7 @@ export const ru: Record<keyof typeof en, Message> = {
   "table.wide": "Растянуть таблицу на всю ширину",
   "table.wideAll": "Растягивать все таблицы",
   "table.nowrap": "Столбец в одну строку",
+  "table.numberRows": "Пронумеровать строки",
   "tabSwitcher.close": "закрыть вкладку",
   "tabSwitcher.empty": "Нет подходящих вкладок и заметок",
   "tabSwitcher.go": "перейти",

@@ -654,6 +654,7 @@ export const en = {
   "table.wide": "Stretch table to full width",
   "table.wideAll": "Stretch all tables",
   "table.nowrap": "Keep column on one line",
+  "table.numberRows": "Number rows",
   "tabSwitcher.close": "close tab",
   "tabSwitcher.empty": "No tabs or notes match",
   "tabSwitcher.go": "go to",

@@ -17,7 +17,8 @@ export type TableAction =
   | "columnMoveLeft"
   | "columnMoveRight"
   | "columnDuplicate"
-  | "columnDelete";
+  | "columnDelete"
+  | "numberRows";
 
 /**
  * Cells of a table in the note: the one clicked, or the rectangle of the
@@ -113,6 +114,7 @@ export function tableActions(
     columnMoveRight: span.right < size.columns - 1,
     columnDuplicate: true,
     columnDelete: span.right - span.left + 1 < size.columns,
+    numberRows: true,
   };
 }
 
@@ -142,6 +144,7 @@ export function spanAfter(
       return rows(-1);
     case "columnLeft":
     case "columnMoveRight":
+    case "numberRows":
       return columns(1);
     case "columnMoveLeft":
       return columns(-1);
@@ -390,6 +393,12 @@ export function editTable(
         break;
       case "columnDelete":
         cells.splice(left, right - left + 1);
+        break;
+      case "numberRows":
+        // A column first: "#" over the numbers of the rows of the body.
+        cells.unshift(
+          index === 0 ? " # " : delimiter ? blank : ` ${index - 1} `,
+        );
         break;
     }
     return joinRow(parsed.indent, cells);

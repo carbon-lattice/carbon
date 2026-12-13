@@ -18,6 +18,7 @@ import {
   MoveRightIcon,
   MoveUpIcon,
   OpenLinkIcon,
+  OrderedListIcon,
   RenameIcon,
   RowAboveIcon,
   RowBelowIcon,
@@ -224,7 +225,8 @@ const TABLE_ITEMS: Record<"row" | "column", [TableAction, IconComponent][][]> =
 
 /**
  * On a cell of a table, drawn or shown as Markdown: the submenus of its
- * row and its column add, move, duplicate and delete them, and it or all
+ * row and its column add, move, duplicate and delete them, a column of
+ * numbers is put first, and it or all
  * tables are stretched to the width of the note.
  */
 export function TableItems({
@@ -269,6 +271,13 @@ export function TableItems({
             ))}
           </MenuSubmenu>
         ))}
+      {!readOnly && (
+        <MenuItem onClick={() => menu.editTable("numberRows")}>
+          <MenuItemBody icon={OrderedListIcon}>
+            {t("table.numberRows")}
+          </MenuItemBody>
+        </MenuItem>
+      )}
       {notePath !== undefined && (
         <MenuToggle
           icon={TableWideIcon}
