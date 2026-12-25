@@ -29,7 +29,8 @@ function SortIcon<T extends string>({
 /**
  * A sort button for the row at the top of a view of the sidebar, with the
  * icon of the order picked (`value`), and a menu of the `options`: in
- * pairs, the two ways of one key, the pairs apart by lines.
+ * pairs, the two ways of one key, the pairs apart by lines. An order that
+ * goes one way only stands alone.
  */
 export function SortMenu<T extends string>({
   value,
@@ -72,7 +73,7 @@ export function SortMenu<T extends string>({
           {options.map((option, index) => (
             <Fragment key={option.value}>
               {/* A line before each pair but the first. */}
-              {index > 0 && index % 2 === 0 && <MenuSeparator />}
+              {index > 0 && option.first && <MenuSeparator />}
               <MenuRadioItem value={option.value}>
                 <SortIcon
                   option={option}

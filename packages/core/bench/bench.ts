@@ -159,6 +159,20 @@ for (const query of ["note", "graph index", "заметка", "path:project note
   await median(`Search "${query}"`, () => vault.search.query(query), 50);
 }
 await median(`Search "tag:area"`, () => vault.search.query("tag:area"), 50);
+for (const query of [
+  "note OR graph -vault",
+  "[status]",
+  "line:(graph index)",
+  "/graph \\w+ index/",
+]) {
+  // The last two read notes: they have no budget.
+  await median(`Search "${query}"`, () => vault.search.query(query));
+}
+await median(
+  'Search "note", by date',
+  () => vault.search.query("note", { sort: "modified-desc" }),
+  50,
+);
 for (const query of ["n", "note 12", "projct", "грф"]) {
   await median(
     `Quick switcher "${query}"`,

@@ -13,7 +13,8 @@ import {
 } from "../links/resolve";
 import { titleOf } from "../parser/parse-note";
 import { MATCH_END, MATCH_START, readMarks } from "../search/marks";
-import type { FullTextQuery } from "../search/query";
+import type { IndexFilter, IndexQuery, SearchSort } from "../search/filter";
+import { isAll, isAny, isNot } from "../search/query";
 import type {
   Backlink,
   GraphEdge,
@@ -749,27 +750,20 @@ export class IndexStore {
   }
 
   /**
-   * The notes that match `query`, at most `limit` of them, the best
-   * first: the ones whose title and body match its FTS5 query, ranked by
-   * BM25 with a word in the title worth `TITLE_WEIGHT` words in the body,
-   * whose path keys have each of its `paths`, and that have a tag that
-   * starts with each of its `tags`. With filters alone, the notes in path
-   * order, each with the start of its body. Rejects on a query that is
-   * not valid FTS5.
+   * The notes that match `query`, at most `limit` of them, in the order
+   * of `sort`: the ones whose title and body match its FTS5 query and
+   * that pass each of its filters. The most relevant come first by BM25,
+   * with a word in the title worth `TITLE_WEIGHT` words in the body. With
+   * filters alone, in path order, each with the start of its body.
+   * Rejects on a query that is not valid FTS5.
    */
-  async search(query: FullTextQuery, limit: number): Promise<SearchHit[]> {
-    const where = [
-      ...query.paths.map(() => "AND instr(n.path_key, ?) > 0"),
-      // Not LIKE: "_" is fine in a tag.
-      ...query.tags.map(
-        () => `AND EXISTS (SELECT 1 FROM tags t WHERE t.note_id = n.id
-           AND substr(t.tag_key, 1, length(?)) = ?)`,
-      ),
-    ].join(" ");
-    const filters = [
-      ...query.paths,
-      ...query.tags.flatMap((tag) => [tag, tag]),
-    ];
+  async search(
+    query: IndexQuery,
+    limit: number,
+    sort: SearchSort = "relevance",
+  ): Promise<SearchHit[]> {
+    const { where, params } = filterSql({ all: query.filters });
+    const order = SORT_SQL[sort];
     if (query.match === null) {
       const rows = await this.db.select<{
         path: string;
@@ -778,8 +772,8 @@ export class IndexStore {
       }>(
         `SELECT n.path, n.title, substr(f.body, 1, ${PLAIN_SNIPPET_LENGTH + 1}) AS body
          FROM notes n JOIN notes_fts f ON f.rowid = n.id
-         WHERE 1 ${where} ORDER BY n.path LIMIT ?`,
-        [...filters, limit],
+         WHERE ${where} ORDER BY ${order ?? "n.path"} LIMIT ?`,
+        [...params, limit],
       );
       return rows.map((row) => {
         const body = readMarks(row.body, true).text;
@@ -797,6 +791,17 @@ export class IndexStore {
       });
     }
 
+    // Sorted by anything but the rank, the notes are picked first: the
+    // snippets of those left out would be made too.
+    const picked =
+      order === null
+        ? { where, params }
+        : {
+            where: `n.id IN (SELECT n.id FROM notes n
+              WHERE n.id IN (SELECT rowid FROM notes_fts WHERE notes_fts MATCH ?)
+                AND ${where} ORDER BY ${order} LIMIT ?)`,
+            params: [query.match, ...params, limit],
+          };
     const rows = await this.db.select<{
       path: string;
       title: string;
@@ -807,14 +812,15 @@ export class IndexStore {
               snippet(notes_fts, 1, ?, ?, '…', ${SNIPPET_WORDS}) AS snippet,
               bm25(notes_fts, ${TITLE_WEIGHT}, 1) AS rank
        FROM notes_fts JOIN notes n ON n.id = notes_fts.rowid
-       WHERE notes_fts MATCH ? ${where} ORDER BY rank, n.path LIMIT ?`,
+       WHERE notes_fts MATCH ? AND ${picked.where}
+       ORDER BY ${order ?? "rank, n.path"} LIMIT ?`,
       [
         MATCH_START,
         MATCH_END,
         MATCH_START,
         MATCH_END,
         query.match,
-        ...filters,
+        ...picked.params,
         limit,
       ],
     );
@@ -831,6 +837,37 @@ export class IndexStore {
         score: -row.rank,
       };
     });
+  }
+
+  /** The notes that match `query`, by path: all of them. */
+  async matching(query: IndexQuery): Promise<NotePath[]> {
+    const filters = [...query.filters];
+    if (query.match !== null) filters.unshift({ match: query.match });
+    const { where, params } = filterSql({ all: filters });
+    const rows = await this.db.select<{ path: string }>(
+      `SELECT n.path FROM notes n WHERE ${where} ORDER BY n.path`,
+      params,
+    );
+    return rows.map((row) => row.path);
+  }
+
+  /** The keys of every property, each as it is written somewhere. */
+  async propertyKeys(): Promise<string[]> {
+    const rows = await this.db.select<{ key: string }>(
+      "SELECT DISTINCT key FROM properties",
+      [],
+    );
+    return rows.map((row) => row.key);
+  }
+
+  /** The values, as JSON, of the properties under any of `keys`. */
+  async propertyValues(keys: readonly string[]): Promise<string[]> {
+    const rows = await this.db.select<{ value: string }>(
+      `SELECT DISTINCT value FROM properties
+       WHERE key IN (SELECT value FROM json_each(?))`,
+      [JSON.stringify(keys)],
+    );
+    return rows.map((row) => row.value);
   }
 
   close(): Promise<void> {
@@ -1006,6 +1043,72 @@ async function dropEverything(db: SqlDatabase): Promise<void> {
 
 function isVirtual(table: { sql: string | null }): boolean {
   return /^CREATE VIRTUAL TABLE/i.test(table.sql ?? "");
+}
+
+/** What each order of a search sorts by; `null` for the rank. */
+const SORT_SQL: Readonly<Record<SearchSort, string | null>> = {
+  relevance: null,
+  "name-asc": "n.name_key, n.path",
+  "name-desc": "n.name_key DESC, n.path",
+  "modified-desc": "n.mtime DESC, n.path",
+  "modified-asc": "n.mtime, n.path",
+};
+
+/** A filter of a search as a condition on the note `n`. */
+function filterSql(filter: IndexFilter): {
+  where: string;
+  params: SqlValue[];
+} {
+  if (isAll(filter) || isAny(filter)) {
+    const parts = (isAll(filter) ? filter.all : filter.any).map(filterSql);
+    if (parts.length === 0)
+      return { where: isAll(filter) ? "1" : "0", params: [] };
+    return {
+      where: `(${parts.map((part) => part.where).join(isAll(filter) ? " AND " : " OR ")})`,
+      params: parts.flatMap((part) => part.params),
+    };
+  }
+  if (isNot(filter)) {
+    const { where, params } = filterSql(filter.not);
+    return { where: `NOT ${where}`, params };
+  }
+  if ("match" in filter) {
+    return {
+      where: "n.id IN (SELECT rowid FROM notes_fts WHERE notes_fts MATCH ?)",
+      params: [filter.match],
+    };
+  }
+  if ("inPath" in filter) {
+    return { where: "instr(n.path_key, ?) > 0", params: [filter.inPath] };
+  }
+  if ("inName" in filter) {
+    return { where: "instr(n.name_key, ?) > 0", params: [filter.inName] };
+  }
+  if ("tagStart" in filter) {
+    return {
+      // Not LIKE: "_" is fine in a tag.
+      where: `EXISTS (SELECT 1 FROM tags t WHERE t.note_id = n.id
+        AND substr(t.tag_key, 1, length(?)) = ?)`,
+      params: [filter.tagStart, filter.tagStart],
+    };
+  }
+  if ("oneOf" in filter) {
+    return {
+      where: "n.path IN (SELECT value FROM json_each(?))",
+      params: [JSON.stringify(filter.oneOf)],
+    };
+  }
+  const ofValue =
+    filter.values === null
+      ? ""
+      : " AND value IN (SELECT value FROM json_each(?))";
+  return {
+    where: `n.id IN (SELECT note_id FROM properties
+      WHERE key IN (SELECT value FROM json_each(?))${ofValue})`,
+    params: [filter.keys, filter.values]
+      .filter((list) => list !== null)
+      .map((list) => JSON.stringify(list)),
+  };
 }
 
 /**

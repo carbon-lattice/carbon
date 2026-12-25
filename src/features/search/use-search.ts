@@ -1,4 +1,4 @@
-import type { SearchHit, Vault } from "@carbon-lattice/core";
+import { VaultError, type SearchHit, type Vault } from "@carbon-lattice/core";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useCommands } from "../commands/commands";
 import { useDialog } from "../../ui/dialog/open-dialog";
@@ -6,6 +6,7 @@ import { useT } from "../i18n/i18n";
 import { useWorkspace } from "../workspace/workspace";
 import { matchesShortcut, useShortcutLabel } from "../shortcuts/shortcuts";
 import { errorText } from "../i18n/error-text";
+import { searchSortPreference } from "./search-sort";
 
 /** The command that opens the search dialog, offered in the toolbar. */
 export const OPEN_SEARCH = "search.open";
@@ -106,6 +107,7 @@ export function useSearch(vault: Vault): Search {
   }, [show]);
   const [results, setResults] = useState<SearchResults>({ status: "loading" });
   const workspace = useWorkspace();
+  const sort = searchSortPreference.use();
   const blank = query.trim() === "";
 
   useEffect(() => {
@@ -117,15 +119,21 @@ export function useSearch(vault: Vault): Search {
     const ask = () => {
       // Only the latest answer counts: an older one may come in later.
       const request = ++asked;
-      vault.search.query(query).then(
+      const isStale = () => !current || request !== asked;
+      vault.search.query(query, { sort, isStale }).then(
         (hits) => {
-          if (!current || request !== asked) return;
+          if (isStale()) return;
           const partial = vault.indexStatus.state === "scanning";
           setResults({ status: "ready", query, hits, partial });
         },
         (reason: unknown) => {
-          if (!current || request !== asked) return;
-          const message = errorText(reason);
+          if (isStale()) return;
+          const text = errorText(reason);
+          // Its own mistake to tell of: the search itself works.
+          const message =
+            reason instanceof VaultError && reason.code === "badRegex"
+              ? text
+              : t("search.failed", { reason: text });
           setResults({ status: "error", message });
         },
       );
@@ -142,7 +150,7 @@ export function useSearch(vault: Vault): Search {
       clearTimeout(timer);
       for (const stop of stops) stop();
     };
-  }, [vault, query, blank, isOpen]);
+  }, [vault, query, blank, isOpen, sort, t]);
 
   const { open: openNote } = workspace;
   const foundFor = results.status === "ready" ? results.query : query;

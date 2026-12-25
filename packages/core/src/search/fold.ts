@@ -52,6 +52,18 @@ export function spellings(word: string): string[] {
   return result.map((spelling) => spelling.join(""));
 }
 
+/** ASCII, Cyrillic letters without marks apart, dashes, quotes and "…". */
+const SIMPLE = /^[\p{ASCII}\u0400-\u0482\u048a-\u052f«»\u2010-\u2026№]*$/u;
+
+/**
+ * `fold(text).text` for a text whose every letter folds to one, so that
+ * its offsets are those of the original; `null` for any other. Many times
+ * faster, for searches that go through whole notes.
+ */
+export function foldSimple(text: string): string | null {
+  return SIMPLE.test(text) ? text.toLowerCase().replaceAll("ё", "е") : null;
+}
+
 /** A text folded for matching, and where each of its units came from. */
 export interface FoldedText {
   text: string;

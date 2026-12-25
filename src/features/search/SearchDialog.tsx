@@ -4,7 +4,10 @@ import { useT } from "../i18n/i18n";
 import { ScrollArea } from "../../ui/ScrollArea";
 import { SCROLLBAR_ROOM } from "../../ui/scrollbar-room";
 import { Highlighted } from "./Highlighted";
+import { SearchSyntax } from "./SearchSyntax";
+import { SEARCH_SORTS, searchSortPreference } from "./search-sort";
 import type { Search } from "./use-search";
+import { SortMenu } from "../../ui/SortMenu";
 import { AppDialog } from "../../ui/dialog/AppDialog";
 import { folderLabel } from "../../lib/paths";
 
@@ -16,8 +19,10 @@ const MATCH = "rounded-xs bg-highlight text-fg";
  * the notes found, the best first, each with the words found highlighted
  * in its title and in a part of its text, and its folder. The arrow keys
  * choose a hit, Enter opens it at the first match, Ctrl+Enter, Ctrl+click
- * and the middle button in a new tab. Escape or a click outside closes it;
- * the query stays for the next time.
+ * and the middle button in a new tab. The button at the right of the field
+ * sorts the hits; while nothing is typed, the syntax of the search is
+ * listed below. Escape or a click outside closes it; the query stays for
+ * the next time.
  */
 export function SearchDialog({ search }: { search: Search }) {
   const t = useT();
@@ -25,6 +30,7 @@ export function SearchDialog({ search }: { search: Search }) {
   const list = useRef<HTMLUListElement>(null);
   const { query, setQuery, results, selected, select, open, openCount } =
     search;
+  const sort = searchSortPreference.use();
   const hits = results.status === "ready" ? results.hits : [];
 
   // Each time it is opened, the last query is selected: typing replaces
@@ -58,25 +64,35 @@ export function SearchDialog({ search }: { search: Search }) {
       initialFocus={field}
       className="dialog-top w-full max-w-[min(640px,var(--cb-dialog-max-w))] overflow-hidden rounded-lg border border-line bg-bg shadow-dialog"
     >
-      <input
-        ref={field}
-        type="text"
-        role="combobox"
-        aria-expanded={hits.length > 0}
-        aria-controls="search-list"
-        aria-activedescendant={
-          hits.length > 0 ? `search-row-${selected}` : undefined
-        }
-        aria-label={t("search.placeholder")}
-        aria-describedby="search-syntax"
-        placeholder={t("search.placeholder")}
-        spellCheck={false}
-        autoComplete="off"
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-        onKeyDown={onKeyDown}
-        className="h-10 w-full border-b border-line bg-bg px-3 outline-none"
-      />
+      <div className="flex items-center gap-1 border-b border-line pr-1">
+        <input
+          ref={field}
+          type="text"
+          role="combobox"
+          aria-expanded={hits.length > 0}
+          aria-controls="search-list"
+          aria-activedescendant={
+            hits.length > 0 ? `search-row-${selected}` : undefined
+          }
+          aria-label={t("search.placeholder")}
+          aria-describedby="search-syntax"
+          placeholder={t("search.placeholder")}
+          spellCheck={false}
+          autoComplete="off"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={onKeyDown}
+          className="h-10 min-w-0 flex-1 bg-bg px-3 outline-none"
+        />
+        <SortMenu
+          value={sort}
+          options={SEARCH_SORTS}
+          onChange={(value) => {
+            searchSortPreference.set(value);
+            select(0);
+          }}
+        />
+      </div>
       <Status results={results} />
       {hits.length > 0 && (
         <ScrollArea className="max-h-[55vh]">
@@ -100,12 +116,21 @@ export function SearchDialog({ search }: { search: Search }) {
           </ul>
         </ScrollArea>
       )}
-      <p
-        id="search-syntax"
-        className="border-t border-line px-3 py-1.5 text-small text-faint"
-      >
-        {t("search.syntax")}
-      </p>
+      {results.status === "idle" ? (
+        <SearchSyntax
+          onStart={(start) => {
+            setQuery(start);
+            field.current?.focus();
+          }}
+        />
+      ) : (
+        <p
+          id="search-syntax"
+          className="border-t border-line px-3 py-1.5 text-small text-faint"
+        >
+          {t("search.syntax")}
+        </p>
+      )}
     </AppDialog>
   );
 }
@@ -173,7 +198,7 @@ function Status({ results }: { results: Search["results"] }) {
   if (results.status === "error") {
     return (
       <p role="alert" className="px-3 py-1.5 text-small text-danger">
-        {t("search.failed", { reason: results.message })}
+        {results.message}
       </p>
     );
   }

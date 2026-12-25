@@ -19,6 +19,10 @@ export interface SortOption<T extends string> {
  * shared by the sort menus so the same key looks the same in each.
  */
 export const SORT_BY = {
+  /** A magnifier: how well it fits a search. */
+  relevance: (
+    <path d="M14 7.25a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0zM13.5 9l1.5 2" />
+  ),
   /** Lines of text. */
   name: <path d="M9.5 4h5M9.5 8h3.75M9.5 12h2.5" />,
   /** A spark, four points: something new. */

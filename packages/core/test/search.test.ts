@@ -5,11 +5,15 @@ import {
   Vault,
   type IndexEntry,
   type SearchHit,
+  type SearchSort,
 } from "../src/index";
 import { readMarks } from "../src/search/marks";
 import { firstMatch } from "../src/search/locate";
-import { fold, spellings } from "../src/search/fold";
-import { fullTextQuery, parseQuery } from "../src/search/query";
+import { fold, foldSimple, spellings } from "../src/search/fold";
+import { indexQuery } from "../src/search/filter";
+import { propertyTest } from "../src/search/properties";
+import { parseQuery } from "../src/search/query";
+import { snippetAt } from "../src/search/source";
 import { Search } from "../src/search/search";
 import { createMemoryPlatform } from "./fakes";
 
@@ -47,104 +51,219 @@ const parts = (text: string, ranges: { start: number; end: number }[]) =>
 
 describe("search", () => {
   describe("parseQuery", () => {
+    const word = (text: string) => ({ words: [text], open: true });
+
     test("reads words, phrases and paths apart", () => {
-      expect(parseQuery('green "black tea" path:drinks tea')).toEqual({
-        words: ["green", "tea"],
-        phrases: [{ words: ["black", "tea"], open: false }],
-        paths: ["drinks"],
-        tags: [],
+      expect(parseQuery('green "black tea" path:drinks')).toEqual({
+        all: [
+          word("green"),
+          { words: ["black", "tea"], open: false },
+          { path: "drinks" },
+        ],
+      });
+      expect(parseQuery("well-known")).toEqual({
+        all: [word("well"), word("known")],
       });
     });
 
     test("reads tags, with or without #, nested ones too", () => {
-      expect(parseQuery("tag:idea tea tag:#Area/topic tag:a/")).toEqual({
-        words: ["tea"],
-        phrases: [],
-        paths: [],
-        tags: ["idea", "Area/topic", "a/"],
+      expect(parseQuery("tag:idea tag:#Area/topic tag:a/")).toEqual({
+        all: [{ tag: "idea" }, { tag: "Area/topic" }, { tag: "a/" }],
       });
     });
 
-    test("takes a quoted path with spaces", () => {
-      expect(parseQuery('path:"my notes/2026" x').paths).toEqual([
-        "my notes/2026",
-      ]);
+    test("takes a quoted path with spaces, and brackets in a path", () => {
+      expect(parseQuery('path:"my notes/2026"')).toEqual({
+        path: "my notes/2026",
+      });
+      expect(parseQuery("path:a(1)")).toEqual({ path: "a(1)" });
     });
 
-    test("runs a phrase without its closing quote to the end", () => {
-      expect(parseQuery('a "new ye').phrases).toEqual([
-        { words: ["new", "ye"], open: true },
-      ]);
+    test("runs what is not closed to the end", () => {
+      expect(parseQuery('"new ye')).toEqual({
+        words: ["new", "ye"],
+        open: true,
+      });
+      expect(parseQuery("(a b")).toEqual({ all: [word("a"), word("b")] });
+      expect(parseQuery("[status:dra")).toEqual({
+        property: "status",
+        value: "dra",
+      });
+    });
+
+    test("OR binds looser than words side by side, brackets tighter", () => {
+      expect(parseQuery("a b OR c")).toEqual({
+        any: [{ all: [word("a"), word("b")] }, word("c")],
+      });
+      expect(parseQuery("a (b OR c)")).toEqual({
+        all: [word("a"), { any: [word("b"), word("c")] }],
+      });
+      expect(parseQuery("OR a OR")).toEqual(word("a"));
+      expect(parseQuery("a or b")).toEqual({
+        all: [word("a"), word("or"), word("b")],
+      });
+    });
+
+    test("excludes with a dash right before", () => {
+      expect(parseQuery('a -b -"c d" -tag:e')).toEqual({
+        all: [
+          word("a"),
+          { not: word("b") },
+          { not: { words: ["c", "d"], open: false } },
+          { not: { tag: "e" } },
+        ],
+      });
+      expect(parseQuery("a - b")).toEqual({ all: [word("a"), word("b")] });
+    });
+
+    test("gives an operator a word, a phrase or a group", () => {
+      expect(parseQuery("file:(a OR b)")).toEqual({
+        any: [{ file: "a" }, { file: "b" }],
+      });
+      expect(parseQuery("(path:a)")).toEqual({ path: "a" });
+      expect(parseQuery("line:(a -b) section:c")).toEqual({
+        all: [
+          { line: { all: [word("a"), { not: word("b") }] } },
+          { section: word("c") },
+        ],
+      });
+      expect(parseQuery('task:a task-todo:"" task-done:b')).toEqual({
+        all: [
+          { task: "any", text: word("a") },
+          { task: "todo", text: null },
+          { task: "done", text: word("b") },
+        ],
+      });
+    });
+
+    test("reads regular expressions and properties", () => {
+      expect(parseQuery("/a b\\/[/)]/ [Due date: >5] [done]")).toEqual({
+        all: [
+          { regex: "a b\\/[/)]" },
+          { property: "Due date", value: ">5" },
+          { property: "done", value: null },
+        ],
+      });
+      // Paths and links are not.
+      expect(parseQuery("/usr/bin")).toEqual({
+        all: [word("usr"), word("bin")],
+      });
+      expect(parseQuery("[[note]]")).toEqual(word("note"));
     });
 
     test("leaves out empty parts and reads unknown operators as words", () => {
-      expect(parseQuery('path: tag: tag:# "" title:x')).toEqual({
-        words: ["title", "x"],
-        phrases: [],
-        paths: [],
-        tags: [],
+      expect(parseQuery('path: tag: tag:# line: task: "" title:x')).toEqual({
+        all: [word("title"), word("x")],
       });
+      for (const text of ["", '  "*-:() ', "path:", "tag:#", "-", "[]"]) {
+        expect(parseQuery(text)).toBeNull();
+      }
     });
   });
 
-  describe("fullTextQuery", () => {
-    const match = (text: string) => fullTextQuery(text)?.match;
+  describe("indexQuery", () => {
+    const of = (text: string) => indexQuery(parseQuery(text)!, () => null);
+    const match = (text: string) => of(text).match;
 
     test("asks for every word, or the start of it", () => {
-      expect(match("Green tea")).toBe('"green"* AND "tea"*');
+      expect(match("Tea")).toBe('"tea"*');
+      expect(match("Green tea")).toBe('("green"* AND "tea"*)');
     });
 
     test("asks for a phrase as written", () => {
-      expect(match('"green tea" x')).toBe('"x"* AND "green tea"');
+      expect(match('"green tea"')).toBe('"green tea"');
       expect(match('"green te')).toBe('"green te"*');
     });
 
     test("never passes on FTS5 syntax", () => {
-      expect(match("a OR -c :d NEAR(e) f*")).toBe(
-        '"a"* AND "or"* AND "c"* AND "d"* AND "near"* AND "e"* AND "f"*',
+      expect(match("a :d NEAR(e) f*")).toBe(
+        '("a"* AND "d"* AND "near"* AND "e"* AND "f"*)',
       );
     });
 
     test("keeps letters of any script and their marks", () => {
-      expect(match("Привіт, café 42")).toBe('"привіт"* AND "café"* AND "42"*');
+      expect(match("Привіт, café 42")).toBe(
+        '("привіт"* AND "café"* AND "42"*)',
+      );
     });
 
     test("asks for every spelling of look-alike letters", () => {
-      expect(match("Ёлка tea")).toBe('("елка"* OR "ёлка"*) AND "tea"*');
+      expect(match("Ёлка tea")).toBe('(("елка"* OR "ёлка"*) AND "tea"*)');
       expect(match('"ёлка"')).toBe('("елка" OR "ёлка")');
     });
 
-    test("filters by path keys, with or without words", () => {
-      expect(fullTextQuery("path:Проекты tea")).toEqual({
+    test("puts alternatives and exclusions into one query", () => {
+      expect(match("a OR b")).toBe('("a"* OR "b"*)');
+      expect(match("a -b -c")).toBe('(("a"*) NOT ("b"* OR "c"*))');
+    });
+
+    test("filters by keys, with or without words", () => {
+      expect(of("path:Проекты tag:Ёж file:X.md tea")).toEqual({
         match: '"tea"*',
-        paths: ["проекты"],
-        tags: [],
+        filters: [{ inPath: "проекты" }, { tagStart: "ёж" }, { inName: "x" }],
       });
-      expect(fullTextQuery("path:x")).toEqual({
+      expect(of("path:x")).toEqual({
         match: null,
-        paths: ["x"],
-        tags: [],
+        filters: [{ inPath: "x" }],
+      });
+      expect(of("-a")).toEqual({
+        match: null,
+        filters: [{ not: { match: '"a"*' } }],
       });
     });
 
-    test("filters by tag keys, with or without words", () => {
-      expect(fullTextQuery("tag:Ёлка tea")).toEqual({
-        match: '"tea"*',
-        paths: [],
-        tags: ["ёлка"],
-      });
-      expect(fullTextQuery("tag:x")).toEqual({
-        match: null,
-        paths: [],
-        tags: ["x"],
+    test("leaves out what has no answer yet", () => {
+      expect(of("a (/x/ OR path:y) -/z/")).toEqual({
+        match: '"a"*',
+        filters: [],
       });
     });
+  });
 
-    test("is null when it asks for nothing", () => {
-      expect(fullTextQuery("")).toBeNull();
-      expect(fullTextQuery('  "*-:() ')).toBeNull();
-      expect(fullTextQuery("path:")).toBeNull();
-      expect(fullTextQuery("tag:#")).toBeNull();
+  describe("propertyTest", () => {
+    const fits = (typed: string, value: unknown) => propertyTest(typed)(value);
+
+    test("text in it, whatever the case; quoted, all of it", () => {
+      expect(fits("draf", "First DRAFT")).toBe(true);
+      expect(fits('"draft"', "First draft")).toBe(false);
+      expect(fits('"draft"', "Draft")).toBe(true);
+      expect(fits("true", true)).toBe(true);
+    });
+
+    test("an item of a list, one of several values", () => {
+      expect(fits('"b"', ["a", "b"])).toBe(true);
+      expect(fits("x OR b", "b")).toBe(true);
+      expect(fits("x OR y", ["a", "b"])).toBe(false);
+    });
+
+    test("compares numbers and dates", () => {
+      expect(fits(">5", 10)).toBe(true);
+      expect(fits(">5", 5)).toBe(false);
+      expect(fits(">=5", "5")).toBe(true);
+      expect(fits("<2026-02", "2026-01-31")).toBe(true);
+      expect(fits("<=2026-01", "2026-01-31")).toBe(true);
+      expect(fits(">5", "text")).toBe(false);
+    });
+
+    test("null is no value", () => {
+      expect(fits("null", null)).toBe(true);
+      expect(fits("null", "x")).toBe(false);
+      expect(fits("x", null)).toBe(false);
+    });
+  });
+
+  describe("snippetAt", () => {
+    test("is the line of the match, cut short far from it", () => {
+      const text = `one\n  - two words\n${"word ".repeat(30)}needle ${"more ".repeat(40)}`;
+      const at = text.indexOf("words");
+      expect(snippetAt(text, { start: at, end: at + 5 })).toEqual({
+        text: "- two words",
+        matches: [{ start: 6, end: 11 }],
+      });
+      const start = text.indexOf("needle");
+      const long = snippetAt(text, { start, end: start + 6 });
+      expect(long.text).toMatch(/^…word .*…$/);
+      expect(parts(long.text, long.matches)).toEqual(["needle"]);
     });
   });
 
@@ -180,6 +299,17 @@ describe("search", () => {
 
     test("keeps the marks of other scripts", () => {
       expect(fold("Йод їжак").text).toBe("йод їжак");
+    });
+
+    test("is the same the fast way, where there is one", () => {
+      for (const text of ["Plain TEXT, x=1", "Ёлка — «Їжак», Йод…", "ҐЄ"]) {
+        const { text: folded, offsets } = fold(text);
+        expect(foldSimple(text)).toBe(folded);
+        expect(offsets).toEqual([...folded].map((_, i) => i));
+      }
+      for (const text of ["café", "Łódź", "и\u0306"]) {
+        expect(foldSimple(text)).toBeNull();
+      }
     });
 
     test("makes look-alike letters plain", () => {
@@ -459,6 +589,125 @@ describe("search", () => {
       );
       for (const text of ['"or"', "-- title:", "NOT near", "or*", "(near"]) {
         expect(paths(await search.query(text))).toEqual(["a.md"]);
+      }
+    });
+
+    test("either word, and without a word", async () => {
+      const search = await searchOver(
+        note("a.md", "tea with milk #x"),
+        note("b.md", "coffee with milk"),
+        note("c.md", "water"),
+      );
+      const found = async (text: string) =>
+        paths(await search.query(text)).sort();
+      expect(await found("tea OR coffee")).toEqual(["a.md", "b.md"]);
+      expect(await found("milk -tea")).toEqual(["b.md"]);
+      expect(await found("-milk")).toEqual(["c.md"]);
+      expect(await found("water OR tag:x")).toEqual(["a.md", "c.md"]);
+      expect(await found("milk (tag:x OR path:c)")).toEqual(["a.md"]);
+      expect(await found("milk -(tag:x OR path:c)")).toEqual(["b.md"]);
+    });
+
+    test("filters by the name of the file, not its folder", async () => {
+      const search = await searchOver(
+        note("Чай/Вода.md", "x"),
+        note("Зелёный чай.md", "x"),
+      );
+      expect(paths(await search.query("file:чай"))).toEqual(["Зелёный чай.md"]);
+    });
+
+    test("filters by properties, tags and aliases among them", async () => {
+      const search = await searchOver(
+        note("a.md", "---\nСтатус: Черновик\nrating: 7\n---\nx"),
+        note("b.md", "---\nстатус: Готово\ntags: [t]\naliases: [Bee]\n---\nx"),
+        note("c.md", "x"),
+      );
+      const found = async (text: string) => paths(await search.query(text));
+      expect(await found("[статус]")).toEqual(["a.md", "b.md"]);
+      expect(await found("[статус:черн]")).toEqual(["a.md"]);
+      expect(await found("x -[статус]")).toEqual(["c.md"]);
+      expect(await found("[rating:>5]")).toEqual(["a.md"]);
+      expect(await found("[tags]")).toEqual(["b.md"]);
+      expect(await found("[aliases:bee]")).toEqual(["b.md"]);
+      expect(await found("[none:x]")).toEqual([]);
+    });
+
+    test("looks in a line, a section and a task", async () => {
+      const search = await searchOver(
+        note("a.md", "# One\ntea milk\n\n# Two\nsugar\n\n- [ ] Buy tea"),
+        note("b.md", "# One\ntea\nmilk\nsugar\n\n- [x] Buy tea"),
+        note("c.md", "```\n- [ ] tea\n# milk\n```"),
+      );
+      const found = async (text: string) =>
+        paths(await search.query(text)).sort();
+      expect(await found("line:(tea milk)")).toEqual(["a.md"]);
+      expect(await found("line:(tea -milk)")).toEqual(["a.md", "b.md", "c.md"]);
+      expect(await found("section:(milk sugar)")).toEqual(["b.md"]);
+      expect(await found("section:(milk sugar) OR file:c")).toEqual([
+        "b.md",
+        "c.md",
+      ]);
+      expect(await found("task:tea")).toEqual(["a.md", "b.md"]);
+      expect(await found('task-todo:""')).toEqual(["a.md"]);
+      expect(await found("task-done:buy")).toEqual(["b.md"]);
+      expect(await found("tea -task:buy")).toEqual(["c.md"]);
+
+      const [hit] = await search.query("task-todo:tea");
+      expect(hit.snippet).toBe("- [ ] Buy tea");
+      expect(parts(hit.snippet, hit.snippetMatches)).toEqual(["tea"]);
+      const text = texts.get("a.md")!;
+      expect(await search.locate("a.md", "task-todo:tea")).toBe(
+        text.lastIndexOf("tea"),
+      );
+    });
+
+    test("looks for a regular expression in the Markdown", async () => {
+      const search = await searchOver(
+        note("a.md", "---\nd: 2026-01-02\n---\nНа Дату 2026-12-24"),
+        note("b.md", "2026"),
+      );
+      const [hit, ...rest] = await search.query("/дату \\d{4}-\\d\\d/");
+      expect(rest).toEqual([]);
+      expect(parts(hit.snippet, hit.snippetMatches)).toEqual(["Дату 2026-12"]);
+      expect(await search.query("/-01-/")).toEqual([]);
+      await expect(search.query("/a(/")).rejects.toMatchObject({
+        code: "badRegex",
+      });
+    });
+
+    test("stops when the answer is not wanted any more", async () => {
+      const search = await searchOver(note("a.md", "x"));
+      expect(await search.query("/x/", { isStale: () => true })).toEqual([]);
+    });
+
+    test("sorts by name and by when a note changed", async () => {
+      const at = (path: string, mtime: number): IndexEntry => {
+        const entry = note(path, "word");
+        return { ...entry, stamp: { ...entry.stamp, mtime } };
+      };
+      const search = await searchOver(
+        at("z/b.md", 3),
+        at("A.md", 1),
+        at("c.md", 2),
+      );
+      const sorted = async (text: string, sort: SearchSort, limit = 9) =>
+        paths(await search.query(text, { sort, limit }));
+      for (const text of ["word", "-other"]) {
+        expect(await sorted(text, "name-asc")).toEqual([
+          "A.md",
+          "z/b.md",
+          "c.md",
+        ]);
+        expect(await sorted(text, "name-desc", 1)).toEqual(["c.md"]);
+        expect(await sorted(text, "modified-desc", 2)).toEqual([
+          "z/b.md",
+          "c.md",
+        ]);
+        expect(await sorted(text, "modified-asc")).toEqual([
+          "A.md",
+          "c.md",
+          "z/b.md",
+        ]);
       }
     });
 

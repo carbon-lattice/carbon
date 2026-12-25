@@ -15,6 +15,7 @@ export type VaultErrorCode =
   | "notAProperty"
   | "noteNotIndexed"
   | "badGraphDepth"
+  | "badRegex"
   | "moveIntoItself"
   | "copyIntoItself"
   | "outsideVault"
