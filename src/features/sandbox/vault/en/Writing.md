@@ -73,6 +73,14 @@ flowchart LR
 
 Turn on "Check spelling" in the settings of the editor: a mispelled word gets a wavy line, and the right mouse button on it offers what it could be.
 
+## Several cursors
+
+Alt+click puts one more cursor in, and what you type goes in at each. Shift+Alt and the mouse select a rectangle: try it on the marks of this list.
+
+- [ ] Bread
+- [ ] Milk
+- [ ] Apples
+
 ## Printing
 
 The menu with three dots above the note has "Export to PDF": choose to print to a file in the dialog that opens.

@@ -291,7 +291,8 @@ function decorate(state: EditorState): DecorationSet {
 function enterTable(view: EditorView, direction: 1 | -1): boolean {
   const { state } = view;
   const { main } = state.selection;
-  if (!main.empty) return false;
+  // Of several cursors, none is taken away.
+  if (!main.empty || state.selection.ranges.length > 1) return false;
   const line = state.doc.lineAt(main.head);
   const target = direction === 1 ? line.to + 1 : line.from - 1;
   if (target < 0 || target > state.doc.length) return false;

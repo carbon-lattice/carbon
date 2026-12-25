@@ -19,6 +19,7 @@ import { headingNameHost, headingNameSync } from "./header/heading-name";
 import { heldSelection } from "./held-selection";
 import { codeLinesSelected } from "./code/code-lines-selected";
 import { codeLineDrag } from "./code/code-line-drag";
+import { multiCursor } from "./multi-cursor";
 import { markdownInput } from "./markdown-input";
 import { type NoteStats } from "./stats/note-stats";
 import { spellingEnabledPreference } from "../spelling/spelling-options";
@@ -198,6 +199,7 @@ export function noteExtensions(
     // old one stayed on screen for a while. The selection stays the
     // one of the page (`editorTheme`).
     drawSelection(),
+    multiCursor,
     EditorView.lineWrapping,
     // GitHub Flavored Markdown: tables, task lists, strikethrough.
     // The language of a code block is loaded when one first uses it,

@@ -211,9 +211,12 @@ function foldsChanged(update: ViewUpdate): boolean {
  * right below, not between the line and its "…".
  */
 function unfoldBeforeEnter(view: EditorView): boolean {
-  const { main } = view.state.selection;
-  const folded = main.empty ? foldAt(view.state, main.head) : null;
-  if (folded !== null) view.dispatch({ effects: unfoldEffect.of(folded) });
+  const { state } = view;
+  const effects = state.selection.ranges.flatMap((range) => {
+    const folded = range.empty ? foldAt(state, range.head) : null;
+    return folded === null ? [] : unfoldEffect.of(folded);
+  });
+  if (effects.length > 0) view.dispatch({ effects });
   return false;
 }
 

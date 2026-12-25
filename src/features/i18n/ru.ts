@@ -39,6 +39,10 @@ export const ru: Record<keyof typeof en, Message> = {
     "Окно не удалось отрисовать. Что пошло не так, записано в журнал. Обычно помогает перезагрузка; заметки сохраняются по ходу набора.",
   "crash.reload": "Перезагрузить",
   "crash.title": "Что-то пошло не так",
+  "cursor.addAbove": "Добавить курсор выше",
+  "cursor.addBelow": "Добавить курсор ниже",
+  "cursor.allOccurrences": "Выделить все совпадения",
+  "cursor.nextOccurrence": "Выделить следующее совпадение",
   "dailyNote.open": "Открыть сегодняшнюю заметку",
   "diagram.failed": "Не удалось нарисовать диаграмму",
   "diagram.web":

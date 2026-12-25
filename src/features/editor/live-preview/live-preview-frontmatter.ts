@@ -258,6 +258,8 @@ function enter(view: EditorView, direction: 1 | -1): boolean {
   const { main } = state.selection;
   const end = frontmatterEnd(state);
   if (end === null || !main.empty) return false;
+  // Of several cursors, none is taken away.
+  if (state.selection.ranges.length > 1) return false;
   const closing = state.doc.lineAt(end);
   let target: number;
   if (direction === 1 && main.head === 0) {

@@ -11,6 +11,7 @@ On a Mac, Cmd takes the place of Ctrl.
 | Ctrl+B       | Bold                                 |
 | Ctrl+I       | Italic                               |
 | Ctrl+K       | Link                                 |
+| Ctrl+D       | Select the next same word too        |
 | Ctrl+Shift+B | The right panel                      |
 | Ctrl+W       | Close the tab                        |
 | Ctrl+,       | Settings                             |

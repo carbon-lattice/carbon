@@ -14,6 +14,7 @@ import { ConflictDialog } from "./ConflictDialog";
 import { MarkdownEditor, type NoteName } from "./MarkdownEditor";
 import { NoteTitleField } from "./header/NoteTitleField";
 import type { OutlineLink } from "./outline";
+import { useCursorCommands } from "./use-cursor-commands";
 import { useNoteDocument } from "./use-note-document";
 import { ImageViewer } from "./images/ImageViewer";
 import { useNoteImages } from "./images/use-note-images";
@@ -139,6 +140,7 @@ export function NoteEditor({
   const formatNote = useFormatNote(getView, active, readingMode);
   useInsertFootnote(getView, active, readingMode);
   useFoldCommands(getView, active);
+  useCursorCommands(getView, active, readingMode);
   const exportPdf = useExportPdf(
     path,
     getView,

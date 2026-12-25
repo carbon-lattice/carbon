@@ -49,6 +49,10 @@ export const en = {
     "The window could not be drawn. What went wrong was written to the log. Reloading usually helps; your notes are saved as you type.",
   "crash.reload": "Reload",
   "crash.title": "Something went wrong",
+  "cursor.addAbove": "Add cursor above",
+  "cursor.addBelow": "Add cursor below",
+  "cursor.allOccurrences": "Select all occurrences",
+  "cursor.nextOccurrence": "Select next occurrence",
   "dailyNote.open": "Open today's note",
   "diagram.failed": "The diagram could not be drawn",
   "diagram.web":
