@@ -42,6 +42,16 @@ function greet(name: string): string {
 }
 ```
 
+## Formulas
+
+A formula in a line stands between dollar signs, as $e^{i\pi} + 1 = 0$. One on its own stands between double ones:
+
+$$
+\int_{-\infty}^{\infty} e^{-x^2} \, dx = \sqrt{\pi}
+$$
+
+Put the cursor in a formula to edit its TeX: the result shows below as you type.
+
 ## Tables
 
 | Shortcut | What it does  |

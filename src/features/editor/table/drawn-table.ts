@@ -15,13 +15,7 @@ import {
   type Extension,
 } from "@codemirror/state";
 import { drawSelection, EditorView, keymap } from "@codemirror/view";
-import {
-  blockId,
-  footnote,
-  hashtag,
-  noteComment,
-  wikiLink,
-} from "@carbon-lattice/core";
+import { noteMarkdown } from "@carbon-lattice/core";
 import { markdownHighlight } from "../editor-theme";
 import { codeLanguage } from "../code/code-languages";
 import { livePreview } from "../live-preview/live-preview";
@@ -485,7 +479,7 @@ export class DrawnTable {
       markdown({
         base: markdownLanguage,
         codeLanguages: codeLanguage,
-        extensions: [wikiLink, hashtag, blockId, noteComment, footnote],
+        extensions: noteMarkdown,
         addKeymap: false,
       }),
       syntaxHighlighting(markdownHighlight),

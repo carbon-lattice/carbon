@@ -6,14 +6,7 @@ import {
 } from "@codemirror/commands";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { indentUnit, syntaxHighlighting } from "@codemirror/language";
-import {
-  blockId,
-  footnote,
-  hashtag,
-  highlightMark,
-  noteComment,
-  wikiLink,
-} from "@carbon-lattice/core";
+import { noteMarkdown } from "@carbon-lattice/core";
 import { Compartment, EditorState, type Extension } from "@codemirror/state";
 import { drawSelection, EditorView, keymap, tooltips } from "@codemirror/view";
 import { scrollParentOf } from "./glide";
@@ -204,19 +197,12 @@ export function noteExtensions(
     // GitHub Flavored Markdown: tables, task lists, strikethrough.
     // The language of a code block is loaded when one first uses it,
     // found by its name or by the file the fence names.
-    // Highlights, wiki links, tags, block ids, comments and footnotes come from the core: one grammar for the
-    // editor and the index (ADR-012).
+    // Wiki links, tags, formulas and the rest of what Carbon adds come
+    // from the core: one grammar for the editor and the index (ADR-012).
     markdown({
       base: markdownLanguage,
       codeLanguages: codeLanguage,
-      extensions: [
-        highlightMark,
-        wikiLink,
-        hashtag,
-        blockId,
-        noteComment,
-        footnote,
-      ],
+      extensions: noteMarkdown,
       // Its Enter adds a blank line in a loose list: ours does not.
       addKeymap: false,
     }),

@@ -6,9 +6,13 @@ import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import type { SyntaxNode } from "@lezer/common";
 import { wikiLinkLabel } from "../links/wiki-link";
+import { mathElement, mathOf } from "../math/math-render";
 
 /** Formatted text inside a cell: plain text, or an element around more. */
-type Inline = string | { tag: string; children: Inline[] };
+type Inline =
+  | string
+  | { tag: string; children: Inline[] }
+  | { math: string; display: boolean };
 
 /** One cell; its places are counted from the start of the table. */
 export interface Cell {
@@ -61,6 +65,10 @@ export function appendInline(parent: HTMLElement, content: Inline[]): void {
   for (const part of content) {
     if (typeof part === "string") {
       parent.append(part);
+      continue;
+    }
+    if ("math" in part) {
+      parent.append(mathElement(part.math, part.display));
       continue;
     }
     // A link is shown by its text; it cannot be followed from here yet.
@@ -208,6 +216,11 @@ function readInline(
       });
     } else if (child.name === "WikiLink") {
       content.push({ tag: "a", children: [wikiLinkLabel(state, child)] });
+    }
+    // In a formula "\|" is a "|" too: its TeX is read with it.
+    else if (child.name === "InlineMath" || child.name === "MathBlock") {
+      const { tex, display } = mathOf(state, child);
+      content.push({ math: tex.replaceAll("\\|", "|"), display });
     }
     // "\|" is how a cell holds a "|": the backslash is not shown.
     else if (child.name === "Escape") text(child.from + 1, child.to);

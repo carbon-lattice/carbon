@@ -4,8 +4,8 @@ import { queryWords } from "../search/query";
 import type { TextRange } from "../types";
 
 /**
- * Nodes whose text cannot become a link: links themselves, code, web
- * addresses and HTML. A mention inside one is left alone.
+ * Nodes whose text cannot become a link: links themselves, code, formulas,
+ * web addresses and HTML. A mention inside one is left alone.
  */
 const NO_LINK = new Set([
   "WikiLink",
@@ -16,6 +16,8 @@ const NO_LINK = new Set([
   "InlineCode",
   "FencedCode",
   "CodeBlock",
+  "InlineMath",
+  "MathBlock",
   "HTMLTag",
   "HTMLBlock",
   "Comment",

@@ -234,6 +234,7 @@ function hasMark(doc: Text): boolean {
 const NO_COMMENTS = new Set([
   "FencedCode",
   "CodeBlock",
+  "MathBlock",
   "HTMLBlock",
   "CommentBlock",
   // A drawn table shows its cells itself (`tablePreview`).

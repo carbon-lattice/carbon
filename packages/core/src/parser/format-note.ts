@@ -6,10 +6,10 @@ import { markdownParser } from "./parse-note";
 
 /**
  * Blocks whose blank lines are their content, left as they are: code,
- * fenced or indented, block comments and HTML.
+ * fenced or indented, formulas, block comments and HTML.
  */
 const KEPT_BLOCK =
-  /^(FencedCode|CodeBlock|NoteCommentBlock|HTMLBlock|CommentBlock)$/;
+  /^(FencedCode|CodeBlock|MathBlock|NoteCommentBlock|HTMLBlock|CommentBlock)$/;
 
 /** What a comment in a line may touch before it: no space is put there. */
 const OPENING = /[\s([{«“„"']/;

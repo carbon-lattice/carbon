@@ -2,13 +2,7 @@ import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { syntaxHighlighting } from "@codemirror/language";
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import {
-  blockId,
-  footnote,
-  hashtag,
-  noteComment,
-  wikiLink,
-} from "@carbon-lattice/core";
+import { noteMarkdown } from "@carbon-lattice/core";
 import { codeLanguage } from "../code/code-languages";
 import { editorTheme, markdownHighlight } from "../editor-theme";
 import { listHangingIndent } from "../live-preview/list-hanging-indent";
@@ -40,7 +34,7 @@ export function readingView(
         markdown({
           base: markdownLanguage,
           codeLanguages: codeLanguage,
-          extensions: [wikiLink, hashtag, blockId, noteComment, footnote],
+          extensions: noteMarkdown,
         }),
         syntaxHighlighting(markdownHighlight),
         livePreview,

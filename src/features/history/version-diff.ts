@@ -3,13 +3,7 @@ import { syntaxHighlighting } from "@codemirror/language";
 import { unifiedMergeView } from "@codemirror/merge";
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import {
-  blockId,
-  footnote,
-  hashtag,
-  noteComment,
-  wikiLink,
-} from "@carbon-lattice/core";
+import { noteMarkdown } from "@carbon-lattice/core";
 import { codeLanguage } from "../editor/code/code-languages";
 import { editorTheme, markdownHighlight } from "../editor/editor-theme";
 
@@ -46,7 +40,7 @@ export function versionDiffView(
         markdown({
           base: markdownLanguage,
           codeLanguages: codeLanguage,
-          extensions: [wikiLink, hashtag, blockId, noteComment, footnote],
+          extensions: noteMarkdown,
         }),
         syntaxHighlighting(markdownHighlight),
         unifiedMergeView({

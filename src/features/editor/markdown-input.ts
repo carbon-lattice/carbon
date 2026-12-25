@@ -5,9 +5,10 @@ import { EditorView, keymap } from "@codemirror/view";
 
 /**
  * The marks that wrap the selection when typed over it: emphasis, strong
- * (typed twice), code, strikethrough (twice) and highlight (twice).
+ * (typed twice), code, strikethrough (twice), highlight (twice)
+ * and a formula.
  */
-const WRAPPERS = new Set(["*", "_", "`", "~", "="]);
+const WRAPPERS = new Set(["*", "_", "`", "~", "=", "$"]);
 
 /**
  * Typing in the text of a note, as in an editor of Markdown:
