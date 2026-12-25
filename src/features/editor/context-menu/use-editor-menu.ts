@@ -37,6 +37,10 @@ import { selectText } from "../live-preview/live-preview-frontmatter";
 import { withImageFloat, type ImageFloat } from "../images/image-layout";
 import { webLinkAt, type WebLink } from "../links/web-link";
 import { firstHeading, type FirstHeading } from "../outline";
+import { suggestionsFor } from "../spelling/spell-checker";
+import type { SpellWord } from "../spelling/spell-words";
+import { misspelledAt } from "../spelling/spelling";
+import { spellingEnabledPreference } from "../../spelling/spelling-options";
 import type { NoteName } from "../MarkdownEditor";
 
 /** The cell of a table the menu was opened on, and what can be done there. */
@@ -56,10 +60,18 @@ export interface MenuImage {
   alt: string;
 }
 
+/** The word spelled wrong the menu was opened on, and what it could be. */
+export interface MenuMisspelled {
+  word: SpellWord;
+  /** `null` while the dictionary is asked. */
+  suggestions: readonly string[] | null;
+}
+
 /** What the menu was opened on, read as it opens. */
 export interface MenuTarget {
   /** Whether text was selected. */
   selected: boolean;
+  misspelled: MenuMisspelled | null;
   code: CodeAt | null;
   webLink: WebLink | null;
   table: MenuTable | null;
@@ -74,6 +86,7 @@ export interface MenuTarget {
 
 const NOWHERE: MenuTarget = {
   selected: false,
+  misspelled: null,
   code: null,
   webLink: null,
   table: null,
@@ -143,7 +156,13 @@ export function useEditorMenu({
       drawnSpanAt(editor, element) ??
       (pos === null ? null : tableCellAtPos(editor.state, pos));
     const size = span === null ? null : tableSize(editor.state, span.from);
+    const word =
+      readOnly || at === null || !spellingEnabledPreference.get()
+        ? null
+        : misspelledAt(editor, at);
+    if (word !== null) void suggest(word);
     setTarget({
+      misspelled: word === null ? null : { word, suggestions: null },
       selected: editor.state.selection.ranges.some((r) => !r.empty),
       code: at === null ? null : codeAt(editor.state, at, main),
       webLink: at === null ? null : webLinkAt(editor.state, at),
@@ -161,6 +180,36 @@ export function useEditorMenu({
         undo: undoDepth(editor.state) > 0,
         redo: redoDepth(editor.state) > 0,
       },
+    });
+  }
+
+  /** Fills in what the word could be, while the menu is still on it. */
+  async function suggest(word: SpellWord) {
+    const suggestions = await suggestionsFor(word.text, word.language).catch(
+      (reason: unknown) => {
+        log.error("No spelling suggestions", reason);
+        return [];
+      },
+    );
+    setTarget((now) =>
+      now.misspelled?.word === word
+        ? { ...now, misspelled: { word, suggestions } }
+        : now,
+    );
+  }
+
+  /** Puts `right` in place of the word spelled wrong. */
+  function correct(right: string) {
+    const editor = view();
+    const { misspelled } = target;
+    if (editor === null || misspelled === null) return;
+    const { from, to, text } = misspelled.word;
+    // The note changed under the menu: nothing is written.
+    if (editor.state.sliceDoc(from, to) !== text) return;
+    editor.dispatch({
+      changes: { from, to, insert: right },
+      selection: { anchor: from + right.length },
+      userEvent: "input.correct",
     });
   }
 
@@ -327,6 +376,7 @@ export function useEditorMenu({
     onOpenChangeComplete,
     copy,
     copyText,
+    correct,
     paste,
     run,
     editTable,

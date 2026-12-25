@@ -69,6 +69,10 @@ flowchart LR
   Link -- no --> Note
 ```
 
+## Spelling
+
+Turn on "Check spelling" in the settings of the editor: a mispelled word gets a wavy line, and the right mouse button on it offers what it could be.
+
 ## Printing
 
 The menu with three dots above the note has "Export to PDF": choose to print to a file in the dialog that opens.

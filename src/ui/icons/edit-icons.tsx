@@ -76,3 +76,18 @@ export const TrashIcon = createIcon(
     <path d="M6.75 7v4.5M9.25 7v4.5" />
   </>,
 );
+
+/** "A" with a tick under it: a word spelled right. */
+export const SpellingIcon = createIcon(
+  "SpellingIcon",
+  <path d="M2 10 5.25 2.5 8.5 10M3.1 7.5h4.3M8 12.25l2 2 4-4.5" />,
+);
+
+/** A book with a plus: a word added to the dictionary. */
+export const AddWordIcon = createIcon(
+  "AddWordIcon",
+  <>
+    <path d="M13 9V2H4.5A1.5 1.5 0 0 0 3 3.5v9A1.5 1.5 0 0 0 4.5 14H8M3 12.5A1.5 1.5 0 0 1 4.5 11H8" />
+    <path d="M12 11v4M10 13h4" />
+  </>,
+);

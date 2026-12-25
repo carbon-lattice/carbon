@@ -21,6 +21,8 @@ import { codeLinesSelected } from "./code/code-lines-selected";
 import { codeLineDrag } from "./code/code-line-drag";
 import { markdownInput } from "./markdown-input";
 import { type NoteStats } from "./stats/note-stats";
+import { spellingEnabledPreference } from "../spelling/spelling-options";
+import { spelling } from "./spelling/spelling";
 import { folding } from "./folding/folding";
 import { findReplace } from "./find-replace";
 import { layoutIndependentKeys } from "./layout-keys";
@@ -152,6 +154,8 @@ export interface EditorCompartments {
   wide: Compartment;
   /** Which columns of tables keep to one line. */
   nowrap: Compartment;
+  /** The words spelled wrong, while the settings check them. */
+  spelling: Compartment;
   /** The fields of templates shown apart, while their module is on. */
   templateFields: Compartment;
 }
@@ -225,6 +229,7 @@ export function noteExtensions(
     compartments.templateFields.of(
       templatesEnabledPreference.get() ? templateFields : [],
     ),
+    compartments.spelling.of(spellingEnabledPreference.get() ? spelling : []),
     folding(() => latest.current.notePath),
     listHangingIndent,
     imageInput,

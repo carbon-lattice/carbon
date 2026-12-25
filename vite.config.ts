@@ -22,6 +22,15 @@ export default defineConfig(() => ({
   // The bundle ships inside the app and loads from disk, not the network, so
   // the 500 kB web default only adds noise. The main chunk is ~1.1 MB.
   build: { chunkSizeWarningLimit: 1500 },
+  // A worker in one file: a chunk that imports from the file of its worker
+  // makes WebKit run that file again, and the spelling worker would read
+  // its dictionaries twice.
+  worker: {
+    format: "es" as const,
+    rolldownOptions: { output: { codeSplitting: false } },
+  },
+  // It finds its .wasm beside itself, so it is not to be bundled in dev.
+  optimizeDeps: { exclude: ["hunspell-wasm"] },
   // 2. tauri expects a fixed port, fail if that port is not available
   server: {
     port: 1420,
