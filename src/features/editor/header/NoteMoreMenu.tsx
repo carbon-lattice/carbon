@@ -20,10 +20,16 @@ import { Tooltip } from "../../../ui/Tooltip";
 /**
  * "More" at the right end of the bar above a note: three dots, one above
  * another, and a menu of what can be done with the note besides: its
- * history of versions (while that module is on), "Export to PDF", greyed out, planned and not made
- * yet, and at the end, apart, "Move to trash".
+ * history of versions (while that module is on), "Export to PDF" and at
+ * the end, apart, "Move to trash".
  */
-export function NoteMoreMenu({ onDelete }: { onDelete: () => void }) {
+export function NoteMoreMenu({
+  onExportPdf,
+  onDelete,
+}: {
+  onExportPdf: () => void;
+  onDelete: () => void;
+}) {
   const t = useT();
   // Left out while the module of the history is off.
   const history = historyEnabledPreference.use();
@@ -53,7 +59,7 @@ export function NoteMoreMenu({ onDelete }: { onDelete: () => void }) {
             </MenuItemBody>
           </MenuItem>
         )}
-        <MenuItem disabled>
+        <MenuItem onClick={onExportPdf}>
           <MenuItemBody icon={ExportIcon}>{t("editor.exportPdf")}</MenuItemBody>
         </MenuItem>
         <MenuSeparator />

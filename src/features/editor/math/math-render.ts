@@ -61,12 +61,18 @@ export function mathElement(
     return element;
   }
   element.textContent = tex;
+  // Told to who waits for the whole note, to print it.
+  element.dataset.drawing = "";
   loadKatex().then(
     (loaded) => {
+      delete element.dataset.drawing;
       draw(loaded, element, tex, display);
       onDraw?.();
     },
-    (reason: unknown) => log.error("KaTeX could not be loaded", reason),
+    (reason: unknown) => {
+      delete element.dataset.drawing;
+      log.error("KaTeX could not be loaded", reason);
+    },
   );
   return element;
 }

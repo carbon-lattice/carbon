@@ -39,6 +39,7 @@ export function NoteHeader({
   mode,
   onModeChange,
   formatNote,
+  onExportPdf,
   onDelete,
   onDragPane,
   dimmed = false,
@@ -50,6 +51,8 @@ export function NoteHeader({
   onModeChange: (mode: NoteMode) => void;
   /** The format button, while the module of formatting is on. */
   formatNote: { run: () => void; shortcut?: string; enabled: boolean };
+  /** Prints the note or saves it as PDF, from the menu of more. */
+  onExportPdf: () => void;
   /** Moves the note to the trash, from the menu of more. */
   onDelete: () => void;
   /**
@@ -129,7 +132,7 @@ export function NoteHeader({
         )}
         {shows("mode") && <NoteModeMenu mode={mode} onChange={onModeChange} />}
         {/* Always there, at the right end: what else the note offers. */}
-        <NoteMoreMenu onDelete={onDelete} />
+        <NoteMoreMenu onExportPdf={onExportPdf} onDelete={onDelete} />
       </ContextMenu.Trigger>
       <BarPartsMenu
         parts={

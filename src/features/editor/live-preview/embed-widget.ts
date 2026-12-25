@@ -7,6 +7,7 @@ import type { SyntaxNode } from "@lezer/common";
 import { t } from "../../i18n/i18n";
 import { linkHost, type LinkHost } from "../links/link-completion";
 import type { LinkPreview, PreviewedLink } from "../links/link-preview";
+import { calloutsOpen } from "../folding/callout-folds";
 import { imageHost } from "../images/image-host";
 import { readingView, setReadingText } from "../links/reading-view";
 
@@ -176,6 +177,7 @@ class Embed {
       body,
       preview.markdown,
       this.view.state.facet(imageHost),
+      calloutsOpen.of(this.view.state.facet(calloutsOpen)),
     );
   }
 

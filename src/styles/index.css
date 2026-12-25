@@ -447,3 +447,80 @@
   top: max(15vh, calc(var(--spacing-bar) + var(--cb-dialog-gap)));
   margin-inline: auto;
 }
+
+/*
+ * A note on paper (`editor/export/paper.ts`): out of sight on the screen,
+ * the only thing there is when the page is printed.
+ */
+.cb-paper {
+  color: var(--cb-fg);
+  background: var(--cb-bg);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+@media screen {
+  .cb-paper {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: -1;
+    width: 720px;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+.cb-paper-name {
+  margin-bottom: 0.6em;
+  font-family: var(--cb-note-font);
+  font-size: calc(var(--cb-note-size) * 2.4);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.025em;
+  overflow-wrap: break-word;
+}
+
+/* A box laid out as flex is not split between pages. */
+.cb-paper .cm-editor.cm-editor,
+.cb-paper .cm-editor.cm-editor .cm-scroller {
+  display: block !important;
+}
+
+/* The margins are those of the page. */
+.cb-paper .cm-reading-view .cm-content.cm-content {
+  max-width: none;
+  padding: 0;
+}
+
+.cb-paper-keep,
+.cb-paper :is(tr, img, .cm-diagram, .cm-math-display) {
+  break-inside: avoid;
+}
+
+@media print {
+  /*
+   * WebKitGTK leaves these out for the margins of the printer, 6 mm. Those
+   * at the sides are made up for by the padding, in every WebView.
+   */
+  @page {
+    margin: 16mm 6mm;
+  }
+
+  .cb-paper {
+    padding-inline: 10mm;
+  }
+
+  :root[data-printing],
+  :root[data-printing] body {
+    height: auto;
+    overflow: visible;
+    background: none;
+    clip-path: none;
+  }
+
+  :root[data-printing] body::after,
+  :root[data-printing] body > :not(.cb-paper) {
+    display: none !important;
+  }
+}

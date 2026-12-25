@@ -86,6 +86,7 @@ export const ru: Record<keyof typeof en, Message> = {
   "editor.cut": "Вырезать",
   "editor.deleteFailed": "Не удалось переместить заметку в корзину: {reason}",
   "editor.editYaml": "Править YAML",
+  "editor.exportFailed": "Не удалось экспортировать заметку: {reason}",
   "editor.exportPdf": "Экспортировать в PDF",
   "editor.footnote": "Сноска {number}",
   "editor.footnoteEmpty": "Сноска пуста",

@@ -21,10 +21,15 @@ interface Look {
 /** The hues of the parts: those of callouts, made for both themes. */
 const HUES = ["blue", "orange", "green", "purple", "teal", "red", "gray"];
 
-/** `color` on `under`, both `#rrggbb`, at 40%: text stays readable on it. */
-function tinted(color: string, under: string): string {
+/** `#rgb`, as a build shortens `#rrggbb` in the styles, back in full. */
+function fullHex(color: string): string {
+  return color.length === 4 ? color.replace(/[^#]/g, "$&$&") : color;
+}
+
+/** `color` on `under`, both in hex, at 40%: text stays readable on it. */
+export function tinted(color: string, under: string): string {
   const channel = (hex: string, at: number) =>
-    parseInt(hex.slice(at, at + 2), 16);
+    parseInt(fullHex(hex).slice(at, at + 2), 16);
   const mixed = [1, 3, 5].map((at) =>
     Math.round(channel(color, at) * 0.4 + channel(under, at) * 0.6)
       .toString(16)
@@ -33,8 +38,11 @@ function tinted(color: string, under: string): string {
   return `#${mixed.join("")}`;
 }
 
-function currentLook(): Look {
-  const style = getComputedStyle(document.documentElement);
+/** The look where `at` is: a note on paper is light in a dark app. */
+function lookAt(at: Element): Look {
+  const style = getComputedStyle(
+    at.isConnected ? at : document.documentElement,
+  );
   const token = (name: string) => style.getPropertyValue(name).trim();
   return {
     dark: style.colorScheme === "dark",
@@ -57,19 +65,19 @@ const KEPT = 50;
 
 const keyOf = (look: Look, text: string) => JSON.stringify([look, text]);
 
-/** The diagram of `text` as SVG if it was drawn before in this look. */
-export function drawnDiagram(text: string): string | null {
-  return drawn.get(keyOf(currentLook(), text)) ?? null;
+/** The diagram of `text` as SVG if it was drawn before in the look at `at`. */
+export function drawnDiagram(text: string, at: Element): string | null {
+  return drawn.get(keyOf(lookAt(at), text)) ?? null;
 }
 
 let count = 0;
 /** One at a time: Mermaid has one look, set before each is drawn. */
 let queue: Promise<unknown> = Promise.resolve();
 
-/** Draws `text` as SVG; rejects with what is wrong with it. */
-export function drawDiagram(text: string): Promise<string> {
+/** Draws `text` as SVG in the look at `at`; rejects with what is wrong with it. */
+export function drawDiagram(text: string, at: Element): Promise<string> {
   const next = queue.then(async () => {
-    const look = currentLook();
+    const look = lookAt(at);
     const key = keyOf(look, text);
     const before = drawn.get(key);
     if (before !== undefined) return before;

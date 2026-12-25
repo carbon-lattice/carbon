@@ -93,7 +93,7 @@ class Diagram {
       this.view.requestMeasure();
       return;
     }
-    const before = drawnDiagram(text);
+    const before = drawnDiagram(text, this.view.dom);
     if (before !== null) {
       this.element.innerHTML = before;
       return;
@@ -101,10 +101,13 @@ class Diagram {
     const show = (put: () => void) => {
       // Gone, or its text changed meanwhile: a newer drawing comes.
       if (this.gone || this.text !== text) return;
+      delete this.element.dataset.drawing;
       put();
       this.view.requestMeasure();
     };
-    drawDiagram(text).then(
+    // Told to who waits for the whole note, to print it.
+    this.element.dataset.drawing = "";
+    drawDiagram(text, this.view.dom).then(
       // Cleaned by Mermaid (`securityLevel`).
       (svg) => show(() => (this.element.innerHTML = svg)),
       (reason: unknown) =>

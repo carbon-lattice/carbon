@@ -89,6 +89,7 @@ export const en = {
   "editor.cut": "Cut",
   "editor.deleteFailed": "Could not move the note to the trash: {reason}",
   "editor.editYaml": "Edit YAML",
+  "editor.exportFailed": "Could not export the note: {reason}",
   "editor.exportPdf": "Export to PDF",
   "editor.footnote": "Footnote {number}",
   "editor.footnoteEmpty": "The footnote is empty",

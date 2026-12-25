@@ -11,7 +11,9 @@
  *   <html data-theme="light">   forces light
  */
 
-:root {
+/* `.cb-paper` is a note being printed: always light (paper.ts). */
+:root,
+.cb-paper {
   color-scheme: light;
 
   /* Surfaces, from the window background up */
@@ -225,7 +227,8 @@
  * the accent is darkened toward the text color, in the dark one it stays
  * as it is. Last in the file, so it wins over the --cb-link of the themes.
  */
-:root[data-accent-links] {
+:root[data-accent-links],
+:root[data-accent-links] .cb-paper {
   --cb-link: color-mix(in srgb, var(--cb-accent) 78%, var(--cb-fg));
 }
 

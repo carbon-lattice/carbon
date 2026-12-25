@@ -204,6 +204,14 @@ export const SHORTCUTS = [
     inNote,
   },
   {
+    id: "editor.exportPdf",
+    label: "editor.exportPdf",
+    fallback: "",
+    section: "editor",
+    command,
+    inNote,
+  },
+  {
     id: "editor.toggleFold",
     label: "fold.toggle",
     fallback: "",

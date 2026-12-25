@@ -1,6 +1,6 @@
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { syntaxHighlighting } from "@codemirror/language";
-import { EditorState } from "@codemirror/state";
+import { EditorState, type Extension } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { noteMarkdown } from "@carbon-lattice/core";
 import { codeLanguage } from "../code/code-languages";
@@ -24,6 +24,8 @@ export function readingView(
   parent: HTMLElement,
   text: string,
   images: ImageHost | null,
+  /** What it draws besides, as a note on paper its embeds. */
+  more: Extension = [],
 ): EditorView {
   return new EditorView({
     parent,
@@ -43,6 +45,7 @@ export function readingView(
         tablePreview,
         imagePreview,
         images === null ? [] : imageHost.of(images),
+        more,
         listHangingIndent,
         editorTheme,
         readingTheme,

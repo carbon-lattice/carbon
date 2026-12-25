@@ -35,6 +35,7 @@ import type { EditorView } from "@codemirror/view";
 import { FormatBar } from "./formatting/FormatBar";
 import type { NoteMode } from "./header/use-note-mode";
 import { useFormatNote } from "./formatting/use-format-note";
+import { useExportPdf } from "./export/use-export-pdf";
 import { useFoldCommands } from "./folding/use-fold-commands";
 import { useInsertFootnote } from "./formatting/use-insert-footnote";
 import { useFormatCommands } from "./formatting/use-format-commands";
@@ -138,6 +139,13 @@ export function NoteEditor({
   const formatNote = useFormatNote(getView, active, readingMode);
   useInsertFootnote(getView, active, readingMode);
   useFoldCommands(getView, active);
+  const exportPdf = useExportPdf(
+    path,
+    getView,
+    active,
+    images.host,
+    links.host,
+  );
   useFormatCommands(getView, active, readingMode);
   useTemplateCommands(vault, path, getView, active, readingMode);
   const scroll = useRef<HTMLDivElement>(null);
@@ -186,6 +194,7 @@ export function NoteEditor({
         mode={mode}
         onModeChange={onModeChange}
         formatNote={formatNote}
+        onExportPdf={exportPdf.run}
         onDelete={deleteNote.run}
         onDragPane={onDragPane}
         dimmed={dimmed}
@@ -195,6 +204,12 @@ export function NoteEditor({
       )}
       {links.error !== null && (
         <ErrorBanner message={links.error} onDismiss={links.dismissError} />
+      )}
+      {exportPdf.error !== null && (
+        <ErrorBanner
+          message={t("editor.exportFailed", { reason: exportPdf.error })}
+          onDismiss={exportPdf.dismissError}
+        />
       )}
       {deleteNote.error !== null && (
         <ErrorBanner

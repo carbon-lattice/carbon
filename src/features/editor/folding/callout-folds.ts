@@ -1,5 +1,6 @@
 import { syntaxTree } from "@codemirror/language";
 import {
+  Facet,
   StateEffect,
   StateField,
   type EditorState,
@@ -25,6 +26,11 @@ import { foldArrow, foldArrowTheme } from "./fold-arrow";
 /** Folds or opens the callout that starts at `at`. */
 export const foldCallout = StateEffect.define<{ at: number; fold: boolean }>({
   map: (value, changes) => ({ ...value, at: changes.mapPos(value.at, 1) }),
+});
+
+/** Every callout is open, with no arrow: on paper nothing unfolds it. */
+export const calloutsOpen = Facet.define<boolean, boolean>({
+  combine: (values) => values.includes(true),
 });
 
 interface CalloutFolds {
@@ -88,6 +94,9 @@ function decorate(
   const ranges: Range<Decoration>[] = [];
   const frontmatter = frontmatterEnd(state) ?? -1;
   let any = false;
+  if (state.facet(calloutsOpen)) {
+    return { chosen, any, decorations: Decoration.none };
+  }
   syntaxTree(state).iterate({
     enter({ name, from, to }) {
       if (name === "Document") return;
