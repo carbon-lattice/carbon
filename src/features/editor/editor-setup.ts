@@ -21,6 +21,7 @@ import { codeLinesSelected } from "./code/code-lines-selected";
 import { codeLineDrag } from "./code/code-line-drag";
 import { markdownInput } from "./markdown-input";
 import { type NoteStats } from "./stats/note-stats";
+import { folding } from "./folding/folding";
 import { findReplace } from "./find-replace";
 import { layoutIndependentKeys } from "./layout-keys";
 import { livePreview } from "./live-preview/live-preview";
@@ -224,6 +225,7 @@ export function noteExtensions(
     compartments.templateFields.of(
       templatesEnabledPreference.get() ? templateFields : [],
     ),
+    folding(() => latest.current.notePath),
     listHangingIndent,
     imageInput,
     imageHost.of({

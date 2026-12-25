@@ -35,6 +35,7 @@ import type { EditorView } from "@codemirror/view";
 import { FormatBar } from "./formatting/FormatBar";
 import type { NoteMode } from "./header/use-note-mode";
 import { useFormatNote } from "./formatting/use-format-note";
+import { useFoldCommands } from "./folding/use-fold-commands";
 import { useInsertFootnote } from "./formatting/use-insert-footnote";
 import { useFormatCommands } from "./formatting/use-format-commands";
 import { useTemplateCommands } from "../templates/use-template-commands";
@@ -136,6 +137,7 @@ export function NoteEditor({
   const version = active && preview?.path === path ? preview : null;
   const formatNote = useFormatNote(getView, active, readingMode);
   useInsertFootnote(getView, active, readingMode);
+  useFoldCommands(getView, active);
   useFormatCommands(getView, active, readingMode);
   useTemplateCommands(vault, path, getView, active, readingMode);
   const scroll = useRef<HTMLDivElement>(null);

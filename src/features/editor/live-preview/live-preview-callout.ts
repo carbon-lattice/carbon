@@ -8,12 +8,13 @@ import { WidgetType } from "@codemirror/view";
  *     > The body of the callout.
  *
  * The note stays a plain quote on disk; only live preview draws it as a
- * colored box. Folding ("+" and "-") is not supported yet: the box is
- * always open.
+ * colored box. One with "+" or "-" folds (`calloutFolds`).
  */
 export interface CalloutHeader {
   /** The type in lower case, as "warning". */
   type: string;
+  /** How it starts: open for "+", folded for "-", `null`: it does not fold. */
+  fold: "+" | "-" | null;
   /** Where "[!" starts, from the start of the text given. */
   markerFrom: number;
   /** Where the title starts: after "[!type]", the "+" or "-" and spaces. */
@@ -22,7 +23,7 @@ export interface CalloutHeader {
   title: string;
 }
 
-const HEADER = /^(\s*>\s?)\[!([A-Za-z][\w-]*)\][+-]?(\s*)(.*)$/;
+const HEADER = /^(\s*>\s?)\[!([A-Za-z][\w-]*)\]([+-])?(\s*)(.*)$/;
 
 /**
  * The callout header at the start of `text`, which begins at the ">" of
@@ -31,9 +32,10 @@ const HEADER = /^(\s*>\s?)\[!([A-Za-z][\w-]*)\][+-]?(\s*)(.*)$/;
 export function parseCalloutHeader(text: string): CalloutHeader | null {
   const match = HEADER.exec(text);
   if (match === null) return null;
-  const [whole, quote, type, , title] = match;
+  const [whole, quote, type, fold, , title] = match;
   return {
     type: type.toLowerCase(),
+    fold: fold === "+" || fold === "-" ? fold : null,
     markerFrom: quote.length,
     titleFrom: whole.length - title.length,
     title: title.trimEnd(),

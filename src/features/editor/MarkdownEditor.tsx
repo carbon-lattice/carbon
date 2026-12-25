@@ -21,6 +21,7 @@ import { addProperty } from "./live-preview/live-preview-frontmatter";
 import { outlineOf, revealHeading, type OutlineLink } from "./outline";
 import { noteExtensions, type EditorLatest } from "./editor-setup";
 import { useEditorCompartments } from "./use-editor-compartments";
+import { rememberFolds, restoreFolds } from "./folding/folding";
 import { showText } from "./editor-text";
 
 interface MarkdownEditorProps {
@@ -243,6 +244,10 @@ export function MarkdownEditor({
         handed?.state ??
         EditorState.create({ doc: latest.current.text, extensions }),
     });
+    const { notePath } = latest.current;
+    if (handed === null) restoreFolds(view, notePath);
+    // The note has a new path: its folds are remembered by that one.
+    else if (notePath !== undefined) rememberFolds(view.state, notePath);
     if (handed !== null) {
       if (handed.view.focused) view.focus();
       const scroller = scrollParentOf(view.dom);

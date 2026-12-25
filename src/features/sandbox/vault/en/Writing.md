@@ -34,6 +34,11 @@ The keyboard button above the note opens the formatting bar: select some text an
 > [!warning] Mind the title
 > It may have a title of its own, and any text inside.
 
+> [!tip]- This one is folded
+> A `-` after the type folds a callout, a `+` leaves it open. The arrow after the title does both.
+
+Headings and lists fold too: rest the mouse on one and click the arrow at its left.
+
 ## Code
 
 ```ts

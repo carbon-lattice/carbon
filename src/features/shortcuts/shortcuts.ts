@@ -203,6 +203,30 @@ export const SHORTCUTS = [
     command,
     inNote,
   },
+  {
+    id: "editor.toggleFold",
+    label: "fold.toggle",
+    fallback: "",
+    section: "editor",
+    command,
+    inNote,
+  },
+  {
+    id: "editor.foldAll",
+    label: "fold.all",
+    fallback: "",
+    section: "editor",
+    command,
+    inNote,
+  },
+  {
+    id: "editor.unfoldAll",
+    label: "fold.unfoldAll",
+    fallback: "",
+    section: "editor",
+    command,
+    inNote,
+  },
 
   {
     id: "templates.insert",

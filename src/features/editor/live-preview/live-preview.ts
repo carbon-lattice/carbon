@@ -19,6 +19,7 @@ import {
 } from "./live-preview-callout";
 import { codeBlockTheme, decorateCodeBlock } from "../code/live-preview-code";
 import { holdingChanged, keepsFocus } from "../held-selection";
+import { calloutFolds } from "../folding/callout-folds";
 import { diagramOf } from "../diagrams/diagram-source";
 import { diagramPreview } from "../diagrams/live-preview-diagram";
 import { mathPreview } from "../math/live-preview-math";
@@ -71,6 +72,7 @@ export const livePreview = [
   footnotePreview,
   mathPreview,
   diagramPreview,
+  calloutFolds,
 ];
 
 function decorate(view: EditorView): DecorationSet {

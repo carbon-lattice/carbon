@@ -1,4 +1,5 @@
 import { historyField } from "@codemirror/commands";
+import { foldState } from "@codemirror/language";
 import { EditorState, type Extension } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 import { scrollParentOf } from "./glide";
@@ -9,7 +10,7 @@ import { scrollParentOf } from "./glide";
  * here, so the cursor, the scroll and undo stay as they were.
  */
 export interface HandedView {
-  /** The state as `EditorState.toJSON`, its undo history too. */
+  /** The state as `EditorState.toJSON`, its undo history and folds too. */
   state: unknown;
   /** The text it holds, to check it against the text on disk. */
   text: string;
@@ -17,12 +18,15 @@ export interface HandedView {
   focused: boolean;
 }
 
+/** What goes along besides the text and the cursor. */
+const FIELDS = { history: historyField, folds: foldState };
+
 const handedViews = new Map<string, HandedView>();
 
 /** What the editor shows now, to hand over. */
 export function snapshotView(view: EditorView): HandedView {
   return {
-    state: view.state.toJSON({ history: historyField }),
+    state: view.state.toJSON(FIELDS),
     text: view.state.doc.toString(),
     scrollTop: scrollParentOf(view.dom)?.scrollTop ?? 0,
     focused: view.hasFocus,
@@ -52,11 +56,7 @@ export function takeHandedView(
   });
   if (view.text !== text) return null;
   try {
-    const state = EditorState.fromJSON(
-      view.state,
-      { extensions },
-      { history: historyField },
-    );
+    const state = EditorState.fromJSON(view.state, { extensions }, FIELDS);
     return { state, view };
   } catch {
     return null;
