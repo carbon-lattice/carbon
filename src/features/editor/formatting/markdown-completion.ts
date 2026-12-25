@@ -41,6 +41,8 @@ function codeLanguages(): Completion[] {
       boost: label === name ? 1 : 0,
     }));
   });
+  // Not a language to highlight: a diagram, drawn in place of the block.
+  languageOptions.push({ label: "mermaid", detail: "Mermaid", boost: 1 });
   return languageOptions;
 }
 

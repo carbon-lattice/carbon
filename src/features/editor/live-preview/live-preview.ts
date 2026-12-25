@@ -19,7 +19,10 @@ import {
 } from "./live-preview-callout";
 import { codeBlockTheme, decorateCodeBlock } from "../code/live-preview-code";
 import { holdingChanged, keepsFocus } from "../held-selection";
+import { diagramOf } from "../diagrams/diagram-source";
+import { diagramPreview } from "../diagrams/live-preview-diagram";
 import { mathPreview } from "../math/live-preview-math";
+import { blockEdited } from "./drawn-blocks";
 import { footnotePreview } from "./live-preview-footnote";
 import { livePreviewTheme } from "./live-preview-theme";
 import {
@@ -67,6 +70,7 @@ export const livePreview = [
   codeBlockTheme,
   footnotePreview,
   mathPreview,
+  diagramPreview,
 ];
 
 function decorate(view: EditorView): DecorationSet {
@@ -221,6 +225,10 @@ function decorate(view: EditorView): DecorationSet {
           return false;
         }
         if (name === "FencedCode") {
+          // Drawn by `diagramPreview`: no box of code around it.
+          if (!blockEdited(state, node) && diagramOf(state, node) !== null) {
+            return false;
+          }
           decorateCodeBlock(state, node, ranges, editing, eachLineInView);
           // Go on into the block: its code is highlighted by its language.
           return;

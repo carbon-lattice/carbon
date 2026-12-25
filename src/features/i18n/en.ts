@@ -50,6 +50,9 @@ export const en = {
   "crash.reload": "Reload",
   "crash.title": "Something went wrong",
   "dailyNote.open": "Open today's note",
+  "diagram.failed": "The diagram could not be drawn",
+  "diagram.web":
+    "This diagram has pictures from the web. To draw it, turn on “Load images from the web” in the settings.",
   "drafts.empty": "No drafts yet. Notes here stay out of the vault tree.",
   "drafts.moveToRoot": "Move to the drafts root",
   "drafts.moveToVault": "Move to the vault",

@@ -322,6 +322,11 @@ interface BlockLines {
   bare: (string | null)[] | null;
 }
 
+/** The code of a `FencedCode` node, without its fences and its indent. */
+export function fencedCodeText(state: EditorState, node: SyntaxNode): string {
+  return fencedCode(state, node).lines.join("\n");
+}
+
 function fencedCode(state: EditorState, node: SyntaxNode): BlockLines {
   // In a list or a quote the code is one piece per line, between the
   // marks and the indent those add.

@@ -52,6 +52,18 @@ $$
 
 Put the cursor in a formula to edit its TeX: the result shows below as you type.
 
+## Diagrams
+
+A code block of `mermaid` is drawn as a [diagram](https://mermaid.js.org):
+
+```mermaid
+flowchart LR
+  Idea --> Note
+  Note --> Link{Linked?}
+  Link -- yes --> Graph
+  Link -- no --> Note
+```
+
 ## Tables
 
 | Shortcut | What it does  |
