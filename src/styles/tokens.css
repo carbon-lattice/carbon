@@ -52,10 +52,12 @@
 
   --cb-link: #2c5a96;
   /*
-   * Gold: the icons of the items of a menu that act on what it was opened
-   * on, as a table or a link (`SpecialItems`), apart from the usual ones.
+   * The icons of the items of a menu that act on what it was opened on,
+   * as a table or a link (`SpecialItems`), apart from the usual ones: the
+   * accent, darkened in the light theme to be seen on its background, as
+   * the links in the accent color are.
    */
-  --cb-special: #b07c0c;
+  --cb-special: color-mix(in srgb, var(--cb-accent) 78%, var(--cb-fg));
   --cb-highlight: #d3d5d8; /* search match background */
   /*
    * Selected text. See-through, never opaque: WebKit swaps an opaque
@@ -140,7 +142,7 @@
     --cb-muted: #a4a7ac;
     --cb-faint: #8b8f94;
     --cb-link: #a9c1de;
-    --cb-special: #e6b34a;
+    --cb-special: var(--cb-accent);
     --cb-accent-default: #00a896;
     --cb-on-accent: #0e0f10;
     --cb-highlight: #2e3033;
@@ -188,7 +190,7 @@
   --cb-muted: #a4a7ac;
   --cb-faint: #8b8f94;
   --cb-link: #a9c1de;
-  --cb-special: #e6b34a;
+  --cb-special: var(--cb-accent);
   --cb-accent-default: #00a896;
   --cb-on-accent: #0e0f10;
   --cb-highlight: #2e3033;

@@ -6,7 +6,7 @@ import type { IconComponent } from "../icons";
 /**
  * What a menu item shows: its icon, its text, and at the right its keys,
  * if it has any. The icon takes the colour of the text, so it is faint
- * when the item is off and red for a delete; gold among `SpecialItems`,
+ * when the item is off and red for a delete; in the accent color among `SpecialItems`,
  * but faint when off and red for a delete all the same.
  */
 export function MenuItemBody({

@@ -80,7 +80,7 @@ export function EditorContextMenu({
           },
         }}
       >
-        {/* What it was opened on: gold icons, apart from the rest. */}
+        {/* What it was opened on: icons in the accent color, apart from the rest. */}
         <SpecialItems>
           <SpellingItems menu={menu} />
           {title !== undefined && !readOnly && (
