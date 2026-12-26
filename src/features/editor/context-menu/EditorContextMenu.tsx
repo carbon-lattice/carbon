@@ -13,6 +13,7 @@ import {
   HeadingItems,
   ImageItems,
   TableItems,
+  ListItems,
   TaskItems,
   WebLinkItems,
 } from "./TargetItems";
@@ -86,6 +87,7 @@ export function EditorContextMenu({
             <HeadingItems menu={menu} title={title} />
           )}
           <TaskItems menu={menu} />
+          <ListItems menu={menu} />
           <WebLinkItems menu={menu} />
           <ImageItems menu={menu} />
           <TableItems menu={menu} readOnly={readOnly} notePath={notePath} />

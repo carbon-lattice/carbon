@@ -104,6 +104,8 @@ export const en = {
   "editor.frontmatterEmpty": "Empty frontmatter",
   "editor.headingFromName": "Set heading to note name",
   "editor.insertFootnote": "Insert footnote",
+  "editor.listBulleted": "Make the list bulleted",
+  "editor.listOrdered": "Make the list numbered",
   "editor.live": "Live preview",
   "editor.mode": "Note mode",
   "editor.more": "More",

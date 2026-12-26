@@ -1,6 +1,6 @@
 import { syntaxTree } from "@codemirror/language";
 import type { ChangeSpec, EditorState } from "@codemirror/state";
-import type { SyntaxNode } from "@lezer/common";
+import { listAt } from "./list-at";
 
 /**
  * A list with tasks in it, as the menu of the right button finds it at a
@@ -16,26 +16,13 @@ export interface TaskGroup {
   open: number;
 }
 
-const LIST = /^(BulletList|OrderedList)$/;
-
 /**
  * The list at `pos` with its tasks, the outermost list around it, so a
  * nested list counts as part of the one it is in; `null` if `pos` is in
  * no list, or the list has no tasks.
  */
 export function taskGroupAt(state: EditorState, pos: number): TaskGroup | null {
-  const tree = syntaxTree(state);
-  let list: SyntaxNode | null = null;
-  for (const side of [1, -1] as const) {
-    for (
-      let node: SyntaxNode | null = tree.resolveInner(pos, side);
-      node !== null;
-      node = node.parent
-    ) {
-      if (LIST.test(node.name)) list = node;
-    }
-    if (list !== null) break;
-  }
+  const list = listAt(syntaxTree(state), pos);
   if (list === null) return null;
   const { from, to } = list;
   let done = 0;

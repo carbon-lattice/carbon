@@ -9,6 +9,12 @@ import { useClipboard } from "../clipboard";
 import { codeAt, type CodeAt } from "../code/code-at";
 import { holdSelection } from "../held-selection";
 import { insertLink, insertWikiLink } from "../formatting/insert-links";
+import {
+  changeListKind,
+  listGroupAt,
+  type ListGroup,
+  type ListKind,
+} from "../formatting/list-kind";
 import { pasteIntoListItem } from "../formatting/list-paste";
 import {
   markTasks,
@@ -80,6 +86,8 @@ export interface MenuTarget {
   heading: FirstHeading | null;
   /** The list with tasks it was opened in, unless the note is read-only. */
   tasks: TaskGroup | null;
+  /** The list it was opened in, unless the note is read-only. */
+  list: ListGroup | null;
   /** Whether there were edits to undo and to redo. */
   steps: { undo: boolean; redo: boolean };
 }
@@ -93,6 +101,7 @@ const NOWHERE: MenuTarget = {
   image: null,
   heading: null,
   tasks: null,
+  list: null,
   steps: { undo: false, redo: false },
 };
 
@@ -172,6 +181,7 @@ export function useEditorMenu({
           ? first
           : null,
       tasks: readOnly || at === null ? null : taskGroupAt(editor.state, at),
+      list: readOnly || at === null ? null : listGroupAt(editor.state, at),
       table:
         span === null || size === null
           ? null
@@ -360,6 +370,15 @@ export function useEditorMenu({
     if (changes.length > 0) editor.dispatch({ changes, userEvent: "input" });
   }
 
+  /** Makes the list it was opened in, nested ones too, of `kind`. */
+  function setListKind(kind: ListKind) {
+    const editor = view();
+    const { list } = target;
+    if (editor === null || list === null) return;
+    const changes = changeListKind(editor.state, list.from, kind);
+    if (changes.length > 0) editor.dispatch({ changes, userEvent: "input" });
+  }
+
   function selectAll() {
     const editor = view();
     // In the properties block: its field alone.
@@ -383,6 +402,7 @@ export function useEditorMenu({
     floatImage,
     headingFromName,
     markAllTasks,
+    setListKind,
     selectAll,
     /** Opens the emoji picker once the menu is shut. */
     laterEmoji: () => {

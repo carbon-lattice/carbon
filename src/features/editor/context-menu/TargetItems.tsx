@@ -3,6 +3,7 @@ import { useT, type MessageKey } from "../../i18n/i18n";
 import { log } from "../../log/log";
 import { copyCodeWithoutCommentsPreference } from "../../settings/editor-options";
 import {
+  BulletListIcon,
   CodeIcon,
   CodeLineIcon,
   ColumnLeftIcon,
@@ -54,7 +55,7 @@ import type { EditorMenu } from "./use-editor-menu";
 
 /*
  * The items of the menu of a note that depend on where it was opened: on
- * the first heading, a list with tasks, a web link, a drawn image, a
+ * the first heading, a list, a web link, a drawn image, a
  * table or code. Each
  * group is there only on its target, first in the menu so it is seen at
  * once, and ends with a line.
@@ -119,6 +120,37 @@ export function TaskItems({ menu }: { menu: EditorMenu }) {
       >
         <MenuItemBody icon={TasksOpenIcon}>
           {t("editor.tasksOpen")}
+        </MenuItemBody>
+      </MenuItem>
+      <MenuSeparator />
+    </>
+  );
+}
+
+/**
+ * In a list: make it numbered or bulleted. The whole list with those
+ * nested in it, as `TaskItems`.
+ */
+export function ListItems({ menu }: { menu: EditorMenu }) {
+  const t = useT();
+  const { list } = menu.target;
+  if (list === null) return null;
+  return (
+    <>
+      <MenuItem
+        disabled={!list.has.bullet}
+        onClick={() => menu.setListKind("ordered")}
+      >
+        <MenuItemBody icon={OrderedListIcon}>
+          {t("editor.listOrdered")}
+        </MenuItemBody>
+      </MenuItem>
+      <MenuItem
+        disabled={!list.has.ordered}
+        onClick={() => menu.setListKind("bullet")}
+      >
+        <MenuItemBody icon={BulletListIcon}>
+          {t("editor.listBulleted")}
         </MenuItemBody>
       </MenuItem>
       <MenuSeparator />

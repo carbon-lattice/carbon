@@ -101,6 +101,8 @@ export const ru: Record<keyof typeof en, Message> = {
   "editor.frontmatterEmpty": "Пустой frontmatter",
   "editor.headingFromName": "Заменить заголовок названием заметки",
   "editor.insertFootnote": "Вставить сноску",
+  "editor.listBulleted": "Сделать список маркированным",
+  "editor.listOrdered": "Сделать список нумерованным",
   "editor.live": "Динамический",
   "editor.mode": "Режим заметки",
   "editor.more": "Ещё",
