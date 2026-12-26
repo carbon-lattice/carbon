@@ -165,6 +165,7 @@ export const tablePreview = [
       borderRadius: "4px",
       backgroundColor: "var(--cb-code)",
       fontFamily: "var(--cb-mono-font)",
+      fontVariantLigatures: "var(--cb-mono-ligatures)",
       fontSize: noteSize(13),
     },
     ".cm-table strong": { fontWeight: "600" },
@@ -227,6 +228,7 @@ export const tablePreview = [
     ".cm-table-cell-editor .cm-line": { padding: "0" },
     ".cm-line.cm-table-source": {
       fontFamily: "var(--cb-mono-font)",
+      fontVariantLigatures: "var(--cb-mono-ligatures)",
       fontSize: noteSize(13),
     },
   }),

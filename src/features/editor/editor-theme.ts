@@ -37,7 +37,8 @@ export const editorTheme = EditorView.theme({
     // Inter raises a bracket that follows a tall character such as "!".
     // The editor draws "![" and "]" as separate pieces, so only one of the
     // two brackets was raised and the pair looked crooked. Markdown is
-    // shown as it is typed: no contextual alternates.
+    // shown as it is typed: no contextual alternates. Code turns them back
+    // on (`--cb-mono-ligatures`): its ligatures are made of them.
     fontVariantLigatures: "no-contextual",
   },
   // A readable column in the middle, under the note name; the space below
@@ -108,7 +109,11 @@ export const markdownHighlight = HighlightStyle.define([
   },
   { tag: tags.url, color: "var(--cb-faint)" },
   // Inline code and code blocks; their size is set where they are drawn.
-  { tag: tags.monospace, fontFamily: "var(--cb-mono-font)" },
+  {
+    tag: tags.monospace,
+    fontFamily: "var(--cb-mono-font)",
+    fontVariantLigatures: "var(--cb-mono-ligatures)",
+  },
   // The marks themselves: #, *, >, -, ``` and the like.
   {
     tag: [

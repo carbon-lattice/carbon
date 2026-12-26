@@ -120,6 +120,18 @@ export const monoFontPreference = preference<string>(
 );
 
 /**
+ * Whether code is drawn with the ligatures of the monospace font, such as
+ * an arrow for "->"; a font without them looks the same either way. On
+ * until turned off.
+ */
+export const codeLigaturesPreference = preference<boolean>(
+  "carbon.font.codeLigatures",
+  true,
+  (stored) =>
+    stored === "true" ? true : stored === "false" ? false : undefined,
+);
+
+/**
  * The CSS font list of a value of `fonts`: its families, or the family of
  * the system it names, then the font that comes with the app (`bundled`),
  * which stands in where they are missing.
@@ -204,12 +216,14 @@ function isInstalled(family: string): boolean {
 
 /**
  * Applies the chosen fonts as CSS variables on the root element:
- * `--cb-ui-font` for the interface, `--cb-mono-font` for monospace text.
+ * `--cb-ui-font` for the interface, `--cb-mono-font` for monospace text,
+ * and `--cb-mono-ligatures`, whether code is drawn with ligatures.
  * Their defaults are in index.css.
  */
 export function useFonts(): void {
   const ui = uiFontPreference.use();
   const mono = monoFontPreference.use();
+  const ligatures = codeLigaturesPreference.use();
 
   // Before the paint, so the app never shows in the default fonts first.
   useLayoutEffect(() => {
@@ -227,7 +241,8 @@ export function useFonts(): void {
         "ui-monospace, monospace",
       ),
     );
-  }, [ui, mono]);
+    style.setProperty("--cb-mono-ligatures", ligatures ? "normal" : "none");
+  }, [ui, mono, ligatures]);
 }
 
 /** How many fonts are laid out at a time while they warm up. */

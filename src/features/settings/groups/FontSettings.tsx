@@ -1,6 +1,8 @@
+import { SettingSwitch } from "../../../ui/controls";
 import { useT } from "../../i18n/i18n";
 import {
   availableFonts,
+  codeLigaturesPreference,
   MONO_FONTS,
   monoFontPreference,
   UI_FONTS,
@@ -16,8 +18,8 @@ import { Row, Rows } from "./SettingsRows";
 
 /**
  * The three fonts: of the interface, of the note text, and the monospace
- * one, for code and for note text set to monospace. A part of the
- * Appearance group.
+ * one, for code and for note text set to monospace; and whether code is
+ * drawn with ligatures. A part of the Appearance group.
  */
 export function FontSettings({
   listFonts,
@@ -28,6 +30,7 @@ export function FontSettings({
   const ui = uiFontPreference.use();
   const text = noteFontPreference.use();
   const mono = monoFontPreference.use();
+  const ligatures = codeLigaturesPreference.use();
   // Listed as the group opens: it takes a moment, and only once a run.
   const system = useSystemFonts(listFonts);
   // Loaded ahead, so a quick scroll of a list finds them ready.
@@ -74,6 +77,16 @@ export function FontSettings({
           system={system}
           monospace
           onChange={monoFontPreference.set}
+        />
+      </Row>
+      <Row
+        label={t("settings.font.codeLigatures")}
+        hint={t("settings.font.codeLigatures.hint")}
+      >
+        <SettingSwitch
+          label={t("settings.font.codeLigatures")}
+          checked={ligatures}
+          onChange={codeLigaturesPreference.set}
         />
       </Row>
     </Rows>

@@ -133,6 +133,7 @@
     /* The fonts as the settings set them (fonts.ts). */
     --cb-ui-font: var(--font-sans);
     --cb-mono-font: var(--font-mono);
+    --cb-mono-ligatures: normal;
 
     /* The width of the buttons in the top right corner (WindowControls). */
     --cb-controls-room: calc(var(--spacing-bar) * 3);

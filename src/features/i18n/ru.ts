@@ -486,6 +486,9 @@ export const ru: Record<keyof typeof en, Message> = {
   "settings.deleteTo.vault": "В корзину хранилища",
   "settings.editor": "Редактор",
   "settings.focusOnOpen": "Ставить фокус на заметку при открытии",
+  "settings.font.codeLigatures": "Лигатуры в коде",
+  "settings.font.codeLigatures.hint":
+    "Рисует -> и != одним знаком, если шрифт умеет",
   "settings.font.inter": "Inter",
   "settings.font.loading": "Загрузка шрифтов системы…",
   "settings.font.mono": "Моноширинный",

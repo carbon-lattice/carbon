@@ -254,6 +254,7 @@ export const sourceTables: Extension = [
   EditorView.baseTheme({
     [`.cm-line.${TABLE_LINE}`]: {
       fontFamily: "var(--cb-mono-font)",
+      fontVariantLigatures: "var(--cb-mono-ligatures)",
       fontSize: noteSize(13),
       // Whole, not wrapped: clipped, and scrolled with its table by the
       // plugin, which takes the wheel, so without a bar of its own.

@@ -41,6 +41,7 @@ export const livePreviewTheme = EditorView.baseTheme({
     borderRight: "1px solid var(--cb-line)",
     backgroundColor: "var(--cb-code)",
     fontFamily: "var(--cb-mono-font)",
+    fontVariantLigatures: "var(--cb-mono-ligatures)",
     fontSize: noteSize(13),
     lineHeight: "1.6",
   },

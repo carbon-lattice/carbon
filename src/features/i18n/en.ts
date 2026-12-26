@@ -477,6 +477,9 @@ export const en = {
   "settings.deleteTo.vault": "Vault trash",
   "settings.editor": "Editor",
   "settings.focusOnOpen": "Focus a note when it opens",
+  "settings.font.codeLigatures": "Ligatures in code",
+  "settings.font.codeLigatures.hint":
+    "Draws -> and != as one sign, if the font can",
   "settings.font.inter": "Inter",
   "settings.font.loading": "Loading system fonts…",
   "settings.font.mono": "Monospace",

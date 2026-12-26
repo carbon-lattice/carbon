@@ -45,7 +45,11 @@ Headings and lists fold too: rest the mouse on one and click the arrow at its le
 function greet(name: string): string {
   return `Hello, ${name}!`;
 }
+
+const isLong = (name: string) => name !== "" && name.length >= 10;
 ```
+
+The arrow `=>` and the signs `!==` and `>=` are each drawn as one: these are ligatures of the font, and the file keeps the plain characters. Turn them off in Settings → Appearance with "Ligatures in code".
 
 ## Formulas
 
