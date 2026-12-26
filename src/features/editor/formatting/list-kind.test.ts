@@ -76,14 +76,36 @@ describe("changeListKind", () => {
     ]);
   });
 
-  test("the boxes of tasks stay", () => {
-    expect(change("ordered", "- [ ] a|", "- [x] b")).toEqual([
-      "1. [ ] a",
-      "2. [x] b",
-    ]);
-    expect(change("bullet", "1. [ ] a|", "2. [x] b")).toEqual([
+  test("to tasks, with empty boxes, and those there kept", () => {
+    expect(change("task", "- a|", "- b")).toEqual(["- [ ] a", "- [ ] b"]);
+    expect(change("task", "1. a|", "2. b", "    - c")).toEqual([
       "- [ ] a",
-      "- [x] b",
+      "- [ ] b",
+      "    - [ ] c",
+    ]);
+    expect(change("task", "- [x] a|", "- b", "1. [x] c")).toEqual([
+      "- [x] a",
+      "- [ ] b",
+      "1. [x] c",
+    ]);
+    expect(change("task", "1. [x] a|", "2. b")).toEqual(["- [x] a", "- [ ] b"]);
+  });
+
+  test("from tasks, without their boxes", () => {
+    const tasks = ["- [ ] a|", "- [x] b", "    - [X] c"];
+    expect(change("bullet", ...tasks)).toEqual(["- a", "- b", "    - c"]);
+    expect(change("ordered", ...tasks)).toEqual(["1. a", "2. b", "    1. c"]);
+    // Numbers with boxes, as lists were left before: only the boxes go.
+    expect(change("ordered", "3. [ ] a|", "4. b")).toEqual(["3. a", "4. b"]);
+  });
+
+  test("an empty item gets a box, one of a heading or code does not", () => {
+    expect(change("task", "- a|", "-", "- ", "- # b", "- c")).toEqual([
+      "- [ ] a",
+      "- [ ] ",
+      "- [ ] ",
+      "- # b",
+      "- [ ] c",
     ]);
   });
 
@@ -146,10 +168,20 @@ describe("changeListKind", () => {
 });
 
 describe("listGroupAt", () => {
-  test("tells the kinds in the list, nested ones too", () => {
-    const at = (doc: string) => listGroupAt(stateOf(doc), 0);
-    expect(at("- a\n- b")?.has).toEqual({ bullet: true, ordered: false });
-    expect(at("- a\n    1. b")?.has).toEqual({ bullet: true, ordered: true });
-    expect(at("text")).toBeNull();
+  const others = (doc: string) => listGroupAt(stateOf(doc), 0)?.others;
+
+  test("offers the two other kinds", () => {
+    expect(others("- a\n- b")).toEqual(["ordered", "task"]);
+    expect(others("1. a\n2. b")).toEqual(["bullet", "task"]);
+    expect(others("- [ ] a\n- [x] b")).toEqual(["bullet", "ordered"]);
+  });
+
+  test("offers all three for a list of several kinds", () => {
+    expect(others("- a\n    1. b")).toEqual(["bullet", "ordered", "task"]);
+    expect(others("- [ ] a\n- b")).toEqual(["bullet", "ordered", "task"]);
+  });
+
+  test("none outside a list", () => {
+    expect(listGroupAt(stateOf("text"), 0)).toBeNull();
   });
 });

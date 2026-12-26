@@ -7,8 +7,9 @@ import {
 import type { SyntaxNode } from "@lezer/common";
 import { LIST, listAt } from "./list-at";
 
-/** The two kinds of a list, by the marks of its items. */
-export type ListKind = "bullet" | "ordered";
+/** The kinds of a list: "- ", "1. " and "- [ ] " before its items. */
+export const LIST_KINDS = ["bullet", "ordered", "task"] as const;
+export type ListKind = (typeof LIST_KINDS)[number];
 
 /**
  * A list as the menu of the right button finds it at a place, to change
@@ -17,8 +18,8 @@ export type ListKind = "bullet" | "ordered";
 export interface ListGroup {
   /** Where the list starts. */
   from: number;
-  /** Whether it or a list nested in it is of each kind. */
-  has: Record<ListKind, boolean>;
+  /** The kinds it can be made of: not one that all of it is already. */
+  others: readonly ListKind[];
 }
 
 /** How wide a tab is in Markdown, in columns. */
@@ -26,25 +27,22 @@ const TAB = 4;
 /** Text indented this much more than its place is a block of code. */
 const CODE_INDENT = 4;
 
-const KINDS: Record<string, ListKind> = {
-  BulletList: "bullet",
-  OrderedList: "ordered",
-};
-
 /** The list at `pos`, the outermost one; `null` if `pos` is in none. */
 export function listGroupAt(state: EditorState, pos: number): ListGroup | null {
   const list = listAt(syntaxTree(state), pos);
   if (list === null) return null;
-  const has = { bullet: false, ordered: false };
-  for (const { name } of listsIn(list)) has[KINDS[name]] = true;
-  return { from: list.from, has };
+  return {
+    from: list.from,
+    others: LIST_KINDS.filter((kind) => changesTo(state, list, kind).length),
+  };
 }
 
 /**
  * The changes that make the list at `pos`, and those nested in it, of
- * `kind`: bullets become numbers, each list counted from 1, or numbers
- * "-". The boxes of tasks stay. What belongs to an item moves with its
- * text where it would no longer be in it: "1. " is wider than "- ".
+ * `kind`: numbers count each list from 1, and only tasks have a box, so
+ * it goes from the others, ticked or not. What belongs to an item moves
+ * with its text where it would no longer be in it: "1. " is wider than
+ * "- ".
  */
 export function changeListKind(
   state: EditorState,
@@ -54,17 +52,28 @@ export function changeListKind(
   // The whole note parsed: a list known in part would be changed in part.
   const tree = ensureSyntaxTree(state, state.doc.length, 1000);
   const list = tree && listAt(tree, pos);
-  if (list === null) return [];
+  return list === null ? [] : changesTo(state, list, kind);
+}
+
+function changesTo(
+  state: EditorState,
+  list: SyntaxNode,
+  kind: ListKind,
+): ChangeSpec[] {
   const changes: ChangeSpec[] = [];
   const indents = new Map<number, Indent>();
   for (const found of listsIn(list)) {
-    if (KINDS[found.name] === kind) continue;
+    const remark = (found.name === "OrderedList") !== (kind === "ordered");
     found.getChildren("ListItem").forEach((item, index) => {
       const mark = item.getChild("ListMark");
       if (mark === null) return;
-      const insert = kind === "bullet" ? "-" : `${index + 1}.`;
-      changes.push({ from: mark.from, to: mark.to, insert });
-      moveContent(state, item, mark, insert, indents);
+      if (remark) {
+        const insert = kind === "ordered" ? `${index + 1}.` : "-";
+        changes.push({ from: mark.from, to: mark.to, insert });
+        moveContent(state, item, mark, insert, indents);
+      }
+      const box = changeBox(state, item, mark, kind === "task");
+      if (box !== null) changes.push(box);
     });
   }
   for (const [end, { from, text, by }] of indents) {
@@ -73,6 +82,31 @@ export function changeListKind(
     changes.push({ from, to: end, insert: " ".repeat(Math.max(0, width)) });
   }
   return changes;
+}
+
+/**
+ * The change that gives `item` an empty box after its mark, or takes the
+ * one it has; `null` if it is so already. An item that starts with
+ * something else than text, as a heading or code, gets none: a box would
+ * make plain text of it.
+ */
+function changeBox(
+  state: EditorState,
+  item: SyntaxNode,
+  mark: SyntaxNode,
+  wanted: boolean,
+): ChangeSpec | null {
+  const box = item.getChild("Task")?.getChild("TaskMarker") ?? null;
+  if ((box !== null) === wanted) return null;
+  const line = state.doc.lineAt(mark.from);
+  const spaceAfter = (pos: number) =>
+    /^[ \t]*/.exec(line.text.slice(pos - line.from))![0].length;
+  if (box !== null) {
+    return { from: box.from, to: box.to + spaceAfter(box.to) };
+  }
+  const at = mark.to + spaceAfter(mark.to);
+  if (at < line.to && mark.nextSibling?.name !== "Paragraph") return null;
+  return { from: at, insert: at === mark.to ? " [ ] " : "[ ] " };
 }
 
 /** `list` and every list nested in it. */

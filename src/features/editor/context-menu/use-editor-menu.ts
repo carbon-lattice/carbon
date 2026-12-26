@@ -375,8 +375,15 @@ export function useEditorMenu({
     const editor = view();
     const { list } = target;
     if (editor === null || list === null) return;
-    const changes = changeListKind(editor.state, list.from, kind);
-    if (changes.length > 0) editor.dispatch({ changes, userEvent: "input" });
+    const { state } = editor;
+    const changes = state.changes(changeListKind(state, list.from, kind));
+    if (changes.empty) return;
+    editor.dispatch({
+      changes,
+      // After a box put in where the cursor is, not before it.
+      selection: state.selection.map(changes, 1),
+      userEvent: "input",
+    });
   }
 
   function selectAll() {

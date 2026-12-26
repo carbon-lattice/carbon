@@ -27,6 +27,7 @@ import {
   TableRowIcon,
   TablesWideIcon,
   TableWideIcon,
+  TaskListIcon,
   TasksDoneIcon,
   TasksOpenIcon,
   TrashIcon,
@@ -41,6 +42,7 @@ import {
   MenuToggle,
 } from "../../../ui/menu";
 import { noteNameFromHeading } from "../header/heading-name";
+import { LIST_KINDS, type ListKind } from "../formatting/list-kind";
 import { parseImageAlt, type ImageFloat } from "../images/image-layout";
 import { useOpenWebLink } from "../links/web-link";
 import type { TableAction } from "../table/table-edit";
@@ -127,9 +129,16 @@ export function TaskItems({ menu }: { menu: EditorMenu }) {
   );
 }
 
+/** The kinds a list can be made of, as the menu names them. */
+const LIST_ITEMS: Record<ListKind, [MessageKey, IconComponent]> = {
+  bullet: ["editor.listToBullet", BulletListIcon],
+  ordered: ["editor.listToOrdered", OrderedListIcon],
+  task: ["editor.listToTask", TaskListIcon],
+};
+
 /**
- * In a list: make it numbered or bulleted. The whole list with those
- * nested in it, as `TaskItems`.
+ * In a list: make it bulleted, numbered or of tasks. The whole list with
+ * those nested in it, as `TaskItems`.
  */
 export function ListItems({ menu }: { menu: EditorMenu }) {
   const t = useT();
@@ -137,22 +146,18 @@ export function ListItems({ menu }: { menu: EditorMenu }) {
   if (list === null) return null;
   return (
     <>
-      <MenuItem
-        disabled={!list.has.bullet}
-        onClick={() => menu.setListKind("ordered")}
-      >
-        <MenuItemBody icon={OrderedListIcon}>
-          {t("editor.listOrdered")}
-        </MenuItemBody>
-      </MenuItem>
-      <MenuItem
-        disabled={!list.has.ordered}
-        onClick={() => menu.setListKind("bullet")}
-      >
-        <MenuItemBody icon={BulletListIcon}>
-          {t("editor.listBulleted")}
-        </MenuItemBody>
-      </MenuItem>
+      {LIST_KINDS.map((kind) => {
+        const [label, icon] = LIST_ITEMS[kind];
+        return (
+          <MenuItem
+            key={kind}
+            disabled={!list.others.includes(kind)}
+            onClick={() => menu.setListKind(kind)}
+          >
+            <MenuItemBody icon={icon}>{t(label)}</MenuItemBody>
+          </MenuItem>
+        );
+      })}
       <MenuSeparator />
     </>
   );
