@@ -379,6 +379,9 @@ export const ru: Record<keyof typeof en, Message> = {
   "modules.notifications.about":
     "Новости, которые не должны отвлекать, под колокольчиком в верхней панели. В разработке: пока недоступны",
   "modules.settings": "Настройки модуля «{name}»",
+  "modules.spelling": "Орфография",
+  "modules.spelling.about":
+    "Подчёркивает слова с ошибками на русском и английском и предлагает верные",
   "modules.sync": "Синхронизация",
   "modules.sync.about":
     "Хранилище одинаковое на всех ваших устройствах. В разработке: пока недоступна",
@@ -629,14 +632,15 @@ export const ru: Record<keyof typeof en, Message> = {
   "shell.toolbar": "Панель инструментов",
   "shell.vault": "Хранилище",
   "spelling.add": "Добавить в словарь",
-  "spelling.check": "Проверять орфографию",
   "spelling.english": "Английский",
+  "spelling.languages": "Языки",
   "spelling.looking": "Поиск вариантов…",
+  "spelling.noWords":
+    "Сюда попадают слова, которые вы добавили в словарь через меню подчёркнутого слова",
   "spelling.nothing": "Нет вариантов",
   "spelling.ownWords": "Ваши слова",
   "spelling.remove": "Убрать «{word}» из словаря",
   "spelling.russian": "Русский",
-  "spelling.title": "Орфография",
   "start.chooseAndCreate": "Выбрать место и создать",
   "start.couldNotOpen": "Не удалось открыть {root}: {reason}",
   "start.couldNotOpenHint":

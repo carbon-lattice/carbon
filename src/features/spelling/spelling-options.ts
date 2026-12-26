@@ -3,7 +3,11 @@ import { createSignal, useSignal } from "../../lib/signal";
 import { readStoredJson, writeStoredJson } from "../../lib/storage";
 import { preference } from "../settings/preference";
 
-/** Whether notes are checked for spelling: off until turned on. */
+/**
+ * Whether notes are checked for spelling, a module that is off until turned
+ * on in the settings: off, no dictionary is read. Its languages and the
+ * words added stay for when it is on again.
+ */
 export const spellingEnabledPreference = preference<boolean>(
   "carbon.spelling.enabled",
   false,

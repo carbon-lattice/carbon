@@ -5,7 +5,6 @@ import { useT, type MessageKey } from "../../i18n/i18n";
 import {
   ownWords,
   SPELL_LANGUAGES,
-  spellingEnabledPreference,
   spellLanguagesPreference,
   useOwnWords,
 } from "../../spelling/spelling-options";
@@ -17,25 +16,18 @@ const LANGUAGE_NAMES: Record<SpellLanguage, MessageKey> = {
 };
 
 /**
- * Checking the spelling of notes: on or off, and while it is on, in which
- * languages, and the words the user added, each to be taken out again.
+ * The settings of the module of spelling: the languages checked, and the
+ * words the user added, each to be taken out again. A group of its own
+ * while the module is on.
  */
 export function SpellingSettings() {
   const t = useT();
-  const enabled = spellingEnabledPreference.use();
   const languages = spellLanguagesPreference.use();
   const words = useOwnWords();
   return (
-    <Rows title={t("spelling.title")}>
-      <Row label={t("spelling.check")}>
-        <SettingSwitch
-          label={t("spelling.check")}
-          checked={enabled}
-          onChange={spellingEnabledPreference.set}
-        />
-      </Row>
-      {enabled &&
-        SPELL_LANGUAGES.map((language) => (
+    <>
+      <Rows title={t("spelling.languages")}>
+        {SPELL_LANGUAGES.map((language) => (
           <Row key={language} label={t(LANGUAGE_NAMES[language])}>
             <SettingSwitch
               label={t(LANGUAGE_NAMES[language])}
@@ -50,10 +42,14 @@ export function SpellingSettings() {
             />
           </Row>
         ))}
-      {enabled && words.length > 0 && (
-        <div className="flex flex-col gap-2 px-4 py-3">
-          <span>{t("spelling.ownWords")}</span>
-          <ul className="flex flex-wrap gap-1.5">
+      </Rows>
+      <Rows title={t("spelling.ownWords")}>
+        {words.length === 0 ? (
+          <p className="px-4 py-3 text-small text-faint">
+            {t("spelling.noWords")}
+          </p>
+        ) : (
+          <ul className="flex flex-wrap gap-1.5 px-4 py-3">
             {words.map((word) => (
               <li
                 key={word}
@@ -71,8 +67,8 @@ export function SpellingSettings() {
               </li>
             ))}
           </ul>
-        </div>
-      )}
-    </Rows>
+        )}
+      </Rows>
+    </>
   );
 }

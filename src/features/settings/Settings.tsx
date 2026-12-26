@@ -22,6 +22,7 @@ import {
 import { HistorySettings } from "./groups/HistorySettings";
 import { TemplateSettings } from "./groups/TemplateSettings";
 import { FormatterSettings } from "./groups/FormatterSettings";
+import { SpellingSettings } from "./groups/SpellingSettings";
 import { DailyNoteSettings } from "./groups/DailyNoteSettings";
 import { ShortcutSettings } from "./groups/ShortcutSettings";
 import { useHelp } from "./groups/use-help";
@@ -188,6 +189,7 @@ export function Settings({
             {group === "dailyNotes" && <DailyNoteSettings />}
             {group === "templates" && <TemplateSettings />}
             {group === "formatter" && <FormatterSettings />}
+            {group === "spelling" && <SpellingSettings />}
             {group === "shortcuts" && <ShortcutSettings />}
           </div>
         </ScrollArea>

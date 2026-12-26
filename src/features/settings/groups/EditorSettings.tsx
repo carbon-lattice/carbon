@@ -11,12 +11,11 @@ import {
 import { nameHeadingPreference, webImagesPreference } from "../note-style";
 import { SettingSelect, SettingSwitch } from "../../../ui/controls";
 import { Row, Rows } from "./SettingsRows";
-import { SpellingSettings } from "./SpellingSettings";
 
 /**
  * How the editor behaves: the mode to start in, Tab, the focus, images
- * from the web, comments in code copied; the spelling; and how the name of a note and its first heading go
- * together.
+ * from the web, comments in code copied; and how the name of a note and its
+ * first heading go together.
  */
 export function EditorSettings() {
   const t = useT();
@@ -77,7 +76,6 @@ export function EditorSettings() {
           />
         </Row>
       </Rows>
-      <SpellingSettings />
       <Rows title={t("settings.noteName")}>
         <Row label={t("settings.nameHeading")}>
           <SettingSwitch

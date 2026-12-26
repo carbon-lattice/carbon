@@ -373,6 +373,9 @@ export const en = {
   "modules.notifications.about":
     "News that need not interrupt, under a bell in the top row. In the making: not available yet",
   "modules.settings": "Settings of {name}",
+  "modules.spelling": "Spelling",
+  "modules.spelling.about":
+    "Underlines misspelled words in English and Russian, and suggests the right ones",
   "modules.sync": "Sync",
   "modules.sync.about":
     "Keeps the vault the same on your devices. In the making: not available yet",
@@ -617,14 +620,15 @@ export const en = {
   "shell.toolbar": "Toolbar",
   "shell.vault": "Vault",
   "spelling.add": "Add to dictionary",
-  "spelling.check": "Check spelling",
   "spelling.english": "English",
+  "spelling.languages": "Languages",
   "spelling.looking": "Looking for suggestions…",
+  "spelling.noWords":
+    "“Add to dictionary” in the menu of an underlined word puts it here",
   "spelling.nothing": "No suggestions",
   "spelling.ownWords": "Your words",
   "spelling.remove": "Remove “{word}” from the dictionary",
   "spelling.russian": "Russian",
-  "spelling.title": "Spelling",
   "start.chooseAndCreate": "Choose location and create",
   "start.couldNotOpen": "Could not open {root}: {reason}",
   "start.couldNotOpenHint":

@@ -5,6 +5,7 @@ import { dailyNotesEnabledPreference } from "../../daily-notes/daily-note-option
 import { graphEnabledPreference } from "../../graph/graph-options";
 import { uniqueNoteEnabledPreference } from "../../unique-note/unique-note-options";
 import { formatterEnabledPreference } from "../../formatter/formatter-options";
+import { spellingEnabledPreference } from "../../spelling/spelling-options";
 import { homeEnabledPreference } from "../../home/home-options";
 import { SettingSwitch } from "../../../ui/controls";
 import { Tooltip } from "../../../ui/Tooltip";
@@ -20,6 +21,7 @@ import {
   SyncIcon,
   UniqueNoteIcon,
   SlidersIcon,
+  SpellingIcon,
   TemplatesIcon,
   VersionsIcon,
   type IconComponent,
@@ -32,7 +34,7 @@ import type { SettingsGroup } from "./settings-groups";
  * its switch, and while it is on a button to its settings, a group of
  * their own in the column (`MODULE_GROUPS`). The history of versions, for
  * a start, the start page, the graph, the daily notes, the unique notes,
- * the templates, the formatting of notes, the calendar, the
+ * the templates, the formatting of notes, the spelling, the calendar, the
  * notifications, the sync and the interactive mode. A module with no
  * settings, as the graph, has no button; one still in the
  * making, as the last four, is marked experimental, and cannot be turned
@@ -52,6 +54,7 @@ export function ModuleSettings({
   const uniqueNote = uniqueNoteEnabledPreference.use();
   const templates = templatesEnabledPreference.use();
   const formatter = formatterEnabledPreference.use();
+  const spelling = spellingEnabledPreference.use();
   return (
     <Rows>
       <Module
@@ -106,6 +109,14 @@ export function ModuleSettings({
         enabled={formatter}
         onEnabled={formatterEnabledPreference.set}
         onSettings={() => onShow("formatter")}
+      />
+      <Module
+        name={t("modules.spelling")}
+        about={t("modules.spelling.about")}
+        icon={SpellingIcon}
+        enabled={spelling}
+        onEnabled={spellingEnabledPreference.set}
+        onSettings={() => onShow("spelling")}
       />
       <Module
         name={t("modules.calendar")}

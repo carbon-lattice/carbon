@@ -71,7 +71,7 @@ flowchart LR
 
 ## Spelling
 
-Turn on "Check spelling" in the settings of the editor: a mispelled word gets a wavy line, and the right mouse button on it offers what it could be.
+Turn on the module "Spelling" in Settings → Modules: a mispelled word gets a wavy line, and the right mouse button on it offers what it could be.
 
 ## Several cursors
 
