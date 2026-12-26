@@ -91,6 +91,14 @@ jobs:
           shared-key: release
           save-if: false
       - uses: ./.github/actions/bun
+      # The AppImage carries every GStreamer plugin found here, to play the
+      # audio and video of a note (`bundleMediaFramework`): it does not look
+      # for those of the system it runs on. H.264 and AAC are in `libav`.
+      # The script that copies them needs patchelf.
+      - name: Install the GStreamer plugins for the AppImage
+        run: |
+          sudo apt-get install -y patchelf gstreamer1.0-plugins-base \
+            gstreamer1.0-plugins-good gstreamer1.0-libav
       # With the secret TAURI_SIGNING_PRIVATE_KEY, each package also gets
       # its signature for the updater, from which the updater job writes
       # the latest.json (ADR-034). Without it, the app cannot update.
