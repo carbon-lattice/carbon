@@ -47,6 +47,7 @@ import {
   TOOLBAR_WIDTH,
   toolbarFraction,
 } from "./panels/layout";
+import { usePanelsAccess } from "./panels/use-panels-access";
 import { usePanelShortcuts, useRightPanel } from "./right-panel/use-panels";
 import { useSidebar } from "./sidebar/use-sidebar";
 import { useSidebarView } from "./sidebar/use-sidebar-view";
@@ -62,6 +63,7 @@ import { ToolbarHost } from "./toolbar/ToolbarHost";
 import { NoteArea } from "./note-area/NoteArea";
 import {
   CommandPaletteHost,
+  LayoutsHost,
   QuickSwitcherHost,
   SearchHost,
   TabSwitcherHost,
@@ -175,6 +177,7 @@ export function DesktopShell({
 
   const sidebarView = useSidebarView();
   const { show: showSidebarView } = sidebarView;
+  const panelsAccess = usePanelsAccess(sidebar, sidebarView, rightPanel);
   const { toggleView: toggleRightView, show: showRightView } = rightPanel;
   const historyEnabled = historyEnabledPreference.use();
   // The menu of a note asks for its history.
@@ -428,6 +431,7 @@ export function DesktopShell({
             </main>
             <QuickSwitcherHost vault={vault} />
             <TabSwitcherHost vault={vault} />
+            <LayoutsHost vault={vault} panels={panelsAccess} />
             <TemplatePickerHost vault={vault} />
             <SearchHost vault={vault} />
             <StartupHost vault={vault} />

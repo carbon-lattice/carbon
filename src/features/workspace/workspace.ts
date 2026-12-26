@@ -1,6 +1,6 @@
 import type { NotePath } from "@carbon-lattice/core";
 import { createContext, useContext } from "react";
-import type { DropTarget, OpenTarget } from "./workspace-state";
+import type { DropTarget, OpenTarget, WorkspaceState } from "./workspace-state";
 import type { SplitDirection } from "./layout-tree";
 
 export type { DropTarget, OpenTarget } from "./workspace-state";
@@ -100,6 +100,11 @@ export interface Workspace {
   movePane(id: number, to: DropTarget): void;
   /** Sets the shares of the parts of split `id`. */
   resizeSplit(id: number, sizes: readonly number[]): void;
+
+  /** The tabs and panes as they are stored, for a saved layout. */
+  state: WorkspaceState;
+  /** Puts the tabs of a saved layout in place of all that are open. */
+  restore(state: WorkspaceState): void;
 
   /** Tells that a note or folder was moved, so the open notes follow it. */
   moved(from: string, to: string): void;

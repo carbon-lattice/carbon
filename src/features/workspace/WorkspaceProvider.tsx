@@ -26,6 +26,7 @@ import {
 } from "./workspace-state";
 import { noteOf, panesOf, type LayoutNode, type Pane } from "./layout-tree";
 import { loadWorkspace, saveWorkspace } from "./workspace-store";
+import { moveInLayouts } from "./layouts/layout-store";
 import { log } from "../log/log";
 import { useBeforeUpdate } from "../updates/update-state";
 
@@ -142,6 +143,7 @@ export function WorkspaceProvider({
       | "panes"
       | "activePaneId"
       | "reveal"
+      | "state"
     >
   >(
     () => ({
@@ -196,8 +198,14 @@ export function WorkspaceProvider({
         dispatch({ type: "movePane", id, to });
       },
       resizeSplit: (id, sizes) => dispatch({ type: "resize", id, sizes }),
+      restore: (saved) => {
+        leaveHome();
+        setReveal(null);
+        dispatch({ type: "restore", state: saved });
+      },
       moved: (from, to) => {
         dispatch({ type: "moved", from, to });
+        moveInLayouts(vault.root, from, to);
         // The recent notes follow too, also the ones not open now.
         void moveNotes(vault.root, from, to);
       },
@@ -221,6 +229,7 @@ export function WorkspaceProvider({
   const workspace = useMemo<Workspace>(
     () => ({
       ...actions,
+      state,
       path,
       canGoBack: active?.canGoBack ?? false,
       canGoForward: active?.canGoForward ?? false,
@@ -232,17 +241,7 @@ export function WorkspaceProvider({
       // For the editor of the active pane, which `open` shows the note in.
       reveal: reveal !== null && path === reveal.path ? reveal : null,
     }),
-    [
-      actions,
-      path,
-      active,
-      tabs,
-      state.activeTab,
-      layout,
-      panes,
-      activePaneId,
-      reveal,
-    ],
+    [actions, path, active, tabs, state, layout, panes, activePaneId, reveal],
   );
 
   return <WorkspaceContext value={workspace}>{children}</WorkspaceContext>;

@@ -4,7 +4,12 @@ import { usePanelWidth, type PanelWidth } from "../sidebar/use-sidebar";
 import { readStored, writeStored } from "../../../lib/storage";
 
 /** What the right panel shows. */
-export type RightPanelView = "outline" | "backlinks" | "graph" | "history";
+const VIEWS = ["outline", "backlinks", "graph", "history"] as const;
+export type RightPanelView = (typeof VIEWS)[number];
+
+export function isRightPanelView(value: string): value is RightPanelView {
+  return (VIEWS as readonly string[]).includes(value);
+}
 
 export interface RightPanel {
   open: boolean;
@@ -77,12 +82,7 @@ function loadFlag(key: string): boolean {
 
 function loadView(fallback: RightPanelView): RightPanelView {
   const saved = readStored(VIEW_KEY);
-  return saved === "outline" ||
-    saved === "backlinks" ||
-    saved === "graph" ||
-    saved === "history"
-    ? saved
-    : fallback;
+  return saved !== null && isRightPanelView(saved) ? saved : fallback;
 }
 
 /**

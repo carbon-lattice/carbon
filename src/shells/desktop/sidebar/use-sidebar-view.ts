@@ -4,8 +4,19 @@ import { useCallback, useState } from "react";
  * What the sidebar shows, each by its button of the toolbar. Search is a
  * dialog of its own.
  */
-export type SidebarView =
-  "files" | "bookmarks" | "tags" | "properties" | "drafts" | "trash";
+const VIEWS = [
+  "files",
+  "bookmarks",
+  "tags",
+  "properties",
+  "drafts",
+  "trash",
+] as const;
+export type SidebarView = (typeof VIEWS)[number];
+
+export function isSidebarView(value: string): value is SidebarView {
+  return (VIEWS as readonly string[]).includes(value);
+}
 
 export interface SidebarViewState {
   view: SidebarView;

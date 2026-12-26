@@ -2,6 +2,11 @@ import type { Vault } from "@carbon-lattice/core";
 import { CommandPalette } from "../../features/commands/CommandPalette";
 import { useCommandPalette } from "../../features/commands/use-command-palette";
 import { SearchDialog } from "../../features/search/SearchDialog";
+import { LayoutsDialog } from "../../features/workspace/layouts/LayoutsDialog";
+import {
+  useLayouts,
+  type PanelsAccess,
+} from "../../features/workspace/layouts/use-layouts";
 import { TabSwitcher } from "../../features/workspace/TabSwitcher";
 import { useTabSwitcher } from "../../features/workspace/use-tab-switcher";
 import { useSearch } from "../../features/search/use-search";
@@ -35,6 +40,18 @@ export function QuickSwitcherHost({ vault }: { vault: Vault }) {
 export function TabSwitcherHost({ vault }: { vault: Vault }) {
   const switcher = useTabSwitcher(vault);
   return switcher.isOpen ? <TabSwitcher switcher={switcher} /> : null;
+}
+
+/** The saved layouts, shown while they are open. */
+export function LayoutsHost({
+  vault,
+  panels,
+}: {
+  vault: Vault;
+  panels: PanelsAccess;
+}) {
+  const layouts = useLayouts(vault, panels);
+  return layouts.isOpen ? <LayoutsDialog layouts={layouts} /> : null;
 }
 
 /** The list of templates, shown while it is open ("Insert template"). */

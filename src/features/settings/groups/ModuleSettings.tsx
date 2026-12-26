@@ -7,6 +7,7 @@ import { graphEnabledPreference } from "../../graph/graph-options";
 import { uniqueNoteEnabledPreference } from "../../unique-note/unique-note-options";
 import { formatterEnabledPreference } from "../../formatter/formatter-options";
 import { spellingEnabledPreference } from "../../spelling/spelling-options";
+import { layoutsEnabledPreference } from "../../workspace/layouts/layout-options";
 import { homeEnabledPreference } from "../../home/home-options";
 import { SettingSwitch } from "../../../ui/controls";
 import { Tooltip } from "../../../ui/Tooltip";
@@ -18,6 +19,7 @@ import {
   GraphIcon,
   HomeIcon,
   InteractiveModeIcon,
+  LayoutsIcon,
   SandboxIcon,
   SyncIcon,
   UniqueNoteIcon,
@@ -36,7 +38,7 @@ import type { SettingsGroup } from "./settings-groups";
  * their own in the column (`MODULE_GROUPS`). The history of versions, for
  * a start, the start page, the graph, the daily notes, the unique notes,
  * the templates, the formatting of notes, the spelling, the calendar, the
- * notifications, the sync and the interactive mode. A module with no
+ * saved layouts, the notifications, the sync and the interactive mode. A module with no
  * settings, as the graph, has no button; one still in the
  * making, as the last three, is marked experimental, and cannot be turned
  * on yet.
@@ -57,6 +59,7 @@ export function ModuleSettings({
   const formatter = formatterEnabledPreference.use();
   const spelling = spellingEnabledPreference.use();
   const calendar = calendarEnabledPreference.use();
+  const layouts = layoutsEnabledPreference.use();
   return (
     <Rows>
       <Module
@@ -126,6 +129,13 @@ export function ModuleSettings({
         icon={CalendarIcon}
         enabled={calendar}
         onEnabled={calendarEnabledPreference.set}
+      />
+      <Module
+        name={t("modules.layouts")}
+        about={t("modules.layouts.about")}
+        icon={LayoutsIcon}
+        enabled={layouts}
+        onEnabled={layoutsEnabledPreference.set}
       />
       <Module
         name={t("modules.notifications")}

@@ -34,6 +34,7 @@ export const TOOLBAR_TOOLS: readonly { id: string; label: MessageKey }[] = [
   { id: "dailyNote.open", label: "dailyNote.open" },
   { id: "uniqueNote.new", label: "uniqueNote.new" },
   { id: "randomNote.open", label: "randomNote.open" },
+  { id: "layouts.open", label: "layouts.open" },
   { id: "palette.open", label: "palette.open" },
 ];
 

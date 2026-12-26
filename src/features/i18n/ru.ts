@@ -326,6 +326,22 @@ export const ru: Record<keyof typeof en, Message> = {
   "images.unreadable": "Не удалось прочитать перетащенный файл.",
   "images.web": "Картинка из интернета: {site}",
   "images.webShow": "Показать",
+  "layouts.apply": "Раскладка: {name}",
+  "layouts.delete": "Удалить раскладку",
+  "layouts.empty":
+    "Раскладок пока нет. Назовите текущие вкладки и панели, чтобы потом к ним вернуться.",
+  "layouts.name": "Название текущей раскладки",
+  "layouts.open": "Сохранённые раскладки",
+  "layouts.replace": "Заменить",
+  "layouts.save": "Сохранить",
+  "layouts.tabs": {
+    one: "{count} вкладка",
+    few: "{count} вкладки",
+    many: "{count} вкладок",
+    other: "{count} вкладки",
+  },
+  "layouts.title": "Сохранённые раскладки",
+  "layouts.update": "Сохранить сюда текущую раскладку",
   "linkPreview.empty": "Пустая заметка",
   "linkPreview.missing":
     "Такой заметки пока нет. Нажмите на ссылку, чтобы создать её.",
@@ -375,6 +391,9 @@ export const ru: Record<keyof typeof en, Message> = {
     "Показывается вместо заметок по кнопке в верхней панели и сочетанию клавиш",
   "modules.interactive": "Интерактивный режим",
   "modules.interactive.about": "В разработке: пока недоступен",
+  "modules.layouts": "Раскладки",
+  "modules.layouts.about":
+    "Вкладки и панели, сохранённые под именем: вернуться к ним можно с панели инструментов или из палитры",
   "modules.noVault":
     "Задаётся для каждого хранилища: откройте его, чтобы изменить эти настройки.",
   "modules.notifications": "Уведомления",

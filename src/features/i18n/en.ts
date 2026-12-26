@@ -324,6 +324,17 @@ export const en = {
   "images.unreadable": "The dropped file could not be read.",
   "images.web": "Image from the web: {site}",
   "images.webShow": "Show",
+  "layouts.apply": "Layout: {name}",
+  "layouts.delete": "Delete layout",
+  "layouts.empty":
+    "No layouts yet. Name the tabs and panels as they are now to come back to them later.",
+  "layouts.name": "Name of the current layout",
+  "layouts.open": "Saved layouts",
+  "layouts.replace": "Replace",
+  "layouts.save": "Save",
+  "layouts.tabs": { one: "{count} tab", other: "{count} tabs" },
+  "layouts.title": "Saved layouts",
+  "layouts.update": "Save the current layout here",
   "linkPreview.empty": "Empty note",
   "linkPreview.missing": "No such note yet. Click the link to create it.",
   "linkPreview.notNote": "Not a note: no note is made for this link.",
@@ -370,6 +381,9 @@ export const en = {
     "Shown in place of the notes from the button in the top row and its keys",
   "modules.interactive": "Interactive mode",
   "modules.interactive.about": "In the making: not available yet",
+  "modules.layouts": "Layouts",
+  "modules.layouts.about":
+    "Tabs and panels saved under a name, to come back to from the toolbar or the palette",
   "modules.noVault": "Set for each vault: open one to change these settings.",
   "modules.notifications": "Notifications",
   "modules.notifications.about":

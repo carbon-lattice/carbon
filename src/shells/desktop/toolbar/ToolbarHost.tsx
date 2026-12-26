@@ -3,6 +3,7 @@ import { OPEN_PALETTE } from "../../../features/commands/use-command-palette";
 import { OPEN_RANDOM_NOTE } from "../../../features/random-note/use-random-note";
 import { NEW_UNIQUE_NOTE } from "../../../features/unique-note/use-unique-note";
 import { OPEN_DAILY_NOTE } from "../../../features/daily-notes/use-daily-note";
+import { OPEN_LAYOUTS } from "../../../features/workspace/layouts/use-layouts";
 import { useT } from "../../../features/i18n/i18n";
 import {
   hiddenToolsPreference,
@@ -22,6 +23,7 @@ import {
   DailyNoteIcon,
   DraftsIcon,
   FolderIcon,
+  LayoutsIcon,
   NoteIcon,
   PropertiesIcon,
   RandomNoteIcon,
@@ -111,6 +113,7 @@ export function ToolbarHost({
     ...command(OPEN_DAILY_NOTE, DailyNoteIcon),
     ...command(NEW_UNIQUE_NOTE, UniqueNoteIcon),
     ...command(OPEN_RANDOM_NOTE, RandomNoteIcon),
+    ...command(OPEN_LAYOUTS, LayoutsIcon),
     ...command(OPEN_PALETTE, CommandsIcon),
   ];
   // In the order the user put them in; a tool without a command yet stays

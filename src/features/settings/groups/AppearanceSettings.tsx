@@ -25,6 +25,8 @@ import { FontSettings } from "./FontSettings";
 import { NoteTextSettings } from "./NoteTextSettings";
 import type { SystemFont } from "../fonts";
 import { dailyNotesEnabledPreference } from "../../daily-notes/daily-note-options";
+import { layoutsEnabledPreference } from "../../workspace/layouts/layout-options";
+import { OPEN_LAYOUTS } from "../../workspace/layouts/use-layouts";
 import { OPEN_DAILY_NOTE } from "../../daily-notes/use-daily-note";
 import { uniqueNoteEnabledPreference } from "../../unique-note/unique-note-options";
 import { NEW_UNIQUE_NOTE } from "../../unique-note/use-unique-note";
@@ -56,9 +58,11 @@ export function AppearanceSettings({
   // The tools of a module turned off are left out.
   const dailyNotes = dailyNotesEnabledPreference.use();
   const uniqueNote = uniqueNoteEnabledPreference.use();
+  const layouts = layoutsEnabledPreference.use();
   const off = (id: string) =>
     (!dailyNotes && id === OPEN_DAILY_NOTE) ||
-    (!uniqueNote && id === NEW_UNIQUE_NOTE);
+    (!uniqueNote && id === NEW_UNIQUE_NOTE) ||
+    (!layouts && id === OPEN_LAYOUTS);
   const tools = order.flatMap((id) =>
     TOOLBAR_TOOLS.filter((tool) => tool.id === id && !off(id)),
   );

@@ -87,7 +87,9 @@ export type WorkspaceAction =
   /** A note or folder was renamed or moved. */
   | { type: "moved"; from: string; to: string }
   /** A note or folder was deleted. */
-  | { type: "removed"; path: string };
+  | { type: "removed"; path: string }
+  /** A saved layout takes the place of every tab. */
+  | { type: "restore"; state: WorkspaceState };
 
 /** A pane does not remember more notes than this. */
 export const MAX_HISTORY = 50;
@@ -205,7 +207,30 @@ export function workspaceReducer(
       return rewrite(state, (note) =>
         isWithin(note, action.path) ? null : note,
       );
+
+    case "restore":
+      return withIdsFrom(action.state, state.nextId);
   }
+}
+
+/**
+ * `state` with every id moved up by `by`: put in place of tabs whose ids
+ * are all below `by`, none of its panes is taken for one of theirs.
+ */
+function withIdsFrom(state: WorkspaceState, by: number): WorkspaceState {
+  const moved = (node: LayoutNode): LayoutNode =>
+    node.kind === "pane"
+      ? { ...node, id: node.id + by }
+      : { ...node, id: node.id + by, children: node.children.map(moved) };
+  return {
+    tabs: state.tabs.map((tab) => ({
+      id: tab.id + by,
+      root: moved(tab.root),
+      activePane: tab.activePane + by,
+    })),
+    activeTab: state.activeTab === null ? null : state.activeTab + by,
+    nextId: state.nextId + by,
+  };
 }
 
 function open(

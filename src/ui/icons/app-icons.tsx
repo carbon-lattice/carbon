@@ -60,6 +60,17 @@ export const RandomNoteIcon = createIcon(
   </>,
 );
 
+/** Blocks of several sizes: the saved layouts of tabs and panels. */
+export const LayoutsIcon = createIcon(
+  "LayoutsIcon",
+  <>
+    <rect x="2" y="2" width="5" height="7" rx="1" />
+    <rect x="9" y="2" width="5" height="4" rx="1" />
+    <rect x="9" y="8" width="5" height="6" rx="1" />
+    <rect x="2" y="11" width="5" height="3" rx="1" />
+  </>,
+);
+
 /** A note with a clock on its corner: one named by when it is made. */
 export const UniqueNoteIcon = createIcon(
   "UniqueNoteIcon",
