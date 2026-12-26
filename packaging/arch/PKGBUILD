@@ -23,6 +23,10 @@ depends=(
   'sqlite'
   'webkit2gtk-4.1'
 )
+optdepends=(
+  'gst-plugins-good: audio and video in notes'
+  'gst-libav: H.264 video and AAC audio, as in mp4 and m4a'
+)
 makedepends=(
   'bun'
   'cargo'
