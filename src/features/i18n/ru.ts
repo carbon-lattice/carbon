@@ -17,7 +17,9 @@ export const ru: Record<keyof typeof en, Message> = {
   "browser.title": "Carbon работает как приложение для компьютера",
   "browser.why":
     "Эта страница — его интерфейс без самого приложения: заметки, индекс и окно дают Tauri, а в браузере его нет.",
-  "calendar.soon": "Календарь: скоро",
+  "calendar.nextMonth": "Следующий месяц",
+  "calendar.previousMonth": "Предыдущий месяц",
+  "calendar.today": "Сегодня",
   "color.hex": "Код цвета",
   "color.noRecent": "Здесь появятся выбранные цвета",
   "color.recent": "Недавние",
@@ -354,7 +356,7 @@ export const ru: Record<keyof typeof en, Message> = {
   "mentions.title": "Упоминания без ссылки",
   "modules.calendar": "Календарь",
   "modules.calendar.about":
-    "Заметки каждого дня в календаре. В разработке: пока недоступен",
+    "Ежедневные заметки по месяцам, открывается из верхней панели; клик по дню открывает или создаёт его заметку",
   "modules.dailyNotes": "Ежедневные заметки",
   "modules.dailyNotes.about":
     "Заметка на каждый день с датой в названии; сегодняшняя открывается с панели инструментов",

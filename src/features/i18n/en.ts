@@ -27,7 +27,9 @@ export const en = {
   "browser.title": "Carbon runs as a desktop app",
   "browser.why":
     "This page is its interface without the app around it: notes, the index and the window come from Tauri, which a web browser does not have.",
-  "calendar.soon": "Calendar: coming soon",
+  "calendar.nextMonth": "Next month",
+  "calendar.previousMonth": "Previous month",
+  "calendar.today": "Today",
   "color.hex": "Color code",
   "color.noRecent": "Colors you pick show here",
   "color.recent": "Recent",
@@ -349,7 +351,7 @@ export const en = {
   "mentions.title": "Unlinked mentions",
   "modules.calendar": "Calendar",
   "modules.calendar.about":
-    "The notes of each day on a calendar. In the making: not available yet",
+    "A month of daily notes, opened from the top row; a click on a day opens or creates its note",
   "modules.dailyNotes": "Daily notes",
   "modules.dailyNotes.about":
     "A note for each day, named by its date; today's opens from the toolbar",

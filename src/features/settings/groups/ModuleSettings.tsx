@@ -2,6 +2,7 @@ import { useT } from "../../i18n/i18n";
 import { historyEnabledPreference } from "../../history/history-options";
 import { templatesEnabledPreference } from "../../templates/template-options";
 import { dailyNotesEnabledPreference } from "../../daily-notes/daily-note-options";
+import { calendarEnabledPreference } from "../../calendar/calendar-options";
 import { graphEnabledPreference } from "../../graph/graph-options";
 import { uniqueNoteEnabledPreference } from "../../unique-note/unique-note-options";
 import { formatterEnabledPreference } from "../../formatter/formatter-options";
@@ -37,7 +38,7 @@ import type { SettingsGroup } from "./settings-groups";
  * the templates, the formatting of notes, the spelling, the calendar, the
  * notifications, the sync and the interactive mode. A module with no
  * settings, as the graph, has no button; one still in the
- * making, as the last four, is marked experimental, and cannot be turned
+ * making, as the last three, is marked experimental, and cannot be turned
  * on yet.
  */
 export function ModuleSettings({
@@ -55,6 +56,7 @@ export function ModuleSettings({
   const templates = templatesEnabledPreference.use();
   const formatter = formatterEnabledPreference.use();
   const spelling = spellingEnabledPreference.use();
+  const calendar = calendarEnabledPreference.use();
   return (
     <Rows>
       <Module
@@ -122,8 +124,8 @@ export function ModuleSettings({
         name={t("modules.calendar")}
         about={t("modules.calendar.about")}
         icon={CalendarIcon}
-        experimental
-        enabled={false}
+        enabled={calendar}
+        onEnabled={calendarEnabledPreference.set}
       />
       <Module
         name={t("modules.notifications")}

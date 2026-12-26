@@ -84,6 +84,22 @@ describe("vault.dailyNotes", () => {
     vault.close();
   });
 
+  test("tells which days have a note, by the settings", async () => {
+    const next = new Date(2026, 11, 4);
+    const { vault } = await openVault({
+      "2026-12-04.md": "",
+      "Daily/03.12.2026.md": "",
+    });
+    expect(await vault.dailyNotes.existing([DAY, next])).toEqual([next]);
+    await vault.dailyNotes.setSettings({
+      folder: "Daily",
+      format: "DD.MM.YYYY",
+      template: "",
+    });
+    expect(await vault.dailyNotes.existing([DAY, next])).toEqual([DAY]);
+    vault.close();
+  });
+
   test("starts with the template, {{date}} and {{title}} filled in", async () => {
     const { vault } = await openVault({
       "Templates/Day.md": "# {{title}}\n\nOn {{date}}\n",

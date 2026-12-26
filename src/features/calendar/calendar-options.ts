@@ -1,13 +1,13 @@
 import { preference } from "../settings/preference";
 
 /**
- * Whether the calendar is on, a module in the making: on, its button
- * stands in the top row, greyed out until the calendar is there. For now
- * it cannot be turned on: the settings offer no switch, and a value
- * stored before is not read, so it stays off.
+ * Whether the calendar is on, a module that can be turned off in the
+ * settings: off, its button does not show in the top row. The daily notes
+ * it opens stay as any other.
  */
 export const calendarEnabledPreference = preference<boolean>(
   "carbon.calendar.enabled",
-  false,
-  () => undefined,
+  true,
+  (stored) =>
+    stored === "true" ? true : stored === "false" ? false : undefined,
 );

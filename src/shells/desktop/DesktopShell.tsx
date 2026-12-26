@@ -156,7 +156,7 @@ export function DesktopShell({
   const homeButton = homeEnabledPreference.use() && shownButton("home");
   // The graph's button not while its module is off.
   const graphButton = graphEnabled && !hiddenButtons.includes("graph");
-  // Nor the calendar's, off until it is turned on.
+  // Nor the calendar's.
   const calendarButton =
     calendarEnabledPreference.use() && !hiddenButtons.includes("calendar");
   // Nor the bell, while the notifications are off.
@@ -341,8 +341,7 @@ export function DesktopShell({
           (graphButton || calendarButton || notificationsButton) ? (
             <>
               {graphButton && <GraphButton />}
-              {/* Planned: greyed out until the calendar is there. */}
-              {calendarButton && <CalendarButton />}
+              {calendarButton && <CalendarButton vault={vault} />}
               {notificationsButton && <NotificationsButton />}
             </>
           ) : undefined

@@ -68,6 +68,18 @@ export class DailyNotes {
     return dailyNotePath(await this.settings(), day);
   }
 
+  /** The days of `days` that have a daily note already. */
+  async existing(days: readonly Date[]): Promise<Date[]> {
+    const settings = await this.settings();
+    const { root, fs } = this.context;
+    const found = await Promise.all(
+      days.map((day) =>
+        fs.exists(resolveNewInVault(root, dailyNotePath(settings, day))),
+      ),
+    );
+    return days.filter((_, i) => found[i]);
+  }
+
   /**
    * The daily note of the day `day`, made if it is not there yet: with
    * the text of the template, its fields filled in (`Templates.render`), or
