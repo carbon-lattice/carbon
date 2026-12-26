@@ -13,12 +13,12 @@
     "test": "bun test"
   },
   "devDependencies": {
-    "@types/bun": "^1.4.5"
+    "@types/bun": "^1.5.0"
   },
   "dependencies": {
     "@lezer/highlight": "^1.2.5",
-    "@lezer/markdown": "^1.8.2",
-    "fuzzysort": "^4.0.2",
+    "@lezer/markdown": "^1.8.3",
+    "fuzzysort": "^4.1.0",
     "yaml": "^2.9.1"
   }
 }
