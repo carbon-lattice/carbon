@@ -449,6 +449,88 @@
 }
 
 /*
+ * A PDF: its pages one below another (`features/media/pdf/`). The text over
+ * a page is unseen, there to be selected; pdf.js places each piece of it
+ * and gives its size in these variables.
+ */
+.cb-pdf {
+  position: relative;
+  height: 100%;
+  overflow: auto;
+  padding: 12px;
+  outline: none;
+  background: var(--cb-panel);
+  /* Pages narrower than the view stand in its middle. */
+  text-align: left;
+}
+
+.cb-pdf-page {
+  position: relative;
+  margin: 0 auto 12px;
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--cb-line);
+}
+
+.cb-pdf-page > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.cb-pdf-text {
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  line-height: 1;
+  transform-origin: 0 0;
+}
+
+.cb-pdf-text :is(span, br) {
+  position: absolute;
+  color: transparent;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0 0;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.cb-pdf-text > :not(.markedContent),
+.cb-pdf-text .markedContent span:not(.markedContent) {
+  --font-height: 0;
+  --scale-x: 1;
+  --rotate: 0deg;
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x))
+    scale(var(--min-font-size-inv));
+}
+
+.cb-pdf-text .markedContent {
+  display: contents;
+}
+
+.cb-pdf-text ::selection {
+  color: transparent;
+  background: rgb(0 90 255 / 0.25);
+}
+
+.cb-pdf-link {
+  position: absolute;
+  cursor: pointer;
+}
+
+/* What a file that cannot be shown or played leaves in its place. */
+.cb-unplayable {
+  margin: 0;
+  padding: 8px 12px;
+  color: var(--cb-faint);
+  background: var(--cb-bg);
+}
+
+/*
  * A note on paper (`editor/export/paper.ts`): out of sight on the screen,
  * the only thing there is when the page is printed.
  */

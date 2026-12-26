@@ -1,5 +1,6 @@
 import {
   fragmentRange,
+  linkedFile,
   linksToFile,
   noteBlocks,
   readFrontmatter,
@@ -7,10 +8,12 @@ import {
   type TreeNode,
   type Vault,
 } from "@carbon-lattice/core";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { t } from "../../i18n/i18n";
 import { useWorkspace } from "../../workspace/workspace";
 import type { LinkHost } from "./link-completion";
+import { opensInTab } from "../../media/media-file";
+import { mediaUrl, readMedia } from "../../media/media-source";
 import { previewMarkdown } from "./link-preview";
 import { errorText } from "../../i18n/error-text";
 import { titleOf } from "../../../lib/paths";
@@ -31,8 +34,22 @@ export function useNoteLinks(vault: Vault, path: NotePath): NoteLinks {
   const { open } = useWorkspace();
   const [error, setError] = useState<string | null>(null);
 
-  const host = useMemo<LinkHost>(
-    () => ({
+  // The files embedded in the note, one address for each while it is open.
+  const urls = useRef(new Map<string, Promise<string>>());
+  useEffect(() => {
+    const cache = urls.current;
+    return () => {
+      for (const url of cache.values()) {
+        url.then(URL.revokeObjectURL, () => {});
+      }
+      cache.clear();
+    };
+  }, [vault, path]);
+
+  const host = useMemo<LinkHost>(() => {
+    const fileOf = async (target: string) =>
+      opensInTab(target) ? linkedFile(await vault.tree(), path, target) : null;
+    return {
       // The tree is listed once and reused while nothing changes.
       notes: async () => notesIn(await vault.tree()),
       // While the index opens, links are suggested by name alone.
@@ -48,8 +65,10 @@ export function useNoteLinks(vault: Vault, path: NotePath): NoteLinks {
       },
       missing: async (targets) => {
         const found = await Promise.all(
-          targets.map((target) =>
-            vault.links.resolve(path, { kind: "wiki", target }),
+          targets.map(
+            async (target) =>
+              (await vault.links.resolve(path, { kind: "wiki", target })) ??
+              fileOf(target),
           ),
         );
         return new Set(targets.filter((_, i) => found[i] === null));
@@ -94,12 +113,36 @@ export function useNoteLinks(vault: Vault, path: NotePath): NoteLinks {
           markdown: previewMarkdown(shown),
         };
       },
+      file: async (target) => {
+        const file = await fileOf(target);
+        if (file === null) return null;
+        return {
+          path: file,
+          bytes: () => readMedia(vault, file),
+          url: () => {
+            let url = urls.current.get(file);
+            if (url === undefined) {
+              url = mediaUrl(vault, file);
+              urls.current.set(file, url);
+              // Not kept: it may be read the next time.
+              url.catch(() => urls.current.delete(file));
+            }
+            return url;
+          },
+        };
+      },
       follow: (link, options) => {
         // The index can take a moment during the startup scan: the note
         // opens once it is found.
         vault.links.follow(path, link).then(
-          (followed) => {
+          async (followed) => {
             if (followed === null) {
+              const file = await fileOf(link.target).catch(() => null);
+              if (file !== null) {
+                setError(null);
+                open(file, options);
+                return;
+              }
               setError(
                 linksToFile(link)
                   ? t("links.notNote", { target: link.target })
@@ -128,9 +171,8 @@ export function useNoteLinks(vault: Vault, path: NotePath): NoteLinks {
           },
         );
       },
-    }),
-    [vault, path, open],
-  );
+    };
+  }, [vault, path, open]);
 
   return { host, error, dismissError: () => setError(null) };
 }

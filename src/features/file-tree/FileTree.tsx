@@ -19,7 +19,7 @@ import { RowTooltip } from "./RowTooltip";
 import { useT } from "../i18n/i18n";
 import { canBookmark, type BookmarksView } from "../bookmarks/use-bookmarks";
 import { log } from "../log/log";
-import { imageTypeOf } from "../image/image-file";
+import { opensInTab } from "../media/media-file";
 import { DisclosureChevron } from "../../ui/DisclosureChevron";
 import { TreeMenu } from "./TreeMenu";
 import { TreeNotice } from "./TreeNotice";
@@ -421,8 +421,7 @@ export function FileTree({
           onOpen={
             menuTarget !== null &&
             !tree.picked.has(menuTarget.path) &&
-            (menuTarget.kind === "note" ||
-              imageTypeOf(menuTarget.path) !== null)
+            (menuTarget.kind === "note" || opensInTab(menuTarget.path))
               ? (target) => tree.openAt(menuTarget, target)
               : undefined
           }

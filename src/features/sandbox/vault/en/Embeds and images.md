@@ -20,4 +20,18 @@ Click an image to see it on its own and zoom in; the buttons in its corner show 
 
 Text can also go round an image: see [[Text around images]].
 
+## PDF, audio and video
+
+The same exclamation mark shows a file of the vault. Drop one on a note, and Carbon writes this itself. A click on the name opens the file in a tab.
+
+![[sample.pdf]]
+
+`#page=2` opens a PDF at that page, `#t=30` a recording at that second.
+
+![[chime.ogg]]
+
+A number after `|` is the width of a video or an image:
+
+![[colours.webm|320]]
+
 Next: [[Text around images]].

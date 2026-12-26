@@ -25,6 +25,7 @@ export {
   attachmentLink,
   ATTACHMENTS_FOLDER,
   DEFAULT_ATTACHMENT_LOCATION,
+  linkedFile,
 } from "./vault/attachments";
 export type { AttachmentLocation, Attachments } from "./vault/attachments";
 export {

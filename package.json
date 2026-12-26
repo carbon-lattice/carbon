@@ -61,6 +61,7 @@
     "hunspell-wasm": "0.3.0",
     "katex": "0.19.1",
     "mermaid": "12.4.1",
+    "pdfjs-dist": "6.5.438",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "sigma": "4.0.6"

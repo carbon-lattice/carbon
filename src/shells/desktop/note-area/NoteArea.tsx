@@ -10,8 +10,8 @@ import {
   type ReactNode,
 } from "react";
 import { NoteEditor } from "../../../features/editor/NoteEditor";
-import { ImageView } from "../../../features/image/ImageView";
-import { imageTypeOf } from "../../../features/image/image-file";
+import { FileView } from "../../../features/media/FileView";
+import { fileTypeOf } from "../../../features/media/media-file";
 import { useNoteMode } from "../../../features/editor/header/use-note-mode";
 import { OutlinePanel } from "../../../features/outline/OutlinePanel";
 import {
@@ -262,6 +262,7 @@ export function NoteArea({
   const renderPane = (pane: PaneInfo) => {
     const index = workspace.panes.findIndex((p) => p.id === pane.id);
     const active = pane.id === workspace.activePaneId;
+    const file = fileTypeOf(pane.path);
     const history = (
       <HistoryButtons
         canGoBack={pane.canGoBack}
@@ -280,10 +281,11 @@ export function NoteArea({
         onMouseDownCapture={() => workspace.focusPane(pane.id)}
         onFocusCapture={() => workspace.focusPane(pane.id)}
       >
-        {imageTypeOf(pane.path) !== null ? (
+        {file !== null ? (
           <div className="min-h-0 flex-1">
-            <ImageView
+            <FileView
               key={pane.path}
+              kind={file.kind}
               vault={vault}
               path={pane.path}
               history={history}

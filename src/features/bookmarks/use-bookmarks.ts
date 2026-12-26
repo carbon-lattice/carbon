@@ -2,7 +2,7 @@ import type { Vault } from "@carbon-lattice/core";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useCommands } from "../commands/commands";
 import { useT } from "../i18n/i18n";
-import { imageTypeOf } from "../image/image-file";
+import { opensInTab } from "../media/media-file";
 import { useWorkspace } from "../workspace/workspace";
 import { errorText } from "../i18n/error-text";
 
@@ -19,11 +19,12 @@ export interface BookmarksView {
 }
 
 /**
- * Only what opens in a tab can be a bookmark: a note or an image. A
+ * Only what opens in a tab can be a bookmark: a note, an image, a
+ * PDF, an audio or a video. A
  * folder is found in the tree.
  */
 export function canBookmark(path: string): boolean {
-  return /\.md$/i.test(path) || imageTypeOf(path) !== null;
+  return /\.md$/i.test(path) || opensInTab(path);
 }
 
 /**

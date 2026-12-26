@@ -62,7 +62,8 @@
     ],
     "linux": {
       "deb": {
-        "section": "text"
+        "section": "text",
+        "recommends": ["gstreamer1.0-plugins-good", "gstreamer1.0-libav"]
       },
       "appimage": {
         "bundleMediaFramework": false

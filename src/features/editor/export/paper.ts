@@ -6,6 +6,7 @@ import type { ImageHost } from "../images/image-host";
 import { linkHost, type LinkHost } from "../links/link-completion";
 import { readingView } from "../links/reading-view";
 import { listGuides } from "../live-preview/list-guides";
+import { onPaper } from "./on-paper";
 import { embedPreview } from "../live-preview/live-preview-embed";
 
 /*
@@ -52,6 +53,7 @@ export async function printNote(note: PaperNote): Promise<void> {
     embedPreview,
     linkHost.of(note.links),
     calloutsOpen.of(true),
+    onPaper.of(true),
     listGuidesPreference.get() ? listGuides : [],
   ]);
   try {

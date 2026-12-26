@@ -6,9 +6,11 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { t } from "../../i18n/i18n";
 import { imageEndingOf, imageTypeOf } from "../../image/image-file";
+import { opensInTab } from "../../media/media-file";
 import { measureImagesOf } from "./image-sizes";
 import { type ImageHost, type ImageSizes, type ShownImage } from "./image-host";
 import { errorText } from "../../i18n/error-text";
+import { nameOf } from "../../../lib/paths";
 
 export interface NoteImages {
   host: ImageHost;
@@ -77,10 +79,10 @@ export function useNoteImages(
   }, [vault, path]);
 
   const host = useMemo<ImageHost>(() => {
-    /** Runs a save; resolves with the address to write in the note. */
+    /** Runs a save; resolves with the Markdown that shows the file. */
     async function saved(save: () => Promise<string>): Promise<string> {
       try {
-        const link = attachmentLink(path, await save());
+        const link = markdownFor(path, await save());
         setError(null);
         return link;
       } catch (reason) {
@@ -153,6 +155,18 @@ export function useNoteImages(
     shown,
     closeShown: () => setShown(null),
   };
+}
+
+/**
+ * What shows the file at `file` in the note at `note`: an image as Markdown
+ * has it, a PDF, an audio or a video as an embed, which Markdown has no
+ * way to write. A name that a wiki link cannot hold gives a plain link.
+ */
+export function markdownFor(note: NotePath, file: string): string {
+  const address = attachmentLink(note, file);
+  if (imageTypeOf(file) !== null || !opensInTab(file)) return `![](${address})`;
+  if (!/[[\]|#^]/.test(file)) return `![[${file}]]`;
+  return `[${nameOf(file).replace(/[[\]]/g, "\\$&")}](${address})`;
 }
 
 /**

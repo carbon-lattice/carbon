@@ -16,16 +16,15 @@ import {
   type DecorationSet,
 } from "@codemirror/view";
 import { linkHost } from "../links/link-completion";
-import type { PreviewedLink } from "../links/link-preview";
 import { noteSize } from "../editor-theme";
-import { EmbedWidget, linkOf } from "./embed-widget";
+import { EmbedWidget, linkOf, type EmbeddedLink } from "./embed-widget";
 
 /** An embed alone on its line, as the field keeps it. */
 interface LineEmbed {
   /** The line, from its start to its end. */
   from: number;
   to: number;
-  link: PreviewedLink;
+  link: EmbeddedLink;
 }
 
 interface EmbedLines {

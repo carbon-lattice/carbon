@@ -284,6 +284,8 @@ export function noteExtensions(
       preview: (link) =>
         latest.current.links?.preview(link) ??
         Promise.reject(new Error("No preview here")),
+      file: (target) =>
+        latest.current.links?.file(target) ?? Promise.resolve(null),
       follow: (link, options) => latest.current.links?.follow(link, options),
     }),
     tagHost.of({

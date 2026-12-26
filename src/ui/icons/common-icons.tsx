@@ -13,6 +13,12 @@ export const CloseIcon = createIcon(
   { strokeWidth: 1.5 },
 );
 
+/** A plus: zooms in. */
+export const PlusIcon = createIcon("PlusIcon", <path d="M8 3.5v9M3.5 8h9" />);
+
+/** A minus: zooms out. */
+export const MinusIcon = createIcon("MinusIcon", <path d="M3.5 8h9" />);
+
 /** A tick: the chosen item of a menu, saved, copied. */
 export const CheckIcon = createIcon(
   "CheckIcon",

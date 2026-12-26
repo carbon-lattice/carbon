@@ -1,4 +1,6 @@
+import { matchKey } from "../links/resolve";
 import type { NotePath } from "../types";
+import type { TreeNode } from "./tree";
 import { CONFIG_FILE, readVaultConfig, writeVaultConfig } from "./config";
 import { makeFolders, type VaultContext } from "./entries";
 import {
@@ -46,6 +48,12 @@ export class Attachments {
   async read(path: string): Promise<Uint8Array> {
     const { root, fs } = this.context;
     return fs.readBytes(resolveInVault(root, path));
+  }
+
+  /** The size of a file of the vault, in bytes. */
+  async size(path: string): Promise<number> {
+    const { root, fs } = this.context;
+    return (await fs.stat(resolveInVault(root, path))).size;
   }
 
   /**
@@ -139,6 +147,42 @@ export class Attachments {
     }
     return null;
   }
+}
+
+/**
+ * The file that is not a note that `[[target]]` or `![[target]]` names in
+ * the note at `note`, or `null`: at that path from the vault root, then
+ * from the folder of the note, then, as for notes, by the end of its path,
+ * the shortest first. Case does not matter.
+ */
+export function linkedFile(
+  tree: readonly TreeNode[],
+  note: NotePath,
+  target: string,
+): string | null {
+  const name = normalize(target.trim());
+  if (name === null || name === "") return null;
+  const wanted = matchKey(name);
+  const beside = normalize(`${folderOf(note)}/${target.trim()}`);
+  const files: string[] = [];
+  const walk = (nodes: readonly TreeNode[]) => {
+    for (const node of nodes) {
+      if (node.kind === "folder") walk(node.children);
+      else if (
+        node.kind === "file" &&
+        `/${matchKey(node.path)}`.endsWith(`/${wanted}`)
+      ) {
+        files.push(node.path);
+      }
+    }
+  };
+  walk(tree);
+  const at = (path: string | null) =>
+    path === null
+      ? undefined
+      : files.find((file) => matchKey(file) === matchKey(path));
+  files.sort((a, b) => a.length - b.length || (a < b ? -1 : 1));
+  return at(name) ?? at(beside) ?? files[0] ?? null;
 }
 
 /**

@@ -13,14 +13,14 @@ export interface ImageHost {
    */
   load(target: string): Promise<string | null>;
   /**
-   * Saves an image that was pasted or dropped. Resolves with the address
-   * to write in the note.
+   * Saves an image, or another file a note can show, that was pasted or
+   * dropped. Resolves with the Markdown that shows it.
    */
   save(file: File): Promise<string>;
   /**
-   * Saves an image that was dropped as a path: some systems give a file
+   * Saves one that was dropped as a path: some systems give a file
    * dragged from the file manager as its absolute path, not its content.
-   * Resolves with the address to write in the note.
+   * Resolves with the Markdown that shows it.
    */
   importFile(path: string): Promise<string>;
   /** Tells the user why something dropped on the note was not taken. */

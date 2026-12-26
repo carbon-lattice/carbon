@@ -9,16 +9,21 @@ import { linkHost, type LinkHost } from "../links/link-completion";
 import type { LinkPreview, PreviewedLink } from "../links/link-preview";
 import { calloutsOpen } from "../folding/callout-folds";
 import { imageHost } from "../images/image-host";
+import { fileTypeOf } from "../../media/media-file";
+import { drawFile } from "./embed-file";
 import { readingView, setReadingText } from "../links/reading-view";
 
 /** What each editor last showed for an embed, so a redraw does not blink. */
 const shown = new WeakMap<EditorView, Map<string, LinkPreview>>();
 
+/** A link with what is written after "|": the size of an image or a video. */
+export type EmbeddedLink = PreviewedLink & { alias: string | null };
+
 /** The target and the heading of a wiki link, as the core reads them. */
 export function linkOf(
   node: SyntaxNode,
   slice: (from: number, to: number) => string,
-): PreviewedLink {
+): EmbeddedLink {
   const part = (name: string) => {
     const child = node.getChild(name);
     const value = child === null ? "" : slice(child.from, child.to).trim();
@@ -28,6 +33,7 @@ export function linkOf(
     kind: "wiki",
     target: part("WikiLinkTarget") ?? "",
     fragment: part("WikiLinkFragment"),
+    alias: part("WikiLinkAlias"),
   };
 }
 
@@ -35,18 +41,18 @@ export function linkOf(
  * What an embed widget draws: the `whole` box, its bar and the note, or
  * only the note `under` its line, which is the bar while it is edited.
  */
-type EmbedPart = "whole" | "under";
+export type EmbedPart = "whole" | "under";
 
 export class EmbedWidget extends WidgetType {
   constructor(
-    private readonly link: PreviewedLink,
+    private readonly link: EmbeddedLink,
     private readonly part: EmbedPart,
   ) {
     super();
   }
 
   private get key(): string {
-    return `${this.link.target}#${this.link.fragment ?? ""}`;
+    return `${this.link.target}#${this.link.fragment ?? ""}|${this.link.alias ?? ""}`;
   }
 
   eq(other: EmbedWidget): boolean {
@@ -58,6 +64,13 @@ export class EmbedWidget extends WidgetType {
     box.className = "cm-embed";
     const host = view.state.facet(linkHost);
     if (host === null) return box;
+
+    const file = fileTypeOf(this.link.target);
+    if (file !== null) {
+      const { link, part, key } = this;
+      embeds.set(box, drawFile(view, host, box, { link, part, key, ...file }));
+      return box;
+    }
 
     const cache = shown.get(view) ?? new Map<string, LinkPreview>();
     shown.set(view, cache);
@@ -203,26 +216,34 @@ class Embed {
       });
       return;
     }
-    const view = this.view;
-    if (view.state.readOnly) return;
-    event.preventDefault();
-    let at: number;
-    try {
-      at = view.posAtDOM(this.box);
-    } catch {
-      return;
-    }
-    // After the link: from the start of the widget to its end.
-    const end = view.state.doc.lineAt(at).to;
-    const link = view.state.sliceDoc(at, end).match(/^!?\[\[[^\]]*\]\]/);
-    view.dispatch({
-      selection: { anchor: link === null ? at : at + link[0].length },
-    });
-    view.focus();
+    editEmbed(this.view, this.box, event);
   }
 
   destroy(): void {
     this.note?.destroy();
     this.note = null;
   }
+}
+
+/** Puts the cursor after the embed drawn in `box`: its Markdown shows. */
+export function editEmbed(
+  view: EditorView,
+  box: HTMLElement,
+  event: MouseEvent,
+): void {
+  if (view.state.readOnly) return;
+  event.preventDefault();
+  let at: number;
+  try {
+    at = view.posAtDOM(box);
+  } catch {
+    return;
+  }
+  // After the link: from the start of the widget to its end.
+  const end = view.state.doc.lineAt(at).to;
+  const link = view.state.sliceDoc(at, end).match(/^!?\[\[[^\]]*\]\]/);
+  view.dispatch({
+    selection: { anchor: link === null ? at : at + link[0].length },
+  });
+  view.focus();
 }

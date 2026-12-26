@@ -3,6 +3,8 @@ import {
   attachmentFolder,
   attachmentLink,
   contentHash,
+  linkedFile,
+  type TreeNode,
   Vault,
 } from "../src/index";
 import { createMemoryPlatform } from "./fakes";
@@ -317,5 +319,48 @@ describe('the "tree" event', () => {
       contentHash("# Inbox"),
     );
     expect(count).toBe(0);
+  });
+});
+
+describe("linkedFile", () => {
+  const file = (path: string): TreeNode => ({
+    kind: "file",
+    name: path.slice(path.lastIndexOf("/") + 1),
+    path,
+  });
+  const tree: TreeNode[] = [
+    {
+      kind: "folder",
+      name: "a",
+      path: "a",
+      children: [
+        file("a/Paper.pdf"),
+        {
+          kind: "folder",
+          name: "b",
+          path: "a/b",
+          children: [file("a/b/x.mp3")],
+        },
+        { kind: "note", name: "n.md", path: "a/n.md" },
+      ],
+    },
+    file("x.mp3"),
+    file("100%25.pdf"),
+  ];
+
+  test("by its name alone, wherever it is, whatever the case", () => {
+    expect(linkedFile(tree, "n.md", "paper.PDF")).toBe("a/Paper.pdf");
+    expect(linkedFile(tree, "n.md", "100%25.pdf")).toBe("100%25.pdf");
+  });
+
+  test("the path from the root first, then the end of a path", () => {
+    expect(linkedFile(tree, "a/b/n.md", "x.mp3")).toBe("x.mp3");
+    expect(linkedFile(tree, "n.md", "b/x.mp3")).toBe("a/b/x.mp3");
+  });
+
+  test("null for a note, a part of a name and nothing", () => {
+    for (const target of ["n.md", "aper.pdf", "none.pdf", "", "../x.mp3"]) {
+      expect(linkedFile(tree, "n.md", target)).toBeNull();
+    }
   });
 });

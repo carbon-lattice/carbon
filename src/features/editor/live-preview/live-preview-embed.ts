@@ -109,6 +109,24 @@ export const embedPreview = [
     },
     ".cm-embed-body": { padding: "8px 12px" },
     ".cm-embed-empty": { color: "var(--cb-faint)" },
+    ".cm-embed-page": {
+      marginLeft: "auto",
+      flexShrink: "0",
+      color: "var(--cb-faint)",
+      fontWeight: "400",
+      fontVariantNumeric: "tabular-nums",
+    },
+    // An image is shown bare, as one written in Markdown.
+    ".cm-embed.cm-embed-bare": { border: "none", borderRadius: "0" },
+    ".cm-embed-image img, .cm-embed-video video": {
+      display: "block",
+      maxWidth: "100%",
+    },
+    ".cm-embed-video": { backgroundColor: "#000" },
+    ".cm-embed-video video": { margin: "0 auto", maxHeight: "70vh" },
+    ".cm-embed-audio": { padding: "8px 12px" },
+    ".cm-embed-audio audio": { display: "block", width: "100%" },
+    ".cm-embed-pdf": { height: "min(560px, 75vh)" },
     ".cm-embed-missing": {
       display: "inline-block",
       padding: "1px 6px",

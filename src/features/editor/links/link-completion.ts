@@ -29,6 +29,14 @@ import {
 } from "../formatting/markdown-completion";
 import { titleOf } from "../../../lib/paths";
 
+/** A file of the vault that an embed shows. */
+export interface LinkedFile {
+  path: string;
+  bytes(): Promise<Uint8Array>;
+  /** An address of its content, kept for as long as the note is open. */
+  url(): Promise<string>;
+}
+
 /** What the editor needs to suggest notes to link to, and to follow links. */
 export interface LinkHost {
   /** Every note of the vault. */
@@ -64,6 +72,11 @@ export interface LinkHost {
   onIndexChange(listener: () => void): () => void;
   /** What a hover over a link of the current note shows. */
   preview(link: PreviewedLink): Promise<LinkPreview>;
+  /**
+   * The file that is not a note that `![[target]]` shows in the current
+   * note, `null` if there is none.
+   */
+  file(target: string): Promise<LinkedFile | null>;
   /**
    * Opens the note a link of the current note points to, at the heading
    * or the block its fragment names.

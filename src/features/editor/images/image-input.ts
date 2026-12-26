@@ -1,10 +1,10 @@
 /*
- * Images pasted or dropped into a note: saved into the vault, with a link
- * written where they went.
+ * Images, and the other files a note can show, pasted or dropped into it:
+ * saved into the vault, with what shows them written where they went.
  */
 import { EditorView, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import { t } from "../../i18n/i18n";
-import { imageTypeOf } from "../../image/image-file";
+import { opensInTab } from "../../media/media-file";
 import { imageHost } from "./image-host";
 
 /**
@@ -38,7 +38,7 @@ export const imageInput = [
           const host = view.state.facet(imageHost);
           if (view.state.readOnly) return false;
           const images = [...(event.clipboardData?.files ?? [])].filter(
-            (file) => isImage(file.name, file.type),
+            (file) => isShown(file.name, file.type),
           );
           if (host === null || images.length === 0) return false;
           event.preventDefault();
@@ -75,17 +75,17 @@ export const imageInput = [
 
           const saves = [
             ...dropped.files
-              .filter((file) => isImage(file.name, file.type))
+              .filter((file) => isShown(file.name, file.type))
               .map((file) => () => host.save(file)),
             ...dropped.paths
-              .filter((path) => isImage(path))
+              .filter((path) => isShown(path))
               .map((path) => () => host.importFile(path)),
           ];
           if (saves.length === 0) {
             host.refuse(
               dropped.files.length + dropped.paths.length === 0
                 ? t("images.unreadable")
-                : t("images.onlyImages"),
+                : t("images.notShown"),
             );
             return true;
           }
@@ -101,9 +101,12 @@ export const imageInput = [
   ),
 ];
 
-/** Some systems give a dropped file no type: its name decides then. */
-function isImage(name: string, type = ""): boolean {
-  return type.startsWith("image/") || imageTypeOf(name) !== null;
+/**
+ * Whether a note can show the file: an image, a PDF, an audio or a video.
+ * Some systems give a dropped file no type: its name decides then.
+ */
+function isShown(name: string, type = ""): boolean {
+  return type.startsWith("image/") || opensInTab(name);
 }
 
 /**
@@ -124,7 +127,7 @@ function filePathsIn(text: string): { paths: string[]; only: boolean } {
       } catch {
         // Not an address after all: skip it.
       }
-    } else if (/^(\/|[A-Za-z]:[\\/])/.test(line) && isImage(line)) {
+    } else if (/^(\/|[A-Za-z]:[\\/])/.test(line) && isShown(line)) {
       // A bare path, as some file managers give it.
       paths.push(line.replaceAll("\\", "/"));
     }
@@ -190,13 +193,13 @@ async function replaceDroppedPaths(
   ) {
     return;
   }
-  const images = dropped.paths.filter((path) => isImage(path));
+  const images = dropped.paths.filter((path) => isShown(path));
   view.dispatch({
     changes: { from: dropped.from, to: dropped.to },
     selection: { anchor: dropped.from },
   });
   if (images.length === 0) {
-    host.refuse(t("images.onlyImages"));
+    host.refuse(t("images.notShown"));
     return;
   }
   const saved = await insertImages(
@@ -220,9 +223,9 @@ async function insertImages(
 ): Promise<number> {
   let saved = 0;
   for (const save of saves) {
-    let target: string;
+    let text: string;
     try {
-      target = await save();
+      text = await save();
     } catch {
       // The host has told the user; the next image may still work.
       continue;
@@ -230,7 +233,6 @@ async function insertImages(
     saved++;
     // The cursor may have moved while the image was being saved.
     const at = view.state.selection.main.head;
-    const text = `![](${target})`;
     view.dispatch({
       changes: { from: at, insert: text },
       selection: { anchor: at + text.length },

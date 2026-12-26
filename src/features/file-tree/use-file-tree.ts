@@ -2,7 +2,7 @@ import { DRAFTS_FOLDER, type TreeNode, type Vault } from "@carbon-lattice/core";
 import { useTreeListing } from "./use-tree-listing";
 import { useTreeHistory, type Undoable } from "./tree-history";
 import { useMemo, useState } from "react";
-import { imageTypeOf } from "../image/image-file";
+import { opensInTab } from "../media/media-file";
 import { deleteToPreference } from "../trash/delete-to";
 import {
   findNode,
@@ -541,8 +541,9 @@ export function useFileTree(
     selectTo,
     activate(node, newTab = false) {
       selectOnly(node.path);
-      // A note opens in the editor, an image in a view of its own.
-      if (node.kind === "note" || imageTypeOf(node.path) !== null) {
+      // A note opens in the editor, a file the app shows in a view of its
+      // own.
+      if (node.kind === "note" || opensInTab(node.path)) {
         active.open(node.path, { target: newTab ? "newTab" : "here" });
       } else if (node.kind === "folder") {
         if (expanded.has(node.path)) collapse(node.path);

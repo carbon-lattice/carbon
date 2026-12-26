@@ -1,9 +1,9 @@
 import type { Vault } from "@carbon-lattice/core";
 import { useEffect, useState, type ReactNode } from "react";
-import { useT } from "../i18n/i18n";
 import { imageTypeOf } from "./image-file";
 import { FittedImage } from "./FittedImage";
-import { Tooltip } from "../../ui/Tooltip";
+import { FileBar } from "../media/FileBar";
+import { FileFailure } from "../media/FileFailure";
 import { errorText } from "../i18n/error-text";
 
 type Loaded =
@@ -25,7 +25,6 @@ export function ImageView({
   /** Back and forward, at the start of the bar above the image. */
   history?: ReactNode;
 }) {
-  const t = useT();
   const [image, setImage] = useState<Loaded>({ status: "loading" });
 
   useEffect(() => {
@@ -52,25 +51,13 @@ export function ImageView({
 
   return (
     <div className="flex h-full flex-col">
-      <header className="flex h-11 shrink-0 items-center gap-1 border-b border-line px-1.5">
-        {history}
-        <Tooltip label={path}>
-          <span className="min-w-0 flex-1 truncate px-2 text-muted">
-            {path}
-          </span>
-        </Tooltip>
-      </header>
+      <FileBar path={path} history={history} />
       <div className="min-h-0 flex-1">
         {image.status === "ready" && (
           <FittedImage url={image.url} alt={path} zoomable />
         )}
         {image.status === "error" && (
-          <p
-            role="alert"
-            className="flex h-full items-center justify-center px-8 text-center text-danger"
-          >
-            {t("start.couldNotOpen", { root: path, reason: image.message })}
-          </p>
+          <FileFailure path={path} message={image.message} />
         )}
       </div>
     </div>
