@@ -24,6 +24,7 @@ import { DisclosureChevron } from "../../ui/DisclosureChevron";
 import { TreeMenu } from "./TreeMenu";
 import { TreeNotice } from "./TreeNotice";
 import { handleTreeKey } from "./tree-keys";
+import { openClickPreference } from "./open-click";
 import { useTreeCommands } from "./use-tree-commands";
 import { useTreeDrag } from "./use-tree-drag";
 import { useDeselectOutside } from "./use-deselect-outside";
@@ -46,10 +47,10 @@ const LIST_PADDING = 8;
 const INDENT = 14;
 
 /**
- * The file tree of the sidebar. Works with the mouse (a click selects a
- * row, a double click opens a note, a folder opens
- * or closes with one; drag to move, the right button for a menu of what
- * can be done) and with the keyboard
+ * The file tree of the sidebar. Works with the mouse (a click opens a
+ * note, or only selects it while the settings ask for a double one,
+ * `openClickPreference`; a folder opens or closes with one; drag to move,
+ * the right button for a menu of what can be done) and with the keyboard
  * alone: arrows, Enter, F2, Delete, Ctrl+X or Ctrl+C then Ctrl+V to move
  * or copy, Ctrl+Z to take back the last move, rename or copy, and
  * Ctrl+Shift+Z or Ctrl+Y to make it again.
@@ -82,6 +83,7 @@ export function FileTree({
 }) {
   const t = useT();
   const tree = useFileTree(vault, scope);
+  const openClick = openClickPreference.use();
   useTreeCommands(tree, scope, onReveal);
   const { viewportRef, onScroll, first, end, totalHeight, scrollToIndex } =
     useVirtualRows(tree.rows.length, ROW_STEP, LIST_PADDING);
@@ -209,15 +211,17 @@ export function FileTree({
         } ${node.kind === "file" ? "text-muted" : ""}`}
         style={{ ...indent, height: ROW_HEIGHT }}
         onClick={(event) => {
-          // A click selects; a note opens with a double click, or in a
-          // new tab with Ctrl. A folder opens or closes at once.
+          // A note opens with a click or a double one, as the settings
+          // say, or in a new tab with Ctrl. A folder opens or closes at
+          // once.
           if (event.shiftKey) tree.selectTo(node.path);
           else if (event.ctrlKey || event.metaKey) tree.activate(node, true);
-          else if (isFolder) tree.activate(node);
+          else if (isFolder || openClick === "single") tree.activate(node);
           else tree.select(node.path);
         }}
         onDoubleClick={(event) => {
           if (
+            openClick === "double" &&
             !isFolder &&
             !event.shiftKey &&
             !event.ctrlKey &&

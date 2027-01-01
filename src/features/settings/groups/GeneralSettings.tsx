@@ -6,6 +6,7 @@ import {
   type LanguageSetting,
   type MessageKey,
 } from "../../i18n/i18n";
+import { OPEN_CLICKS, openClickPreference } from "../../file-tree/open-click";
 import { DELETE_TO, deleteToPreference } from "../../trash/delete-to";
 import { Tooltip } from "../../../ui/Tooltip";
 import { SettingSelect, SettingSwitch } from "../../../ui/controls";
@@ -41,6 +42,7 @@ const LANGUAGE_LABELS: Record<LanguageSetting, MessageKey> = {
 export function GeneralSettings({ help }: { help: Help }) {
   const t = useT();
   const language = languagePreference.use();
+  const openClick = openClickPreference.use();
   const deleteTo = deleteToPreference.use();
   const checkAtStart = checkAtStartPreference.use();
   const canCheck = useCanCheckForUpdates();
@@ -56,6 +58,17 @@ export function GeneralSettings({ help }: { help: Help }) {
               label: t(LANGUAGE_LABELS[value]),
             }))}
             onChange={languagePreference.set}
+          />
+        </Row>
+        <Row label={t("settings.openClick")}>
+          <SettingSelect
+            label={t("settings.openClick")}
+            value={openClick}
+            items={OPEN_CLICKS.map(({ value, label }) => ({
+              value,
+              label: t(label),
+            }))}
+            onChange={openClickPreference.set}
           />
         </Row>
         <Row label={t("settings.deleteTo")}>
