@@ -8,6 +8,7 @@ import {
 import {
   Decoration,
   EditorView,
+  MatchDecorator,
   ViewPlugin,
   type DecorationSet,
   type ViewUpdate,
@@ -15,6 +16,36 @@ import {
 
 /** The width before the text of each list line, in pixels, by line start. */
 type Hangs = ReadonlyMap<number, number>;
+
+/** The indent of a list line, where there is a tab in it. */
+export const TABBED_INDENT = /^[ \t]*\t[ \t]*(?=(?:[-*+]|\d+[.)])[ \t])/g;
+
+const tabbedIndent = new MatchDecorator({
+  regexp: TABBED_INDENT,
+  decoration: Decoration.mark({ class: "cm-list-tabs" }),
+});
+
+/**
+ * Keeps the tabs before a list mark as wide wherever the line is drawn. A
+ * tab ends at the next stop, counted from the edge of the text: the line
+ * drawn back by what was measured would change the width of its tab, the
+ * next measure would differ, and the item would move at every click. In a
+ * block of its own, the stops are counted from the start of the line.
+ */
+const steadyTabs = ViewPlugin.fromClass(
+  class {
+    decorations: DecorationSet;
+
+    constructor(view: EditorView) {
+      this.decorations = tabbedIndent.createDeco(view);
+    }
+
+    update(update: ViewUpdate) {
+      this.decorations = tabbedIndent.updateDeco(update, this.decorations);
+    }
+  },
+  { decorations: (plugin) => plugin.decorations },
+);
 
 const setHangs = StateEffect.define<Hangs>();
 
@@ -29,6 +60,7 @@ const setHangs = StateEffect.define<Hangs>();
  * view, again after each change that can move them.
  */
 export const listHangingIndent: Extension = [
+  steadyTabs,
   StateField.define<DecorationSet>({
     create: () => Decoration.none,
     update(decorations, tr) {
@@ -86,6 +118,7 @@ export const listHangingIndent: Extension = [
     },
   ),
   EditorView.baseTheme({
+    ".cm-list-tabs": { display: "inline-block" },
     // A block of its own (`flow-root`): beside an image the text goes
     // round, the line stands beside it whole, its padding from the edge
     // of the image. Otherwise the image would take the padding and the
