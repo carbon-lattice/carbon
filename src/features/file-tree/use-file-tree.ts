@@ -134,8 +134,10 @@ export interface FileTree {
   /** Whether there is a change for `undo` to take back. */
   canUndo: boolean;
   /**
-   * Takes back the last move, rename or copy made in the tree: moves the
-   * entry back, or moves the copy to the trash.
+   * Takes back the last move, rename, copy or deletion made in the tree:
+   * moves the entry back, moves the copy to the trash, or restores what was
+   * deleted from there. Not from the trash of the system, nor what was
+   * deleted for good.
    */
   undo(): void;
   /** Whether there is a change taken back for `redo` to make again. */
@@ -327,7 +329,10 @@ export function useFileTree(
       : vault.notes.rename(node.path, to));
   }
 
-  function removeNode(node: TreeNode, permanent: boolean): Promise<void> {
+  function removeNode(
+    node: TreeNode,
+    permanent: boolean,
+  ): Promise<string | null> {
     const options = { permanent, system: isSystem() };
     return node.kind === "folder"
       ? vault.folders.remove(node.path, options)
@@ -471,12 +476,39 @@ export function useFileTree(
     });
   }
 
-  /** Does `change` again (`forward`) or takes it back. */
-  async function apply(change: Undoable, forward: boolean): Promise<void> {
+  /**
+   * Does `change` again (`forward`) or takes it back. Resolves with the
+   * change to reverse next: what is deleted again has another id in the
+   * trash. `null` if it cannot be reversed.
+   */
+  async function apply(
+    change: Undoable,
+    forward: boolean,
+  ): Promise<Undoable | null> {
     if (change.kind === "batch") {
       // Taken back in the other order: the last made, the first undone.
       const changes = forward ? change.changes : [...change.changes].reverse();
-      for (const each of changes) await apply(each, forward);
+      const done: Undoable[] = [];
+      for (const each of changes) {
+        const made = await apply(each, forward);
+        if (made !== null) done.push(made);
+      }
+      if (!forward) done.reverse();
+      return done.length === 0 ? null : { kind: "batch", changes: done };
+    } else if (change.kind === "delete") {
+      if (!forward) {
+        // Its place may be taken by now: then it has another name.
+        const path = await vault.trash.restore(change.id);
+        selectOnly(path);
+        setExpanded((current) => withParents(current, path, root));
+        return { ...change, path };
+      }
+      const options = { system: isSystem() };
+      const id = await (change.folder
+        ? vault.folders.remove(change.path, options)
+        : vault.notes.remove(change.path, options));
+      forget(change.path);
+      return id === null ? null : { ...change, id };
     } else if (change.kind === "move") {
       const [from, to] = forward
         ? [change.from, change.to]
@@ -500,6 +532,7 @@ export function useFileTree(
         : vault.notes.remove(change.path, options));
       forget(change.path);
     }
+    return change;
   }
 
   /** Takes back the last change ("undo"), or does again the last taken back. */
@@ -508,8 +541,8 @@ export function useFileTree(
     if (change === null) return;
     // Taken off first (`takeLast`); the failure is told as any other.
     void run(async () => {
-      await apply(change, direction === "redo");
-      history.done(direction, change);
+      const made = await apply(change, direction === "redo");
+      if (made !== null) history.done(direction, made);
     });
   }
 
@@ -620,15 +653,25 @@ export function useFileTree(
       void run(async () => {
         // One by one; the first that cannot go to the trash stops the
         // rest, and may be deleted for good instead.
+        const done: Undoable[] = [];
         for (const node of nodes) {
+          let id: string | null;
           try {
-            await removeNode(node, false);
+            id = await removeNode(node, false);
           } catch (reason) {
             setTrashFailure({ path: node.path, message: errorText(reason) });
-            return;
+            break;
           }
           forget(node.path);
+          if (id === null) continue;
+          done.push({
+            kind: "delete",
+            path: node.path,
+            id,
+            folder: node.kind === "folder",
+          });
         }
+        rememberAll(done);
       });
     },
     removeForGood() {

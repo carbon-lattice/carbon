@@ -159,7 +159,12 @@ export function NoteEditor({
     if (!ready || shown.current) return;
     shown.current = true;
     // Not from a note just renamed whose text had the focus: it keeps it.
-    if (focusAtOpen && editorView.current?.hasFocus !== true) {
+    // Nor from the file tree while it keeps it (`FileTree`).
+    if (
+      focusAtOpen &&
+      editorView.current?.hasFocus !== true &&
+      !document.activeElement?.matches("[data-keeps-focus]")
+    ) {
       scroll.current?.focus({ preventScroll: true });
     }
   }, [ready, focusAtOpen]);

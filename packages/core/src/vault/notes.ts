@@ -189,9 +189,14 @@ export class Notes {
 
   /**
    * Deletes a note: moves it to the trash of the vault, to the system
-   * trash with `system`, or deletes it for good with `permanent`. Rejects if it cannot go to the trash.
+   * trash with `system`, or deletes it for good with `permanent`.
+   * Rejects if it cannot go to the trash. Resolves with its id in the
+   * trash of the vault, or `null` if it went elsewhere.
    */
-  async remove(path: NotePath, options?: DeleteOptions): Promise<void> {
-    await deleteEntry(this.context, path, "file", options);
+  async remove(
+    path: NotePath,
+    options?: DeleteOptions,
+  ): Promise<string | null> {
+    return deleteEntry(this.context, path, "file", options);
   }
 }

@@ -179,13 +179,15 @@ async function copyTree(
  * trash with `system`, or for good with `permanent`. If it cannot go to the trash the call rejects and nothing is
  * deleted; deleting for good is never a silent fallback. Only what the
  * vault holds can be deleted (`isVaultPath`), not the drafts folder itself.
+ * Resolves with its id in the trash of the vault, for `VaultTrash.restore`;
+ * `null` if it went elsewhere.
  */
 export async function deleteEntry(
   context: VaultContext,
   path: string,
   kind: EntryKind,
   options: DeleteOptions = {},
-): Promise<void> {
+): Promise<string | null> {
   const { root, fs, trash, systemTrash, own } = context;
   const target = resolveInVault(root, path);
   if (!isVaultPath(path) || path === DRAFTS_FOLDER) {
@@ -196,9 +198,11 @@ export async function deleteEntry(
     );
   }
   await expectKind(context, path, kind);
+  let id: string | null = null;
   if (options.permanent) await fs.remove(target, { recursive: kind === "dir" });
   else if (options.system) await systemTrash.moveToTrash(target);
-  else await trash.put(slashed(path), kind);
+  else id = await trash.put(slashed(path), kind);
   own.removed(target);
   await context.bookmarks.removed(slashed(path));
+  return id;
 }

@@ -62,9 +62,10 @@ export class VaultTrash {
   /**
    * Moves the entry at `path`, relative to the vault root, into the trash.
    * Leaves it in place and rejects if that is not possible. Tells the
-   * vault nothing about the entry being gone: the caller does.
+   * vault nothing about the entry being gone: the caller does. Resolves
+   * with the id of the item, for `restore`.
    */
-  async put(path: string, kind: EntryKind): Promise<void> {
+  async put(path: string, kind: EntryKind): Promise<string> {
     const { root, fs, onChange } = this.options;
     const id = await this.freeId(Date.now());
     const folder = `${this.dir}/${id}`;
@@ -86,6 +87,7 @@ export class VaultTrash {
       throw error;
     }
     onChange();
+    return id;
   }
 
   /** What the trash holds, the latest deleted first. */

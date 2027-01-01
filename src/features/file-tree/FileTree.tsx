@@ -52,7 +52,7 @@ const INDENT = 14;
  * `openClickPreference`; a folder opens or closes with one; drag to move,
  * the right button for a menu of what can be done) and with the keyboard
  * alone: arrows, Enter, F2, Delete, Ctrl+X or Ctrl+C then Ctrl+V to move
- * or copy, Ctrl+Z to take back the last move, rename or copy, and
+ * or copy, Ctrl+Z to take back the last move, rename, copy or deletion, and
  * Ctrl+Shift+Z or Ctrl+Y to make it again.
  * Ctrl+click, the middle button and Ctrl+Enter open a note in a new tab.
  * Shift+click and Shift with the arrows pick several rows, which are then
@@ -102,6 +102,13 @@ export function FileTree({
    * ring, and neither does the focus coming back after a menu or a dialog.
    */
   const [byKeys, setByKeys] = useState(false);
+  /**
+   * Whether a note opened now may take the focus from the tree: opened
+   * with Enter or a double click. After one click the tree keeps it, so
+   * Delete and the arrows act on the row clicked; after a deletion too,
+   * as another note is shown, so Ctrl+Z takes it back.
+   */
+  const [givesFocus, setGivesFocus] = useState(false);
   /** The tree with the empty space below its rows. */
   const area = useRef<HTMLDivElement>(null);
   useDeselectOutside(area, tree.selected !== null, () => tree.select(null));
@@ -227,6 +234,7 @@ export function FileTree({
             !event.ctrlKey &&
             !event.metaKey
           ) {
+            setGivesFocus(true);
             tree.activate(node);
           }
         }}
@@ -354,6 +362,7 @@ export function FileTree({
               tree.selected === null ? undefined : rowId(tree.selected)
             }
             tabIndex={0}
+            data-keeps-focus={givesFocus ? undefined : ""}
             className={`flex-1 focus-visible:bg-bg/40 ${
               dropFolder === tree.root ? "bg-raise" : ""
             }`}
@@ -362,9 +371,13 @@ export function FileTree({
               // Only the arrows move the row the keys act on: Escape or
               // Delete leave nothing to show.
               if (event.key.startsWith("Arrow")) setByKeys(true);
+              setGivesFocus(event.key === "Enter");
               handleTreeKey(event, tree);
             }}
-            onPointerDown={() => setByKeys(false)}
+            onPointerDown={() => {
+              setByKeys(false);
+              setGivesFocus(false);
+            }}
             // A click on the empty space, not on a row nor a name being
             // typed, lets the selection go: the open note stays marked.
             onClick={(event) => {

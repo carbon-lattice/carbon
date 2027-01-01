@@ -153,6 +153,23 @@ describe("vault.trash", () => {
     expect(await vault.trash.list()).toEqual([]);
   });
 
+  test("deleting tells the id to restore by", async () => {
+    const { vault } = await setup({ "a.md": "a", "dir/b.md": "", "c.md": "" });
+    const note = await vault.notes.remove("a.md");
+    const folder = await vault.folders.remove("dir");
+    expect(await vault.trash.restore(note!)).toBe("a.md");
+    expect(await vault.trash.restore(folder!)).toBe("dir");
+    expect(flat(await vault.tree())).toEqual([
+      "dir/",
+      "dir/b.md",
+      "a.md",
+      "c.md",
+    ]);
+    // Elsewhere, there is nothing to restore it from.
+    expect(await vault.notes.remove("a.md", { system: true })).toBeNull();
+    expect(await vault.notes.remove("c.md", { permanent: true })).toBeNull();
+  });
+
   test("restores to a free name when the place is taken", async () => {
     const { vault } = await setup({ "b.md": "old" });
     await vault.notes.remove("b.md");
