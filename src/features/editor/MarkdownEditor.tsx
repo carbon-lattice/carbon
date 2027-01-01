@@ -2,8 +2,6 @@ import type { SplitDirection } from "../workspace/workspace";
 import { EditorState, Transaction, type Extension } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
-import { scrollParentOf } from "./glide";
-import { takeHandedView } from "./view-handover";
 import { shortcutLetter } from "../workspace/shortcut-letter";
 import { EditorContextMenu } from "./context-menu/EditorContextMenu";
 import { noteTextStats, textStats, type NoteStats } from "./stats/note-stats";
@@ -35,7 +33,10 @@ interface MarkdownEditorProps {
   revision: number;
   /** What is being edited, for screen readers. */
   label: string;
-  /** The path of the note, to remember which of its tables are wide. */
+  /**
+   * The path of the note, to remember which of its tables are wide. A new
+   * one is the same note renamed: the editor goes on as it is.
+   */
   notePath?: string;
   /** Called with the whole text after every edit the user makes. */
   onChange?: (text: string) => void;
@@ -145,6 +146,7 @@ export function MarkdownEditor({
   // The latest values, so new ones do not rebuild the editor.
   const latest = useRef<EditorLatest>({
     text,
+    label,
     notePath,
     onChange,
     onSave,
@@ -161,6 +163,7 @@ export function MarkdownEditor({
   useEffect(() => {
     latest.current = {
       text,
+      label,
       notePath,
       onChange,
       onSave,
@@ -176,6 +179,7 @@ export function MarkdownEditor({
     };
   }, [
     text,
+    label,
     notePath,
     onChange,
     onSave,
@@ -212,7 +216,7 @@ export function MarkdownEditor({
       });
     };
     const extensions: Extension = [
-      ...noteExtensions(latest, compartments, label),
+      ...noteExtensions(latest, compartments),
       EditorView.updateListener.of((update) => {
         // Text that came from disk is not an edit to save.
         const fromDisk = update.transactions.some((transaction) =>
@@ -232,34 +236,11 @@ export function MarkdownEditor({
         if (update.selectionSet) report(update.state);
       }),
     ];
-    // A note just renamed starts where its editor was (`handOverView`).
-    const handed = takeHandedView(
-      latest.current.notePath,
-      latest.current.text,
-      extensions,
-    );
     const view = new EditorView({
       parent: host.current,
-      state:
-        handed?.state ??
-        EditorState.create({ doc: latest.current.text, extensions }),
+      state: EditorState.create({ doc: latest.current.text, extensions }),
     });
-    const { notePath } = latest.current;
-    if (handed === null) restoreFolds(view, notePath);
-    // The note has a new path: its folds are remembered by that one.
-    else if (notePath !== undefined) rememberFolds(view.state, notePath);
-    if (handed !== null) {
-      if (handed.view.focused) view.focus();
-      const scroller = scrollParentOf(view.dom);
-      const scrollTop = handed.view.scrollTop;
-      if (scroller !== null) {
-        scroller.scrollTop = scrollTop;
-        // Again once the editor has measured its lines.
-        requestAnimationFrame(() => {
-          scroller.scrollTop = scrollTop;
-        });
-      }
-    }
+    restoreFolds(view, latest.current.notePath);
     editor.current = view;
     report(view.state);
     latestView.current?.(view);
@@ -269,7 +250,18 @@ export function MarkdownEditor({
       latestView.current?.(null);
       view.destroy();
     };
-  }, [label, compartments]);
+  }, [compartments]);
+
+  // Renamed: what is folded is remembered by the new path from now on.
+  const foldsPath = useRef(notePath);
+  useEffect(() => {
+    if (foldsPath.current === notePath) return;
+    foldsPath.current = notePath;
+    const view = editor.current;
+    if (view !== null && notePath !== undefined) {
+      rememberFolds(view.state, notePath);
+    }
+  }, [notePath]);
 
   useCommands(
     useMemo(() => {
@@ -317,7 +309,7 @@ export function MarkdownEditor({
       // Whether the name of the note is shown above the text now.
       revealHeading(view, index, inlineTitlePreference.get()),
     );
-  }, [outline, label]);
+  }, [outline]);
 
   // The note around the editor holds the focus, as when it was just
   // opened or is read: the keymap of the editor does not see the keys

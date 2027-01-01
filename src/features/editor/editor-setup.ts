@@ -167,6 +167,7 @@ export interface EditorCompartments {
  */
 export interface EditorLatest {
   text: string;
+  label: string;
   notePath?: string;
   onChange?: (text: string) => void;
   onSave?: () => void;
@@ -190,7 +191,6 @@ export interface EditorLatest {
 export function noteExtensions(
   latest: { readonly current: EditorLatest },
   compartments: EditorCompartments,
-  label: string,
 ): Extension[] {
   return [
     history(),
@@ -336,6 +336,8 @@ export function noteExtensions(
       ...historyKeymap,
       indentWithTab,
     ]),
-    EditorView.contentAttributes.of({ "aria-label": label }),
+    EditorView.contentAttributes.of(() => ({
+      "aria-label": latest.current.label,
+    })),
   ];
 }

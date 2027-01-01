@@ -34,7 +34,8 @@ export function useNoteLinks(vault: Vault, path: NotePath): NoteLinks {
   const { open } = useWorkspace();
   const [error, setError] = useState<string | null>(null);
 
-  // The files embedded in the note, one address for each while it is open.
+  // The files embedded in the note, one address for each while it is open,
+  // also once it is renamed: the editor stays and shows them.
   const urls = useRef(new Map<string, Promise<string>>());
   useEffect(() => {
     const cache = urls.current;
@@ -44,7 +45,7 @@ export function useNoteLinks(vault: Vault, path: NotePath): NoteLinks {
       }
       cache.clear();
     };
-  }, [vault, path]);
+  }, [vault]);
 
   const host = useMemo<LinkHost>(() => {
     const fileOf = async (target: string) =>

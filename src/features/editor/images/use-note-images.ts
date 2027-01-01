@@ -48,6 +48,17 @@ function sizesOf(vault: Vault, path: NotePath): ImageSizes {
   return sizes;
 }
 
+/** Keeps the sizes of the images of a note renamed from `from` to `to`. */
+export function moveImageSizes(
+  vault: Vault,
+  from: NotePath,
+  to: NotePath,
+): void {
+  const sizes = sizesOf(vault, from);
+  sizesByVault.get(vault)?.delete(from);
+  sizesByVault.get(vault)?.set(to, sizes);
+}
+
 /**
  * The images of one note: reads the ones it shows from the vault, and
  * saves the ones pasted or dropped into it as attachments.
@@ -62,7 +73,8 @@ export function useNoteImages(
   const [shown, setShown] = useState<ShownImage | null>(null);
 
   // Image bytes are handed to the browser as object URLs, one per file,
-  // kept for as long as the note is open.
+  // kept for as long as the note is open, also once it is renamed: the
+  // editor stays and shows them.
   const urls = useRef(new Map<string, Promise<string | null>>());
   useEffect(() => {
     const cache = urls.current;
@@ -72,7 +84,7 @@ export function useNoteImages(
       }
       cache.clear();
     };
-  }, [vault, path]);
+  }, [vault]);
 
   const host = useMemo<ImageHost>(() => {
     /** Runs a save; resolves with the Markdown that shows the file. */
@@ -123,8 +135,9 @@ export function useNoteImages(
   }, [vault, path]);
 
   // The note opens once the images in sight have their size, so they
-  // take their place at once; not later than `IMAGES_WAIT`.
-  const [readyFor, setReadyFor] = useState<NotePath | null>(null);
+  // take their place at once; not later than `IMAGES_WAIT`. Shown from
+  // then on, whatever its name becomes.
+  const [ready, setReady] = useState(false);
   const firstText = useRef(text);
   firstText.current ??= text;
   const hasText = text !== null;
@@ -133,7 +146,7 @@ export function useNoteImages(
     if (!hasText || opening === null) return;
     let stale = false;
     const done = () => {
-      if (!stale) setReadyFor(path);
+      if (!stale) setReady(true);
     };
     const timer = setTimeout(done, IMAGES_WAIT);
     void measureImagesOf(host, opening).then(done);
@@ -141,11 +154,11 @@ export function useNoteImages(
       stale = true;
       clearTimeout(timer);
     };
-  }, [host, path, hasText]);
+  }, [host, hasText]);
 
   return {
     host,
-    ready: readyFor === path,
+    ready,
     error,
     dismissError: () => setError(null),
     shown,

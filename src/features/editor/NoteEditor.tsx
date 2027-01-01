@@ -80,8 +80,9 @@ interface NoteEditorProps {
 
 /**
  * The editor of one note, with back and forward, its name and save state
- * above it. Mount it
- * with `key={path}`, so each note gets an editor of its own.
+ * above it. Mount it with `key={noteKey(path)}`, so each note gets an
+ * editor of its own, and keeps it when it is renamed: `path` changes only
+ * then.
  */
 export function NoteEditor({
   vault,
@@ -109,10 +110,10 @@ export function NoteEditor({
   const links = useNoteLinks(vault, path);
   const tags = useNoteTags(vault, path);
   const deleteNote = useDeleteNote(vault, path);
-  /** The CodeMirror view, for the formatting bar and the rename. */
+  /** The CodeMirror view, for the formatting bar and the commands. */
   const editorView = useRef<EditorView | null>(null);
   const getView = useCallback(() => editorView.current, []);
-  const title = useNoteTitle(vault, path, getView);
+  const title = useNoteTitle(vault, path);
   const { name: fileName, rename } = title;
   const noteName = useMemo<NoteName>(
     () => ({ name: fileName, rename: (next) => void rename(next) }),
@@ -157,13 +158,8 @@ export function NoteEditor({
   useLayoutEffect(() => {
     if (!ready || shown.current) return;
     shown.current = true;
-    // Not from a note just renamed whose text had the focus: it keeps it.
-    // Nor from the file tree while it keeps it (`FileTree`).
-    if (
-      focusAtOpen &&
-      editorView.current?.hasFocus !== true &&
-      !document.activeElement?.matches("[data-keeps-focus]")
-    ) {
+    // Not from the file tree while it keeps it (`FileTree`).
+    if (focusAtOpen && !document.activeElement?.matches("[data-keeps-focus]")) {
       scroll.current?.focus({ preventScroll: true });
     }
   }, [ready, focusAtOpen]);

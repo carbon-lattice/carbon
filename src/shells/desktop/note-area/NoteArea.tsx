@@ -9,6 +9,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
+import { noteKey } from "../../../features/editor/note-key";
 import { NoteEditor } from "../../../features/editor/NoteEditor";
 import { FileView } from "../../../features/media/FileView";
 import { fileTypeOf } from "../../../features/media/media-file";
@@ -294,7 +295,7 @@ export function NoteArea({
         ) : (
           <div className="min-h-0 flex-1">
             <NoteEditor
-              key={pane.path}
+              key={noteKey(pane.path)}
               vault={vault}
               path={pane.path}
               history={history}

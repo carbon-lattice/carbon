@@ -27,31 +27,38 @@ export interface NameField<
 export function useNameField<
   Element extends HTMLInputElement | HTMLTextAreaElement,
 >(title: NoteTitle, ref: RefObject<Element | null>): NameField<Element> {
-  const [text, setText] = useState(title.name);
+  /** The texts the field has had, and which of them it shows. */
+  const [steps, setSteps] = useState({ texts: [title.name], at: 0 });
+  const text = steps.texts[steps.at];
+  // Renamed, here or in the other field of the name: the steps start anew.
+  const [name, setName] = useState(title.name);
+  if (name !== title.name) {
+    setName(title.name);
+    setSteps({ texts: [title.name], at: 0 });
+  }
   /** Escape was pressed: the blur that follows renames nothing. */
   const cancelled = useRef(false);
-  /** The texts the field has had, and which of them it shows. */
-  const history = useRef({ steps: [title.name], at: 0 });
 
   /** Starts the steps anew from `start`, as after Escape. */
   function reset(start: string) {
-    history.current = { steps: [start], at: 0 };
-    setText(start);
+    setSteps({ texts: [start], at: 0 });
   }
 
   function edit(next: string) {
-    const { steps, at } = history.current;
-    history.current = { steps: [...steps.slice(0, at + 1), next], at: at + 1 };
-    setText(next);
+    setSteps(({ texts, at }) => ({
+      texts: [...texts.slice(0, at + 1), next],
+      at: at + 1,
+    }));
   }
 
   /** Goes `by` steps back (negative) or forward, if there are any. */
   function step(by: number) {
-    const { steps, at } = history.current;
-    const to = at + by;
-    if (to < 0 || to >= steps.length) return;
-    history.current = { steps, at: to };
-    setText(steps[to]);
+    setSteps((current) => {
+      const at = current.at + by;
+      return at < 0 || at >= current.texts.length
+        ? current
+        : { ...current, at };
+    });
   }
 
   async function commit() {
@@ -60,8 +67,7 @@ export function useNameField<
       return;
     }
     const renamed = await title.rename(text);
-    // Taken: the note moves and the field goes with its editor. Not
-    // taken: the name as it is.
+    // Taken: the new name comes with `title`. Not taken: the name as it is.
     if (!renamed) reset(title.name);
   }
 
