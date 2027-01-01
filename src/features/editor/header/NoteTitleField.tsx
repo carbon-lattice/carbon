@@ -27,11 +27,12 @@ export function NoteTitleField({
   // the column sets the name off from the text, from one side of the
   // column to the other, so it meets the lines down its sides (the note
   // borders); it goes with the name when the name is not shown. The line
-  // stands halfway between the name and the text, 24px from each (with
-  // the 12px at the top of the text below), and the name a little
-  // further from the bar above.
+  // is as far below the name as the bar is above it, and as a "# Heading"
+  // that starts the text is below the line (with the 12px at the top of
+  // the text): about 26px to the letters. In pixels, as the padding of the
+  // text is: the units of the classes are smaller here (13px a rem).
   return (
-    <div className="cb-note-column mx-auto mb-3 box-border w-full max-w-(--cb-note-width) border-b border-line px-8 pt-8 pb-6">
+    <div className="cb-note-column mx-auto mb-[10px] box-border w-full max-w-(--cb-note-width) border-b border-line px-[32px] py-[18px]">
       {/* As tall as its lines, whatever changes them: the text, the width,
           the size of the note text or the zoom. A copy of the text, unseen,
           takes the height in the same cell of a grid, and the field fills
@@ -75,8 +76,8 @@ export function NoteTitleField({
 
 /**
  * The type of the name, and how it wraps, the same on the field and on
- * its unseen copy: larger than a "# Heading" of the text, as the name
- * heads the note.
+ * its unseen copy: a little larger than a "# Heading" of the text (32px
+ * to its 30px at the usual size), as the name heads the note.
  */
 const TITLE_TEXT =
-  "p-0 break-words whitespace-pre-wrap font-(family-name:--cb-note-font) text-[calc(var(--cb-note-size)*2.4)] leading-[1.3] font-bold tracking-[-0.025em]";
+  "p-0 break-words whitespace-pre-wrap font-(family-name:--cb-note-font) text-[calc(var(--cb-note-size)*2.1333)] leading-[1.3] font-bold tracking-[-0.025em]";
