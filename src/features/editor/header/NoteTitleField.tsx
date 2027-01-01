@@ -36,8 +36,9 @@ export function NoteTitleField({
           the size of the note text or the zoom. A copy of the text, unseen,
           takes the height in the same cell of a grid, and the field fills
           it; a height measured once would cut the name off when the size
-          grows later. */}
-      <div className="grid">
+          grows later. The cell is as wide as the column (`grid-cols-1`),
+          not as the longest word, which then breaks at its edge. */}
+      <div className="grid grid-cols-1">
         <div
           aria-hidden="true"
           className={`invisible [grid-area:1/1] ${TITLE_TEXT}`}
