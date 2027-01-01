@@ -67,6 +67,9 @@ export function NoteLookItems() {
       <MenuToggle
         icon={SpellingIcon}
         checked={spelling}
+        // Opened on a misspelled word, the menu has suggestions for it,
+        // which are to go as well: it shuts, and opens without them.
+        closeOnClick
         onChange={spellingEnabledPreference.set}
       >
         {t("modules.spelling")}

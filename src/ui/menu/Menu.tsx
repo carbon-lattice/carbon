@@ -120,12 +120,15 @@ export function MenuToggle({
   icon,
   checked,
   disabled,
+  closeOnClick,
   onChange,
   children,
 }: {
   icon?: IconComponent;
   checked: boolean;
   disabled?: boolean;
+  /** Shuts the menu too; without it, the menu stays open. */
+  closeOnClick?: boolean;
   onChange: (checked: boolean) => void;
   children: ReactNode;
 }) {
@@ -133,6 +136,7 @@ export function MenuToggle({
     <MenuCheckboxItem
       checked={checked}
       disabled={disabled}
+      closeOnClick={closeOnClick}
       onCheckedChange={onChange}
     >
       <MenuItemBody icon={icon}>{children}</MenuItemBody>
