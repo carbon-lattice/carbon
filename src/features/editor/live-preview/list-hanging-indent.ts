@@ -8,7 +8,6 @@ import {
 import {
   Decoration,
   EditorView,
-  MatchDecorator,
   ViewPlugin,
   type DecorationSet,
   type ViewUpdate,
@@ -17,35 +16,99 @@ import {
 /** The width before the text of each list line, in pixels, by line start. */
 type Hangs = ReadonlyMap<number, number>;
 
-/** The indent of a list line, where there is a tab in it. */
-export const TABBED_INDENT = /^[ \t]*\t[ \t]*(?=(?:[-*+]|\d+[.)])[ \t])/g;
+/** How many columns a tab goes on to the next multiple of, as in Markdown. */
+const TAB = 4;
 
-const tabbedIndent = new MatchDecorator({
-  regexp: TABBED_INDENT,
-  decoration: Decoration.mark({ class: "cm-list-tabs" }),
-});
+/** The spaces and tabs a list line starts with. */
+interface ListIndent {
+  from: number;
+  to: number;
+  /** How far the mark after it is from the start of the line. */
+  columns: number;
+  tabs: boolean;
+}
 
 /**
- * Keeps the tabs before a list mark as wide wherever the line is drawn. A
- * tab ends at the next stop, counted from the edge of the text: the line
- * drawn back by what was measured would change the width of its tab, the
- * next measure would differ, and the item would move at every click. In a
- * block of its own, the stops are counted from the start of the line.
+ * The indents before the marks of the lists from `from` to `to`. Only
+ * lines with nothing but spaces or tabs before the mark: a list in a quote
+ * or a callout keeps the padding of its box. Nor one in a code block,
+ * which is no list.
  */
-const steadyTabs = ViewPlugin.fromClass(
+export function listIndents(
+  state: EditorState,
+  from: number,
+  to: number,
+): ListIndent[] {
+  const indents: ListIndent[] = [];
+  let last = -1;
+  syntaxTree(state).iterate({
+    from,
+    to,
+    enter(node) {
+      if (node.name !== "ListMark") return;
+      const line = state.doc.lineAt(node.from);
+      // A list that starts inside an item, as "- - text": the first mark.
+      if (line.from === last || line.from === node.from) return;
+      const indent = state.sliceDoc(line.from, node.from);
+      if (!/^[ \t]+$/.test(indent)) return;
+      last = line.from;
+      let columns = 0;
+      for (const char of indent) {
+        columns += char === "\t" ? TAB - (columns % TAB) : 1;
+      }
+      indents.push({
+        from: line.from,
+        to: node.from,
+        columns,
+        tabs: indent.includes("\t"),
+      });
+    },
+  });
+  return indents;
+}
+
+/**
+ * Draws the indents of lists wider than the spaces in them are, so a
+ * nested item stands well apart from the line along its list (`listGuides`),
+ * and alike for tabs and for the spaces in their place.
+ *
+ * Each in a block of its own, of a width of its own: a tab ends at the
+ * next stop, counted from the edge of the text, so the line drawn back by
+ * what was measured would change the width of its tab, the next measure
+ * would differ, and the item would move at every click.
+ */
+const wideIndents = ViewPlugin.fromClass(
   class {
     decorations: DecorationSet;
 
     constructor(view: EditorView) {
-      this.decorations = tabbedIndent.createDeco(view);
+      this.decorations = drawIndents(view);
     }
 
     update(update: ViewUpdate) {
-      this.decorations = tabbedIndent.updateDeco(update, this.decorations);
+      if (
+        update.docChanged ||
+        update.viewportChanged ||
+        syntaxTree(update.startState) !== syntaxTree(update.state)
+      ) {
+        this.decorations = drawIndents(update.view);
+      }
     }
   },
   { decorations: (plugin) => plugin.decorations },
 );
+
+function drawIndents({ state, viewport }: EditorView): DecorationSet {
+  return Decoration.set(
+    listIndents(state, viewport.from, viewport.to).map(
+      ({ from, to, columns, tabs }) =>
+        Decoration.mark({
+          class: `cm-list-indent ${tabs ? "cm-list-indent-tabs" : ""}`,
+          attributes: { style: `--cb-columns: ${columns}` },
+        }).range(from, to),
+    ),
+  );
+}
 
 const setHangs = StateEffect.define<Hangs>();
 
@@ -60,7 +123,7 @@ const setHangs = StateEffect.define<Hangs>();
  * view, again after each change that can move them.
  */
 export const listHangingIndent: Extension = [
-  steadyTabs,
+  wideIndents,
   StateField.define<DecorationSet>({
     create: () => Decoration.none,
     update(decorations, tr) {
@@ -118,7 +181,16 @@ export const listHangingIndent: Extension = [
     },
   ),
   EditorView.baseTheme({
-    ".cm-list-tabs": { display: "inline-block" },
+    // Four columns, a level, are 36px at the usual size of the text.
+    ".cm-list-indent": {
+      display: "inline-block",
+      width: "calc(var(--cb-columns) * 0.5625em)",
+      // In a font with wider spaces they would go on to a second line.
+      whiteSpace: "pre",
+      // The spaces spread over it, for the cursor among them.
+      letterSpacing: "0.28em",
+    },
+    ".cm-list-indent-tabs": { letterSpacing: "normal", tabSize: "2.25em" },
     // A block of its own (`flow-root`): beside an image the text goes
     // round, the line stands beside it whole, its padding from the edge
     // of the image. Otherwise the image would take the padding and the

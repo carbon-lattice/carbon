@@ -1,16 +1,31 @@
 import { expect, test } from "bun:test";
-import { TABBED_INDENT } from "./list-hanging-indent";
+import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
+import { ensureSyntaxTree } from "@codemirror/language";
+import { EditorState } from "@codemirror/state";
+import { noteMarkdown } from "@carbon/core";
+import { listIndents } from "./list-hanging-indent";
 
-const indentOf = (line: string) => line.match(TABBED_INDENT)?.[0] ?? null;
+function columnsIn(doc: string): number[] {
+  const state = EditorState.create({
+    doc,
+    extensions: [
+      markdown({ base: markdownLanguage, extensions: noteMarkdown }),
+    ],
+  });
+  ensureSyntaxTree(state, doc.length, 1000);
+  const parsed = state.update({}).state;
+  return listIndents(parsed, 0, doc.length).map(({ columns }) => columns);
+}
 
-test("finds the indent of a list line with a tab in it", () => {
-  expect(indentOf("\t- [ ] task")).toBe("\t");
-  expect(indentOf("\t\t* item")).toBe("\t\t");
-  expect(indentOf("  \t10. item")).toBe("  \t");
+test("a tab is as wide as the spaces up to its stop", () => {
+  expect(columnsIn("- a\n\t- b\n\t\t- c")).toEqual([4, 8]);
+  expect(columnsIn("- a\n    - b\n        - c")).toEqual([4, 8]);
+  expect(columnsIn("- a\n  \t- [ ] b")).toEqual([4]);
+  expect(columnsIn("1. a\n   - b")).toEqual([3]);
 });
 
-test("not one of spaces, nor a tab elsewhere", () => {
-  expect(indentOf("    - item")).toBeNull();
-  expect(indentOf("- item\t- more")).toBeNull();
-  expect(indentOf("\ttext")).toBeNull();
+test("only before the mark of a list", () => {
+  expect(columnsIn("- a\n- b")).toEqual([]);
+  expect(columnsIn("> - a\n>     - b")).toEqual([]);
+  expect(columnsIn("```yaml\na:\n    - b\n```")).toEqual([]);
 });
