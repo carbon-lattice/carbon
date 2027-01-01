@@ -117,11 +117,14 @@ export function NoteArea({
     if (home && graph.open) closeGraph();
   }
   // A note opened from anywhere, the graph or the sidebar, takes the
-  // place of the graph.
-  const [graphFor, setGraphFor] = useState(path);
-  if (graphFor !== path) {
-    setGraphFor(path);
-    if (graph.open) closeGraph();
+  // place of the graph. Not the note that is next once a tab is closed:
+  // the tabs stay above the graph, and can be closed there.
+  const tabCount = workspace.tabs.length;
+  const [graphFor, setGraphFor] = useState({ path, tabCount });
+  if (graphFor.path !== path || graphFor.tabCount !== tabCount) {
+    setGraphFor({ path, tabCount });
+    const closed = tabCount < graphFor.tabCount;
+    if (graph.open && graphFor.path !== path && !closed) closeGraph();
   }
   const openFromGraph = useCallback(
     (note: string, newTab: boolean) => {
@@ -226,16 +229,7 @@ export function NoteArea({
     else workspace.movePane(item.id, { pane, edge });
   };
 
-  const topRow = graph.open ? (
-    <TabBar
-      tabs={[{ id: 0, label: t("graph.title"), title: t("graph.title") }]}
-      activeId={0}
-      onActivate={() => {}}
-      onClose={closeGraph}
-      leaveRoomStart
-      leaveRoom
-    />
-  ) : (
+  const topRow = (
     <TabBar
       tabs={workspace.tabs.map((tab) => ({
         id: tab.id,
@@ -243,12 +237,18 @@ export function NoteArea({
         title: tab.notes.join(" · "),
         panes: tab.notes.length,
       }))}
-      // On the start page no tab is shown.
-      activeId={home ? null : workspace.activeTabId}
-      onActivate={workspace.activateTab}
+      // On the start page and the graph no tab is shown: their buttons in
+      // the row are lit.
+      activeId={home || graph.open ? null : workspace.activeTabId}
+      onActivate={(id) => {
+        // Also the tab of the note the graph was opened over.
+        closeGraph();
+        workspace.activateTab(id);
+      }}
       onClose={workspace.closeTab}
       onDrop={dropOnRow}
       onSplit={(id, direction) => {
+        closeGraph();
         const tab = workspace.tabs.find((t) => t.id === id);
         if (tab !== undefined) workspace.split(tab.pane, direction);
       }}
