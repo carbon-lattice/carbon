@@ -1,5 +1,10 @@
 import { StateEffect, StateField, type EditorState } from "@codemirror/state";
-import { EditorView, type ViewUpdate } from "@codemirror/view";
+import {
+  EditorView,
+  layer,
+  RectangleMarker,
+  type ViewUpdate,
+} from "@codemirror/view";
 
 const setHolding = StateEffect.define<boolean>();
 
@@ -44,18 +49,71 @@ export const heldSelection = [
     },
   }),
   // The selection of the page, which the editor shows (`editorTheme`),
-  // is not drawn without the focus: the one drawSelection draws takes its
-  // place meanwhile, as tall as the lines, as that one. The page's is
-  // hidden, so the two are not drawn over each other.
+  // is not drawn without the focus: this one takes its place meanwhile,
+  // as tall as the lines, as that one. The page's is hidden, so the two
+  // are not drawn over each other. Not the one of drawSelection, which
+  // reaches over the padding of the note, to the edges of the column.
+  layer({
+    above: false,
+    class: "cm-heldSelectionLayer",
+    update: (update) =>
+      update.docChanged ||
+      update.selectionSet ||
+      update.viewportChanged ||
+      update.geometryChanged ||
+      holdingChanged(update),
+    markers: heldMarkers,
+  }),
   EditorView.theme({
-    "&.cb-holding-selection .cm-selectionLayer": { display: "block" },
-    "&.cb-holding-selection .cm-selectionLayer .cm-selectionBackground": {
-      background: "var(--cb-selection) !important",
-    },
+    ".cm-heldSelection": { backgroundColor: "var(--cb-selection)" },
     "&.cb-holding-selection .cm-content ::selection, &.cb-holding-selection .cm-content .cm-line ::selection, &.cb-holding-selection .cm-content .cm-line::selection":
       { backgroundColor: "transparent !important" },
   }),
 ];
+
+/** The selection held, all of its ranges, drawn no wider than the text. */
+function heldMarkers(view: EditorView): readonly RectangleMarker[] {
+  if (!holding(view.state)) return [];
+  const markers = view.state.selection.ranges
+    .filter((range) => !range.empty)
+    .flatMap((range) =>
+      RectangleMarker.forRange(view, "cm-heldSelection", range),
+    );
+  // Where the layer starts on screen, as CodeMirror places its markers.
+  const base =
+    view.scrollDOM.getBoundingClientRect().left -
+    view.scrollDOM.scrollLeft * view.scaleX;
+  const column = view.contentDOM.getBoundingClientRect();
+  const style = getComputedStyle(view.contentDOM);
+  return withinColumn(
+    markers,
+    column.left + parseFloat(style.paddingLeft) * view.scaleX - base,
+    column.right - parseFloat(style.paddingRight) * view.scaleX - base,
+  );
+}
+
+/** `markers` cut at `left` and `right`; those wholly outside are left out. */
+export function withinColumn(
+  markers: readonly RectangleMarker[],
+  left: number,
+  right: number,
+): readonly RectangleMarker[] {
+  return markers.flatMap((marker) => {
+    const from = Math.max(marker.left, left);
+    const to = Math.min(marker.left + (marker.width ?? 0), right);
+    return to <= from
+      ? []
+      : [
+          new RectangleMarker(
+            "cm-heldSelection",
+            from,
+            marker.top,
+            to - from,
+            marker.height,
+          ),
+        ];
+  });
+}
 
 function holding(state: EditorState): boolean {
   return state.field(holdingField, false) ?? false;

@@ -55,7 +55,7 @@ export const codeLinesSelected = [
     },
     ".cm-content .cm-line.cm-code-lines-selected ::selection, .cm-content .cm-line.cm-code-lines-selected::selection":
       { backgroundColor: "transparent !important" },
-    "&.cm-code-lines-only.cb-holding-selection .cm-selectionLayer": {
+    "&.cm-code-lines-only.cb-holding-selection .cm-heldSelectionLayer": {
       display: "none !important",
     },
   }),
