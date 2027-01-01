@@ -69,8 +69,7 @@ export interface MenuImage {
 /** The word spelled wrong the menu was opened on, and what it could be. */
 export interface MenuMisspelled {
   word: SpellWord;
-  /** `null` while the dictionary is asked. */
-  suggestions: readonly string[] | null;
+  suggestions: readonly string[];
 }
 
 /** What the menu was opened on, read as it opens. */
@@ -169,9 +168,9 @@ export function useEditorMenu({
       readOnly || at === null || !spellingEnabledPreference.get()
         ? null
         : misspelledAt(editor, at);
-    if (word !== null) void suggest(word);
     setTarget({
-      misspelled: word === null ? null : { word, suggestions: null },
+      misspelled:
+        word === null ? null : { word, suggestions: suggestionsFor(word.text) },
       selected: editor.state.selection.ranges.some((r) => !r.empty),
       code: at === null ? null : codeAt(editor.state, at, main),
       webLink: at === null ? null : webLinkAt(editor.state, at),
@@ -191,21 +190,6 @@ export function useEditorMenu({
         redo: redoDepth(editor.state) > 0,
       },
     });
-  }
-
-  /** Fills in what the word could be, while the menu is still on it. */
-  async function suggest(word: SpellWord) {
-    const suggestions = await suggestionsFor(word.text, word.language).catch(
-      (reason: unknown) => {
-        log.error("No spelling suggestions", reason);
-        return [];
-      },
-    );
-    setTarget((now) =>
-      now.misspelled?.word === word
-        ? { ...now, misspelled: { word, suggestions } }
-        : now,
-    );
   }
 
   /** Puts `right` in place of the word spelled wrong. */

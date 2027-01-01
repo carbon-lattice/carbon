@@ -664,7 +664,6 @@ export const ru: Record<keyof typeof en, Message> = {
   "spelling.add": "Добавить в словарь",
   "spelling.english": "Английский",
   "spelling.languages": "Языки",
-  "spelling.looking": "Поиск вариантов…",
   "spelling.noWords":
     "Сюда попадают слова, которые вы добавили в словарь через меню подчёркнутого слова",
   "spelling.nothing": "Нет вариантов",

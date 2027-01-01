@@ -15,10 +15,10 @@ export function SpellingItems({ menu }: { menu: EditorMenu }) {
   const { word, suggestions } = misspelled;
   return (
     <>
-      {suggestions === null || suggestions.length === 0 ? (
+      {suggestions.length === 0 ? (
         <MenuItem disabled>
           <MenuItemBody icon={SpellingIcon}>
-            {t(suggestions === null ? "spelling.looking" : "spelling.nothing")}
+            {t("spelling.nothing")}
           </MenuItemBody>
         </MenuItem>
       ) : (

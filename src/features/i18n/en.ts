@@ -647,7 +647,6 @@ export const en = {
   "spelling.add": "Add to dictionary",
   "spelling.english": "English",
   "spelling.languages": "Languages",
-  "spelling.looking": "Looking for suggestions…",
   "spelling.noWords":
     "“Add to dictionary” in the menu of an underlined word puts it here",
   "spelling.nothing": "No suggestions",
