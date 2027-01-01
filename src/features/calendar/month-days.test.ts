@@ -1,6 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import { formatDay } from "@carbon/core";
-import { addMonths, atTimeOf, firstWeekdayOf, monthDays } from "./month-days";
+import {
+  addMonths,
+  atTimeOf,
+  firstWeekdayOf,
+  monthDays,
+  weekNumber,
+} from "./month-days";
 
 const text = (day: Date) => formatDay("YYYY-MM-DD", day);
 
@@ -35,6 +41,22 @@ test("addMonths goes over the end of a year, and from a long month", () => {
   expect(text(addMonths(new Date(2026, 11, 31), 1))).toBe("2027-01-01");
   expect(text(addMonths(new Date(2026, 0, 31), 1))).toBe("2026-02-01");
   expect(text(addMonths(new Date(2026, 0, 31), -1))).toBe("2025-12-01");
+});
+
+describe("weekNumber", () => {
+  test("from Monday, by ISO 8601", () => {
+    // 1 January 2027 is a Friday: still in the last week of 2026.
+    expect(weekNumber(new Date(2026, 11, 28))).toBe(53);
+    expect(weekNumber(new Date(2027, 0, 4))).toBe(1);
+    // 1 January 2026 is a Thursday: in the first week.
+    expect(weekNumber(new Date(2025, 11, 29))).toBe(1);
+    expect(weekNumber(new Date(2026, 5, 29))).toBe(27);
+  });
+
+  test("from Sunday, the week of 1 January is the first", () => {
+    expect(weekNumber(new Date(2026, 11, 27))).toBe(1);
+    expect(weekNumber(new Date(2027, 0, 3))).toBe(2);
+  });
 });
 
 test("atTimeOf keeps the day and takes the time", () => {

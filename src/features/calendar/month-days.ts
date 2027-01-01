@@ -21,6 +21,24 @@ export function addMonths(month: Date, count: number): Date {
   return new Date(month.getFullYear(), month.getMonth() + count, 1);
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * The number in its year of the week that starts on the day `start`. Weeks
+ * from Monday are counted by ISO 8601: the first is the one with most of
+ * its days in the new year. Others as in the USA: the one with 1 January.
+ */
+export function weekNumber(start: Date): number {
+  // The day whose year the week is of: Thursday, or the last one.
+  const decisive = start.getDay() === 1 ? 3 : 6;
+  // In UTC, where every day is as long.
+  const day = new Date(
+    Date.UTC(start.getFullYear(), start.getMonth(), start.getDate() + decisive),
+  );
+  const newYear = Date.UTC(day.getUTCFullYear(), 0, 1);
+  return Math.floor((day.getTime() - newYear) / DAY_MS / 7) + 1;
+}
+
 /** The day `day` at the time of day of `time`. */
 export function atTimeOf(day: Date, time: Date): Date {
   return new Date(
