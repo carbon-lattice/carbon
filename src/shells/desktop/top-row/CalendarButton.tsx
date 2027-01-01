@@ -35,7 +35,7 @@ export function CalendarButton({ vault }: { vault: Vault }) {
         >
           <Popover.Popup
             aria-label={label}
-            className="w-90 origin-(--transform-origin) rounded-lg border border-line bg-bg p-2 text-ui text-fg shadow-dialog outline-none transition-[opacity,scale] duration-100 ease-out select-none data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none"
+            className="w-90 origin-(--transform-origin) rounded-lg border border-line bg-bg text-ui text-fg shadow-dialog outline-none transition-[opacity,scale] duration-100 ease-out select-none data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none"
             // The note opened takes the focus, not this button again.
             finalFocus={false}
           >

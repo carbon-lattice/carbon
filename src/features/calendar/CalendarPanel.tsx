@@ -51,8 +51,10 @@ export function CalendarPanel({
   );
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-center gap-0.5">
+    // The padding is of each part, so the lines between them run from edge
+    // to edge.
+    <div>
+      <div className="flex items-center gap-0.5 border-b border-line p-2">
         {/* The month and the year apart: together Russian adds "г.". */}
         <span className="min-w-0 flex-1 truncate pl-2 font-medium first-letter:uppercase">
           {names.month.format(month)} {month.getFullYear()}
@@ -75,11 +77,24 @@ export function CalendarPanel({
           onClick={() => setMonth(addMonths(month, 1))}
         />
       </div>
-      <div className="flex gap-1.5">
+      {/* The names of the days, set off from the weeks by a line that
+            the one beside their numbers comes down from. */}
+      <div className="flex gap-1.5 border-b border-line px-2 py-1">
+        <span className="w-7 shrink-0" />
+        <div className="grid min-w-0 flex-1 grid-cols-7 gap-0.5">
+          {days.slice(0, 7).map((day) => (
+            <span
+              key={day.getDay()}
+              className="py-1 text-center text-label text-faint"
+            >
+              {names.weekday.format(day)}
+            </span>
+          ))}
+        </div>
+      </div>
+      <div className="flex gap-1.5 px-2">
         {/* The numbers of the weeks in the year, each beside its row. */}
-        <div className="grid w-7 shrink-0 gap-0.5 border-r border-line pr-1.5 text-label text-faint tabular-nums">
-          {/* As tall as the names of the days. */}
-          <span className="py-1">&nbsp;</span>
+        <div className="grid w-7 shrink-0 gap-0.5 border-r border-line pt-1.5 pr-1.5 pb-2 text-label text-faint tabular-nums">
           {days
             .filter((_, index) => index % 7 === 0)
             .map((start) => (
@@ -91,15 +106,7 @@ export function CalendarPanel({
               </span>
             ))}
         </div>
-        <div className="grid min-w-0 flex-1 grid-cols-7 gap-0.5">
-          {days.slice(0, 7).map((day) => (
-            <span
-              key={day.getDay()}
-              className="py-1 text-center text-label text-faint"
-            >
-              {names.weekday.format(day)}
-            </span>
-          ))}
+        <div className="grid min-w-0 flex-1 grid-cols-7 gap-0.5 pt-1.5 pb-2">
           {days.map((day) => {
             const key = dayKey(day);
             const isToday = key === dayKey(today);
