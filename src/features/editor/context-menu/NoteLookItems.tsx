@@ -72,9 +72,6 @@ export function NoteLookItems({ notePath }: { notePath?: string }) {
         <MenuToggle
           icon={SpellingIcon}
           checked={checked}
-          // Opened on a misspelled word, the menu has suggestions for it,
-          // which are to go as well: it shuts, and opens without them.
-          closeOnClick
           onChange={(on) => setNoteChecked(notePath, on)}
         >
           {t("modules.spelling")}

@@ -82,7 +82,7 @@ export function EditorContextMenu({
       >
         {/* What it was opened on: icons in the accent color, apart from the rest. */}
         <SpecialItems>
-          <SpellingItems menu={menu} />
+          <SpellingItems menu={menu} notePath={notePath} />
           {title !== undefined && !readOnly && (
             <HeadingItems menu={menu} title={title} />
           )}
