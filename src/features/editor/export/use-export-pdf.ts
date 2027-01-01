@@ -1,4 +1,4 @@
-import type { NotePath } from "@carbon-lattice/core";
+import type { NotePath } from "@carbon/core";
 import type { EditorView } from "@codemirror/view";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { titleOf } from "../../../lib/paths";

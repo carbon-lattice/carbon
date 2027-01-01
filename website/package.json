@@ -1,5 +1,5 @@
 {
-  "name": "@carbon-lattice/website",
+  "name": "@carbon/website",
   "private": true,
   "version": "0.1.0",
   "description": "The landing page of Carbon, published on GitHub Pages",

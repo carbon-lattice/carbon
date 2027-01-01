@@ -1,4 +1,4 @@
-import { formatDay, type Vault } from "@carbon-lattice/core";
+import { formatDay, type Vault } from "@carbon/core";
 import { useEffect, useState } from "react";
 import { log } from "../log/log";
 

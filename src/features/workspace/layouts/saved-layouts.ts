@@ -1,4 +1,4 @@
-import type { NotePath } from "@carbon-lattice/core";
+import type { NotePath } from "@carbon/core";
 import { isRecord } from "../../../lib/guards";
 import { mapNode, noteOf, panesOf } from "../layout-tree";
 import { parseWorkspace } from "../workspace-parse";

@@ -1,4 +1,4 @@
-import { ATTACHMENTS_FOLDER } from "@carbon-lattice/core";
+import { ATTACHMENTS_FOLDER } from "@carbon/core";
 import { useT, type MessageKey } from "../../i18n/i18n";
 import { useVaultSession } from "../../vault/vault-session";
 import {

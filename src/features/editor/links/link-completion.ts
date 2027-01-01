@@ -16,7 +16,7 @@ import {
   type NoteAlias,
   type NoteBlock,
   type NotePath,
-} from "@carbon-lattice/core";
+} from "@carbon/core";
 import type { OpenTarget } from "../../workspace/workspace";
 import type { LinkPreview, PreviewedLink } from "./link-preview";
 import { headingsOf, type Heading } from "../outline";

@@ -7,7 +7,7 @@ import {
   type NotePath,
   type TreeNode,
   type Vault,
-} from "@carbon-lattice/core";
+} from "@carbon/core";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { t } from "../../i18n/i18n";
 import { useWorkspace } from "../../workspace/workspace";

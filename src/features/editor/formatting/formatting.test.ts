@@ -1,4 +1,4 @@
-import { footnote, highlightMark, noteComment } from "@carbon-lattice/core";
+import { footnote, highlightMark, noteComment } from "@carbon/core";
 import { describe, expect, test } from "bun:test";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { EditorSelection, EditorState } from "@codemirror/state";

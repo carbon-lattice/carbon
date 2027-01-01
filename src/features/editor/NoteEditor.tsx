@@ -1,4 +1,4 @@
-import type { NotePath, Vault } from "@carbon-lattice/core";
+import type { NotePath, Vault } from "@carbon/core";
 import {
   useCallback,
   useLayoutEffect,

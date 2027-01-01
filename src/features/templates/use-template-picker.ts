@@ -1,4 +1,4 @@
-import type { NotePath, TextRange, Vault } from "@carbon-lattice/core";
+import type { NotePath, TextRange, Vault } from "@carbon/core";
 import fuzzysort from "fuzzysort";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { isWithin } from "../../lib/paths";

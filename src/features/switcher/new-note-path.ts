@@ -1,4 +1,4 @@
-import type { NotePath } from "@carbon-lattice/core";
+import type { NotePath } from "@carbon/core";
 
 /**
  * The path of a note named as typed: at the vault root, or in the folders

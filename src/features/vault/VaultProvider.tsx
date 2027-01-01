@@ -4,7 +4,7 @@ import {
   VaultError as CoreError,
   type Platform,
   type VaultOptions,
-} from "@carbon-lattice/core";
+} from "@carbon/core";
 import {
   useCallback,
   useEffect,

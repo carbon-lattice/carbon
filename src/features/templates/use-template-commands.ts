@@ -4,7 +4,7 @@ import {
   insertTemplate,
   type NotePath,
   type Vault,
-} from "@carbon-lattice/core";
+} from "@carbon/core";
 import type { EditorView } from "@codemirror/view";
 import { useMemo } from "react";
 import { useCommands, type Command } from "../commands/commands";

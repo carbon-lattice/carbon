@@ -1,7 +1,4 @@
-import {
-  ATTACHMENTS_FOLDER,
-  type AttachmentLocation,
-} from "@carbon-lattice/core";
+import { ATTACHMENTS_FOLDER, type AttachmentLocation } from "@carbon/core";
 
 /** How a location is chosen in the settings, its folder apart. */
 export type AttachmentPlace = AttachmentLocation["kind"];

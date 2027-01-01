@@ -3,7 +3,7 @@ import { syntaxHighlighting } from "@codemirror/language";
 import { unifiedMergeView } from "@codemirror/merge";
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import { noteMarkdown } from "@carbon-lattice/core";
+import { noteMarkdown } from "@carbon/core";
 import { codeLanguage } from "../editor/code/code-languages";
 import { editorTheme, markdownHighlight } from "../editor/editor-theme";
 

@@ -6,7 +6,7 @@ import {
 } from "@codemirror/commands";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { indentUnit, syntaxHighlighting } from "@codemirror/language";
-import { noteMarkdown } from "@carbon-lattice/core";
+import { noteMarkdown } from "@carbon/core";
 import { Compartment, EditorState, type Extension } from "@codemirror/state";
 import { drawSelection, EditorView, keymap, tooltips } from "@codemirror/view";
 import { scrollParentOf } from "./glide";

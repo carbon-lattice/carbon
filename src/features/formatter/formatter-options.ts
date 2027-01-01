@@ -1,4 +1,4 @@
-import { DEFAULT_FORMAT_RULES, type FormatRules } from "@carbon-lattice/core";
+import { DEFAULT_FORMAT_RULES, type FormatRules } from "@carbon/core";
 import { isRecord } from "../../lib/guards";
 import { preference } from "../settings/preference";
 

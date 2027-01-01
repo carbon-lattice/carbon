@@ -3,7 +3,7 @@ import {
   type NotePath,
   type TitleHit,
   type Vault,
-} from "@carbon-lattice/core";
+} from "@carbon/core";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useCommands } from "../commands/commands";
 import { useT } from "../i18n/i18n";

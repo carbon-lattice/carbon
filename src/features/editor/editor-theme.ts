@@ -1,7 +1,7 @@
 import { HighlightStyle } from "@codemirror/language";
 import { EditorView } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
-import { highlightTag } from "@carbon-lattice/core";
+import { highlightTag } from "@carbon/core";
 
 /**
  * A size of the note text, given as it is at the default text size of

@@ -15,7 +15,7 @@ import {
   type Extension,
 } from "@codemirror/state";
 import { drawSelection, EditorView, keymap } from "@codemirror/view";
-import { noteMarkdown } from "@carbon-lattice/core";
+import { noteMarkdown } from "@carbon/core";
 import { markdownHighlight } from "../editor-theme";
 import { codeLanguage } from "../code/code-languages";
 import { livePreview } from "../live-preview/live-preview";

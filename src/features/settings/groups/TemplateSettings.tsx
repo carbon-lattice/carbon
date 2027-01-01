@@ -1,4 +1,4 @@
-import { DEFAULT_TEMPLATE_SETTINGS } from "@carbon-lattice/core";
+import { DEFAULT_TEMPLATE_SETTINGS } from "@carbon/core";
 import { useT } from "../../i18n/i18n";
 import { useVaultSession } from "../../vault/vault-session";
 import { SettingSuggestText } from "../../../ui/controls";

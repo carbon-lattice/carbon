@@ -3,7 +3,7 @@ import {
   type NotePath,
   type RecentVault,
   type SettingsStore,
-} from "@carbon-lattice/core";
+} from "@carbon/core";
 import {
   useCallback,
   useEffect,

@@ -7,7 +7,7 @@ import {
 } from "@codemirror/language";
 import { EditorState } from "@codemirror/state";
 import { EditorView, type DecorationSet } from "@codemirror/view";
-import { noteMarkdown } from "@carbon-lattice/core";
+import { noteMarkdown } from "@carbon/core";
 import { calloutFolds, foldCallout } from "./callout-folds";
 import { foldableAt, foldables, keyedFoldables } from "./foldable";
 import { foldsPreference, rememberFolds } from "./folding";

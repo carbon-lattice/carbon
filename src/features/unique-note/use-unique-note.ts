@@ -1,4 +1,4 @@
-import { VaultError, type Vault } from "@carbon-lattice/core";
+import { VaultError, type Vault } from "@carbon/core";
 import { useCallback, useMemo } from "react";
 import { useCommands } from "../commands/commands";
 import { useT } from "../i18n/i18n";

@@ -4,7 +4,7 @@ import { ensureSyntaxTree, syntaxTree } from "@codemirror/language";
 import { EditorSelection, EditorState } from "@codemirror/state";
 import { EditorView, type DecorationSet } from "@codemirror/view";
 import type { SyntaxNode } from "@lezer/common";
-import { noteMarkdown } from "@carbon-lattice/core";
+import { noteMarkdown } from "@carbon/core";
 import { decorateInlineMath, mathPreview } from "./live-preview-math";
 import { mathOf } from "./math-render";
 

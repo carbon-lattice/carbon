@@ -1,4 +1,4 @@
-import type { Vault } from "@carbon-lattice/core";
+import type { Vault } from "@carbon/core";
 import { useMemo, useState } from "react";
 import { textButton } from "../../ui/button-styles";
 import { cx } from "../../ui/cx";

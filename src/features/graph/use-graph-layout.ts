@@ -1,4 +1,4 @@
-import type { NotePath, NoteGraph } from "@carbon-lattice/core";
+import type { NotePath, NoteGraph } from "@carbon/core";
 import { useEffect, useMemo, useState } from "react";
 import type {
   LayoutFrame,

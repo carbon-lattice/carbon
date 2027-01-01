@@ -1,4 +1,4 @@
-import type { NewNoteLocation } from "@carbon-lattice/core";
+import type { NewNoteLocation } from "@carbon/core";
 import { useT, type MessageKey } from "../../i18n/i18n";
 import { useVaultSession } from "../../vault/vault-session";
 import { SettingSelect, SettingSuggestText } from "../../../ui/controls";

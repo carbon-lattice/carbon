@@ -1,4 +1,4 @@
-import type { Vault } from "@carbon-lattice/core";
+import type { Vault } from "@carbon/core";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { errorText } from "../i18n/error-text";
 import { FileBar } from "./FileBar";

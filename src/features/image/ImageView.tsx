@@ -1,4 +1,4 @@
-import type { Vault } from "@carbon-lattice/core";
+import type { Vault } from "@carbon/core";
 import { useEffect, useState, type ReactNode } from "react";
 import { imageTypeOf } from "./image-file";
 import { FittedImage } from "./FittedImage";

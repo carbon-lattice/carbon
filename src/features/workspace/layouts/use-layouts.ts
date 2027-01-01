@@ -1,4 +1,4 @@
-import type { TreeNode, Vault } from "@carbon-lattice/core";
+import type { TreeNode, Vault } from "@carbon/core";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { openDialog, useDialog } from "../../../ui/dialog/open-dialog";
 import { useCommands } from "../../commands/commands";

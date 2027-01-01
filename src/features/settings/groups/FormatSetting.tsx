@@ -1,4 +1,4 @@
-import { formatDate } from "@carbon-lattice/core";
+import { formatDate } from "@carbon/core";
 import { SettingSuggestText } from "../../../ui/controls";
 import { Row } from "./SettingsRows";
 

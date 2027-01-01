@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { TagNode } from "@carbon-lattice/core";
+import type { TagNode } from "@carbon/core";
 import { sortTags } from "./tag-sort";
 
 const tag = (

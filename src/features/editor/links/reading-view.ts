@@ -2,7 +2,7 @@ import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { syntaxHighlighting } from "@codemirror/language";
 import { EditorState, type Extension } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import { noteMarkdown } from "@carbon-lattice/core";
+import { noteMarkdown } from "@carbon/core";
 import { codeLanguage } from "../code/code-languages";
 import { editorTheme, markdownHighlight } from "../editor-theme";
 import { listHangingIndent } from "../live-preview/list-hanging-indent";

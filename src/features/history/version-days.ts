@@ -1,4 +1,4 @@
-import type { NoteVersion } from "@carbon-lattice/core";
+import type { NoteVersion } from "@carbon/core";
 
 /** The versions of one day, the newest first, under a title. */
 export interface DayGroup {

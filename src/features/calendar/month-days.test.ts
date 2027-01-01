@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { formatDay } from "@carbon-lattice/core";
+import { formatDay } from "@carbon/core";
 import { addMonths, atTimeOf, firstWeekdayOf, monthDays } from "./month-days";
 
 const text = (day: Date) => formatDay("YYYY-MM-DD", day);

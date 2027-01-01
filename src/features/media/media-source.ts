@@ -1,4 +1,4 @@
-import type { Vault } from "@carbon-lattice/core";
+import type { Vault } from "@carbon/core";
 import { t } from "../i18n/i18n";
 import { fileTypeOf } from "./media-file";
 

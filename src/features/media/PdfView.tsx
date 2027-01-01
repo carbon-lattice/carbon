@@ -1,4 +1,4 @@
-import type { Vault } from "@carbon-lattice/core";
+import type { Vault } from "@carbon/core";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { IconButton } from "../../ui/IconButton";
 import { MinusIcon, NoteWidthIcon, PlusIcon } from "../../ui/icons";

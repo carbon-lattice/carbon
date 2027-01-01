@@ -1,4 +1,4 @@
-import type { TextRange } from "@carbon-lattice/core";
+import type { TextRange } from "@carbon/core";
 
 /**
  * Offsets of letters, as fuzzysort gives the ones that matched, as

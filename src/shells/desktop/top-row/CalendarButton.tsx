@@ -1,5 +1,5 @@
 import { Popover } from "@base-ui/react/popover";
-import type { Vault } from "@carbon-lattice/core";
+import type { Vault } from "@carbon/core";
 import { useState } from "react";
 import { CalendarPanel } from "../../../features/calendar/CalendarPanel";
 import { useT } from "../../../features/i18n/i18n";

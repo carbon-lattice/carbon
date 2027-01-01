@@ -1,4 +1,4 @@
-import type { TreeNode, Vault } from "@carbon-lattice/core";
+import type { TreeNode, Vault } from "@carbon/core";
 import { useCallback, useEffect, useState } from "react";
 import { log } from "../log/log";
 

@@ -1,7 +1,4 @@
-import {
-  DEFAULT_DAILY_NOTE_SETTINGS,
-  dailyNotePath,
-} from "@carbon-lattice/core";
+import { DEFAULT_DAILY_NOTE_SETTINGS, dailyNotePath } from "@carbon/core";
 import { isWithin } from "../../../lib/paths";
 import { useT } from "../../i18n/i18n";
 import { templatesEnabledPreference } from "../../templates/template-options";

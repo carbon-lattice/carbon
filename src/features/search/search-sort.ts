@@ -1,4 +1,4 @@
-import type { SearchSort } from "@carbon-lattice/core";
+import type { SearchSort } from "@carbon/core";
 import { SORT_BY, type SortOption } from "../../ui/sort-option";
 import { oneOf, preference } from "../settings/preference";
 

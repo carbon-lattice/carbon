@@ -17,7 +17,7 @@ packaging/arch/pkg/
 test/fixtures/
 
 # The landing page is formatted by its own package, with its plugin
-# (bun run --filter @carbon-lattice/website format)
+# (bun run --filter @carbon/website format)
 website/
 
 # The notes of the sandbox, laid out by Carbon's own formatter (formatNote):

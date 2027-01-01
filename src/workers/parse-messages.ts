@@ -1,4 +1,4 @@
-import type { NoteFile, ParsedFile } from "@carbon-lattice/core";
+import type { NoteFile, ParsedFile } from "@carbon/core";
 
 /** A batch sent to the parse worker. */
 export interface ParseRequest {

@@ -1,4 +1,4 @@
-import { formatNote } from "@carbon-lattice/core";
+import { formatNote } from "@carbon/core";
 import { indentUnit } from "@codemirror/language";
 import type { EditorView } from "@codemirror/view";
 import { formatRulesPreference } from "../../formatter/formatter-options";

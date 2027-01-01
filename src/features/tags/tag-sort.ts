@@ -1,4 +1,4 @@
-import type { TagNode } from "@carbon-lattice/core";
+import type { TagNode } from "@carbon/core";
 import { oneOf, preference } from "../settings/preference";
 import { byName } from "../vault/by-name";
 
