@@ -1,12 +1,8 @@
 import { syntaxTree } from "@codemirror/language";
 import type { Extension } from "@codemirror/state";
-import {
-  EditorView,
-  RectangleMarker,
-  layer,
-  type ViewUpdate,
-} from "@codemirror/view";
+import { EditorView, RectangleMarker, type ViewUpdate } from "@codemirror/view";
 import type { SyntaxNode } from "@lezer/common";
+import { contentLayer } from "../content-layer";
 
 const LISTS = new Set(["BulletList", "OrderedList"]);
 
@@ -21,8 +17,7 @@ const GAP = 3;
  * mode: live preview, source and reading.
  */
 export const listGuides: Extension = [
-  layer({
-    above: false,
+  contentLayer({
     class: "cm-list-guides",
     update: changesGuides,
     markers: guidesOf,
@@ -40,7 +35,6 @@ function changesGuides(update: ViewUpdate): boolean {
   return (
     update.docChanged ||
     update.viewportChanged ||
-    update.geometryChanged ||
     update.selectionSet ||
     update.focusChanged ||
     syntaxTree(update.startState) !== syntaxTree(update.state)
@@ -49,9 +43,10 @@ function changesGuides(update: ViewUpdate): boolean {
 
 function guidesOf(view: EditorView): readonly RectangleMarker[] {
   const guides: RectangleMarker[] = [];
-  // Where the layer starts on screen, as CodeMirror places its markers.
+  // Where the layer starts on screen: where the text does (`contentLayer`),
+  // and at the top as CodeMirror places its markers.
+  const baseLeft = view.contentDOM.getBoundingClientRect().left;
   const box = view.scrollDOM.getBoundingClientRect();
-  const baseLeft = box.left - view.scrollDOM.scrollLeft * view.scaleX;
   const baseTop = box.top - view.scrollDOM.scrollTop * view.scaleY;
   const documentTop = view.documentTop - baseTop;
   const { doc } = view.state;

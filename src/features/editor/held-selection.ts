@@ -1,10 +1,6 @@
 import { StateEffect, StateField, type EditorState } from "@codemirror/state";
-import {
-  EditorView,
-  layer,
-  RectangleMarker,
-  type ViewUpdate,
-} from "@codemirror/view";
+import { EditorView, RectangleMarker, type ViewUpdate } from "@codemirror/view";
+import { contentLayer, contentLeft } from "./content-layer";
 
 const setHolding = StateEffect.define<boolean>();
 
@@ -53,14 +49,12 @@ export const heldSelection = [
   // as tall as the lines, as that one. The page's is hidden, so the two
   // are not drawn over each other. Not the one of drawSelection, which
   // reaches over the padding of the note, to the edges of the column.
-  layer({
-    above: false,
+  contentLayer({
     class: "cm-heldSelectionLayer",
     update: (update) =>
       update.docChanged ||
       update.selectionSet ||
       update.viewportChanged ||
-      update.geometryChanged ||
       holdingChanged(update),
     markers: heldMarkers,
   }),
@@ -79,24 +73,27 @@ function heldMarkers(view: EditorView): readonly RectangleMarker[] {
     .flatMap((range) =>
       RectangleMarker.forRange(view, "cm-heldSelection", range),
     );
-  // Where the layer starts on screen, as CodeMirror places its markers.
-  const base =
-    view.scrollDOM.getBoundingClientRect().left -
-    view.scrollDOM.scrollLeft * view.scaleX;
-  const column = view.contentDOM.getBoundingClientRect();
+  // Those of CodeMirror are placed from the edge of the editor.
+  const left = contentLeft(view);
+  const { width } = view.contentDOM.getBoundingClientRect();
   const style = getComputedStyle(view.contentDOM);
   return withinColumn(
     markers,
-    column.left + parseFloat(style.paddingLeft) * view.scaleX - base,
-    column.right - parseFloat(style.paddingRight) * view.scaleX - base,
+    left + parseFloat(style.paddingLeft) * view.scaleX,
+    left + width - parseFloat(style.paddingRight) * view.scaleX,
+    left,
   );
 }
 
-/** `markers` cut at `left` and `right`; those wholly outside are left out. */
+/**
+ * `markers` cut at `left` and `right`, those wholly outside left out, and
+ * placed from `origin`.
+ */
 export function withinColumn(
   markers: readonly RectangleMarker[],
   left: number,
   right: number,
+  origin = 0,
 ): readonly RectangleMarker[] {
   return markers.flatMap((marker) => {
     const from = Math.max(marker.left, left);
@@ -106,7 +103,7 @@ export function withinColumn(
       : [
           new RectangleMarker(
             "cm-heldSelection",
-            from,
+            from - origin,
             marker.top,
             to - from,
             marker.height,

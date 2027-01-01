@@ -17,6 +17,11 @@ describe("withinColumn", () => {
     expect([last.top, last.height]).toEqual([10, 20]);
   });
 
+  test("places them from the edge of the text", () => {
+    const [cut] = withinColumn([marker(200, 700)], 232, 800, 200);
+    expect([cut.left, cut.width]).toEqual([32, 568]);
+  });
+
   test("leaves out what is wholly in the padding", () => {
     expect(withinColumn([marker(0, 32), marker(768, 32)], 32, 768)).toEqual([]);
   });
