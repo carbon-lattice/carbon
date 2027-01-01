@@ -1,5 +1,6 @@
 import type { SpellLanguage } from "../../workers/spell-messages";
 import { createSignal, useSignal } from "../../lib/signal";
+import { isWithin, rebase } from "../../lib/paths";
 import { readStoredJson, writeStoredJson } from "../../lib/storage";
 import { preference } from "../settings/preference";
 
@@ -14,6 +15,54 @@ export const spellingEnabledPreference = preference<boolean>(
   (stored) =>
     stored === "true" ? true : stored === "false" ? false : undefined,
 );
+
+/**
+ * The notes not checked while the module is on, by path: turned off one by
+ * one, from the menu of the note. Kept on this device, not in the note.
+ */
+export const uncheckedNotesPreference = preference<readonly string[]>(
+  "carbon.spelling.uncheckedNotes",
+  [],
+  (stored) => {
+    const listed: unknown = JSON.parse(stored);
+    return Array.isArray(listed)
+      ? listed.filter((path): path is string => typeof path === "string")
+      : undefined;
+  },
+  (value) => JSON.stringify(value),
+);
+
+/** Checks the spelling of the note at `path`, or leaves it alone. */
+export function setNoteChecked(path: string, checked: boolean): void {
+  const others = uncheckedNotesPreference
+    .get()
+    .filter((other) => other !== path);
+  uncheckedNotesPreference.set(checked ? others : [...others, path]);
+}
+
+/** Keeps the choice for the notes of a note or folder moved to `to`. */
+export function moveUncheckedNotes(from: string, to: string): void {
+  const paths = uncheckedNotesPreference.get();
+  if (!paths.some((path) => isWithin(path, from))) return;
+  uncheckedNotesPreference.set(
+    paths.map((path) => (isWithin(path, from) ? rebase(path, from, to) : path)),
+  );
+}
+
+/** Whether the note at `path` is checked now: the module is on, and it is. */
+export function isNoteChecked(path: string | undefined): boolean {
+  return (
+    spellingEnabledPreference.get() &&
+    (path === undefined || !uncheckedNotesPreference.get().includes(path))
+  );
+}
+
+/** The same, kept up to date in a component. */
+export function useNoteChecked(path: string | undefined): boolean {
+  const enabled = spellingEnabledPreference.use();
+  const unchecked = uncheckedNotesPreference.use();
+  return enabled && (path === undefined || !unchecked.includes(path));
+}
 
 export const SPELL_LANGUAGES: readonly SpellLanguage[] = ["en", "pl", "ru"];
 

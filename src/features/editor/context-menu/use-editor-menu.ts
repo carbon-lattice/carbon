@@ -46,7 +46,7 @@ import { firstHeading, type FirstHeading } from "../outline";
 import { suggestionsFor } from "../spelling/spell-checker";
 import type { SpellWord } from "../spelling/spell-words";
 import { misspelledAt } from "../spelling/spelling";
-import { spellingEnabledPreference } from "../../spelling/spelling-options";
+import { isNoteChecked } from "../../spelling/spelling-options";
 import type { NoteName } from "../MarkdownEditor";
 
 /** The cell of a table the menu was opened on, and what can be done there. */
@@ -113,10 +113,12 @@ const NOWHERE: MenuTarget = {
 export function useEditorMenu({
   view,
   readOnly,
+  notePath,
   title,
 }: {
   view: () => EditorView | null;
   readOnly: boolean;
+  notePath?: string;
   title?: NoteName;
 }) {
   const clipboard = useClipboard();
@@ -165,7 +167,7 @@ export function useEditorMenu({
       (pos === null ? null : tableCellAtPos(editor.state, pos));
     const size = span === null ? null : tableSize(editor.state, span.from);
     const word =
-      readOnly || at === null || !spellingEnabledPreference.get()
+      readOnly || at === null || !isNoteChecked(notePath)
         ? null
         : misspelledAt(editor, at);
     setTarget({

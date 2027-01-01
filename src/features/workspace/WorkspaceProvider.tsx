@@ -27,6 +27,7 @@ import {
 import { noteOf, panesOf, type LayoutNode, type Pane } from "./layout-tree";
 import { loadWorkspace, saveWorkspace } from "./workspace-store";
 import { moveInLayouts } from "./layouts/layout-store";
+import { moveUncheckedNotes } from "../spelling/spelling-options";
 import { log } from "../log/log";
 import { useBeforeUpdate } from "../updates/update-state";
 
@@ -206,6 +207,7 @@ export function WorkspaceProvider({
       moved: (from, to) => {
         dispatch({ type: "moved", from, to });
         moveInLayouts(vault.root, from, to);
+        moveUncheckedNotes(from, to);
         // The recent notes follow too, also the ones not open now.
         void moveNotes(vault.root, from, to);
       },

@@ -19,7 +19,7 @@ import {
   type EditorCompartments,
 } from "./editor-setup";
 import { keepingPlace } from "./editor-text";
-import { spellingEnabledPreference } from "../spelling/spelling-options";
+import { useNoteChecked } from "../spelling/spelling-options";
 import { spelling } from "./spelling/spelling";
 import { templateFields } from "./template-fields";
 import { templatesEnabledPreference } from "../templates/template-options";
@@ -54,7 +54,7 @@ export function useEditorCompartments(
   const wideOnes = useWideTables(notePath);
   const nowrapOnes = useNowrapColumns(notePath);
   const showFields = templatesEnabledPreference.use();
-  const checkSpelling = spellingEnabledPreference.use();
+  const checkSpelling = useNoteChecked(notePath);
 
   useEffect(() => {
     const view = editor.current;

@@ -25,7 +25,7 @@ interface EditorContextMenuProps extends PaneActions {
   view: () => EditorView | null;
   /** Read only: nothing can be cut or pasted. */
   readOnly: boolean;
-  /** The path of the note, to remember which of its tables are wide. */
+  /** The path of the note, to remember what is set for it alone. */
   notePath?: string;
   /**
    * The name of the note: on its first heading the menu gives the note
@@ -52,7 +52,7 @@ export function EditorContextMenu({
   children,
   ...pane
 }: EditorContextMenuProps) {
-  const menu = useEditorMenu({ view, readOnly, title });
+  const menu = useEditorMenu({ view, readOnly, notePath, title });
 
   return (
     <ContextMenu.Root
@@ -95,7 +95,7 @@ export function EditorContextMenu({
         </SpecialItems>
         <EditItems menu={menu} readOnly={readOnly} />
         <MenuSeparator />
-        <NoteLookItems />
+        <NoteLookItems notePath={notePath} />
         <PaneItems {...pane} />
       </MenuPanel>
     </ContextMenu.Root>

@@ -22,7 +22,7 @@ import { codeLineDrag } from "./code/code-line-drag";
 import { multiCursor } from "./multi-cursor";
 import { markdownInput } from "./markdown-input";
 import { type NoteStats } from "./stats/note-stats";
-import { spellingEnabledPreference } from "../spelling/spelling-options";
+import { isNoteChecked } from "../spelling/spelling-options";
 import { spelling } from "./spelling/spelling";
 import { folding } from "./folding/folding";
 import { findReplace } from "./find-replace";
@@ -231,7 +231,9 @@ export function noteExtensions(
     compartments.templateFields.of(
       templatesEnabledPreference.get() ? templateFields : [],
     ),
-    compartments.spelling.of(spellingEnabledPreference.get() ? spelling : []),
+    compartments.spelling.of(
+      isNoteChecked(latest.current.notePath) ? spelling : [],
+    ),
     folding(() => latest.current.notePath),
     listHangingIndent,
     imageInput,

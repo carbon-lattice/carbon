@@ -6,7 +6,11 @@ import {
   NOTE_WIDTHS,
   noteWidthPreference,
 } from "../../settings/note-style";
-import { spellingEnabledPreference } from "../../spelling/spelling-options";
+import {
+  setNoteChecked,
+  spellingEnabledPreference,
+  useNoteChecked,
+} from "../../spelling/spelling-options";
 import {
   InlineTitleIcon,
   LineNumbersIcon,
@@ -18,18 +22,18 @@ import { MenuRadioGroup, MenuSubmenu, MenuToggle } from "../../../ui/menu";
 
 /**
  * The items of the menu of a note that set the look of all notes: the
- * width of their content, the inline title, line numbers, borders and the
- * wavy lines under misspelled words. The last turns the module of spelling
- * on and off, as its switch in the settings; always there, so it can be
- * turned on again from here.
+ * width of their content, the inline title, line numbers and borders. Then
+ * whether this note alone is checked for spelling, while the module of it
+ * is on.
  */
-export function NoteLookItems() {
+export function NoteLookItems({ notePath }: { notePath?: string }) {
   const t = useT();
   const width = noteWidthPreference.use();
   const inlineTitle = inlineTitlePreference.use();
   const lineNumbers = lineNumbersPreference.use();
   const borders = noteBordersPreference.use();
   const spelling = spellingEnabledPreference.use();
+  const checked = useNoteChecked(notePath);
   return (
     <>
       <MenuSubmenu
@@ -64,16 +68,18 @@ export function NoteLookItems() {
       >
         {t("editor.noteBorders")}
       </MenuToggle>
-      <MenuToggle
-        icon={SpellingIcon}
-        checked={spelling}
-        // Opened on a misspelled word, the menu has suggestions for it,
-        // which are to go as well: it shuts, and opens without them.
-        closeOnClick
-        onChange={spellingEnabledPreference.set}
-      >
-        {t("modules.spelling")}
-      </MenuToggle>
+      {spelling && notePath !== undefined && (
+        <MenuToggle
+          icon={SpellingIcon}
+          checked={checked}
+          // Opened on a misspelled word, the menu has suggestions for it,
+          // which are to go as well: it shuts, and opens without them.
+          closeOnClick
+          onChange={(on) => setNoteChecked(notePath, on)}
+        >
+          {t("modules.spelling")}
+        </MenuToggle>
+      )}
     </>
   );
 }
