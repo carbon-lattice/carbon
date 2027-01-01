@@ -22,6 +22,7 @@ import { useWheelTextSize } from "./use-wheel-text-size";
 import { useNoteLinks } from "./links/use-note-links";
 import { useNoteTags } from "./links/use-note-tags";
 import { useNoteTitle } from "./header/use-note-title";
+import { cx } from "../../ui/cx";
 import { ScrollArea } from "../../ui/ScrollArea";
 import { NoteStatsBar } from "./stats/NoteStatsBar";
 import type { NoteStats } from "./stats/note-stats";
@@ -131,8 +132,6 @@ export function NoteEditor({
   const inlineTitle = inlineTitlePreference.use();
   const showBorders = noteBordersPreference.use();
   const width = noteWidthPreference.use();
-  // At full width the column has no sides of its own: no lines.
-  const borders = showBorders && width !== "full";
   const formatBar = formatBarPreference.use();
   const preview = useVersionPreview();
   // A version of the note, shown over its text in the active pane.
@@ -260,11 +259,16 @@ export function NoteEditor({
           className="flex flex-1 flex-col"
         >
           {/* Lines down both sides of the column of the note, as wide as
-              its text and the whole height, the name above it too. */}
-          {borders && (
+              its text and the whole height, the name above it too. At the
+              full width they are there unseen: with it left, they glide
+              in with the text, as they do from any other. */}
+          {showBorders && (
             <div
               aria-hidden="true"
-              className="cb-note-column pointer-events-none absolute inset-y-0 left-1/2 w-full max-w-(--cb-note-width) -translate-x-1/2 border-x border-line"
+              className={cx(
+                "cb-note-column pointer-events-none absolute inset-y-0 left-1/2 w-full max-w-(--cb-note-width) -translate-x-1/2 border-x",
+                width === "full" ? "border-transparent" : "border-line",
+              )}
             />
           )}
           {inlineTitle ? (

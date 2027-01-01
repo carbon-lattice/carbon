@@ -224,8 +224,9 @@
   @media (prefers-reduced-motion: no-preference) {
     html[data-note-resizing] .cm-content,
     html[data-note-resizing] .cb-note-column {
-      transition: max-width var(--cb-slide-open-duration)
-        var(--cb-slide-open-ease);
+      transition:
+        max-width var(--cb-slide-open-duration) var(--cb-slide-open-ease),
+        border-color var(--cb-slide-open-duration) var(--cb-slide-open-ease);
     }
   }
 
