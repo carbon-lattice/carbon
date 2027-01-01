@@ -1,5 +1,5 @@
 /** The languages with a dictionary in the app. */
-export type SpellLanguage = "en" | "ru";
+export type SpellLanguage = "en" | "pl" | "ru";
 
 /** Words to check, or one to suggest others for, in one language. */
 export interface SpellRequest {

@@ -170,7 +170,9 @@ export function useEditorMenu({
         : misspelledAt(editor, at);
     setTarget({
       misspelled:
-        word === null ? null : { word, suggestions: suggestionsFor(word.text) },
+        word === null
+          ? null
+          : { word, suggestions: suggestionsFor(word.text, word.languages) },
       selected: editor.state.selection.ranges.some((r) => !r.empty),
       code: at === null ? null : codeAt(editor.state, at, main),
       webLink: at === null ? null : webLinkAt(editor.state, at),

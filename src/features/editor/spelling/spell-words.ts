@@ -8,7 +8,8 @@ export interface SpellWord {
   from: number;
   to: number;
   text: string;
-  language: SpellLanguage;
+  /** The languages it may be of, by its letters. */
+  languages: readonly SpellLanguage[];
 }
 
 /** What is not prose: code, formulas, addresses, names of notes and tags. */
@@ -46,7 +47,7 @@ const CALLOUT = /^[\s>]*\[![\w-]+\]/;
  * about. Left out besides what is not prose: a single letter, a word in
  * capitals or with one inside, as "API" and "iPhone", part of a name with
  * digits or "_" in it, a word with a mark inside, and words in letters
- * that neither English nor Russian has.
+ * that no language with a dictionary has.
  */
 export function wordsIn(
   state: EditorState,
@@ -82,21 +83,26 @@ export function wordsIn(
       const skip = skipped[next];
       if (skip !== undefined && skip.from < to) continue;
       if (match.index < callout) continue;
-      const language = languageOf(text);
-      if (language === null || !isPlain(text)) continue;
+      const languages = languagesOf(text);
+      if (languages === null || !isPlain(text)) continue;
       const before = line.text.slice(0, match.index);
       const after = line.text.slice(match.index + text.length);
       if (/[\p{L}\p{N}_][*_~=]*$/u.test(before.slice(-8))) continue;
       if (/^[*_~=]*[\p{L}\p{N}_]/u.test(after.slice(0, 8))) continue;
-      found.push({ from, to, text, language });
+      found.push({ from, to, text, languages });
     }
   }
   return found;
 }
 
-function languageOf(word: string): SpellLanguage | null {
-  if (/^[a-z'’-]+$/i.test(word)) return "en";
-  if (/^[а-яё'’-]+$/i.test(word)) return "ru";
+const LATIN: readonly SpellLanguage[] = ["en", "pl"];
+const POLISH: readonly SpellLanguage[] = ["pl"];
+const CYRILLIC: readonly SpellLanguage[] = ["ru"];
+
+function languagesOf(word: string): readonly SpellLanguage[] | null {
+  if (/^[a-z'’-]+$/i.test(word)) return LATIN;
+  if (/^[a-ząćęłńóśźż'’-]+$/i.test(word)) return POLISH;
+  if (/^[а-яё'’-]+$/i.test(word)) return CYRILLIC;
   return null;
 }
 

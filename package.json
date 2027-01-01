@@ -54,6 +54,7 @@
     "@tauri-apps/plugin-updater": "^2",
     "d3-force": "3.0.1",
     "dictionary-en": "4.0.0",
+    "dictionary-pl": "2.0.0",
     "dictionary-ru": "3.0.0",
     "emojibase-data": "^18.0.0",
     "fuzzysort": "^4.0.2",

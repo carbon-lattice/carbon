@@ -5,6 +5,7 @@ import type {
   SpellRequest,
 } from "../../../workers/spell-messages";
 import { log } from "../../log/log";
+import { mergeSuggestions } from "./merge-suggestions";
 import {
   ownWords,
   spellingEnabledPreference,
@@ -28,14 +29,18 @@ let nextId = 0;
 const pending = new Map<number, Pending>();
 
 /**
- * By word: `false` for a right one, for a wrong one what it could be, if
+ * By word and the languages it was looked up in (`keyOf`): `false` for a right one, for a wrong one what it could be, if
  * anything, and `null` while that is being asked.
  */
 const known = new Map<string, readonly string[] | false | null>();
-const waiting = new Map<SpellLanguage, Set<string>>();
+/** By languages, joined: the words to look up in them. */
+const waiting = new Map<
+  string,
+  { languages: readonly SpellLanguage[]; words: Set<string> }
+>();
 let timer: ReturnType<typeof setTimeout> | undefined;
 /** Wrong words still to be asked what they could be, the next one first. */
-let wrongWords: { word: string; language: SpellLanguage }[] = [];
+let wrongWords: { word: string; languages: readonly SpellLanguage[] }[] = [];
 /** Whether `suggest` goes through them now. */
 let suggesting = false;
 let tellTimer: ReturnType<typeof setTimeout> | undefined;
@@ -58,42 +63,63 @@ const changes = createSignal();
 export const onSpellingChange = changes.subscribe;
 
 /**
- * Whether the dictionary does not know `word`; `false` as well while that,
+ * Whether no dictionary of `languages` that is on knows `word`; `false` as well while that,
  * or what it could be (`suggestionsFor`), is not known yet;
  * `onSpellingChange` tells when it is.
  */
-export function isMisspelled(word: string, language: SpellLanguage): boolean {
-  if (!spellLanguagesPreference.get().includes(language)) return false;
-  const answer = known.get(word);
+export function isMisspelled(
+  word: string,
+  languages: readonly SpellLanguage[],
+): boolean {
+  const on = turnedOn(languages);
+  if (on.length === 0) return false;
+  const key = keyOf(word, on);
+  const answer = known.get(key);
   if (answer !== undefined) {
     return Array.isArray(answer) && !ownWords.has(word);
   }
   if (failed) return false;
-  known.set(word, null);
-  let words = waiting.get(language);
-  if (words === undefined) waiting.set(language, (words = new Set()));
-  words.add(word);
+  known.set(key, null);
+  const together = on.join();
+  let asked = waiting.get(together);
+  if (asked === undefined) {
+    waiting.set(together, (asked = { languages: on, words: new Set() }));
+  }
+  asked.words.add(word);
   clearTimeout(timer);
   timer = setTimeout(askWaiting, ASK_DELAY);
   return false;
 }
 
 /** What a misspelled `word` could be, the likeliest first. */
-export function suggestionsFor(word: string): readonly string[] {
-  return known.get(word) || [];
+export function suggestionsFor(
+  word: string,
+  languages: readonly SpellLanguage[],
+): readonly string[] {
+  return known.get(keyOf(word, turnedOn(languages))) || [];
+}
+
+function turnedOn(languages: readonly SpellLanguage[]) {
+  const on = spellLanguagesPreference.get();
+  return languages.filter((language) => on.includes(language));
+}
+
+/** With the languages: another one turned on may know the word. */
+function keyOf(word: string, languages: readonly SpellLanguage[]): string {
+  return `${languages.join()} ${word}`;
 }
 
 function askWaiting(): void {
-  for (const [language, asked] of waiting) {
+  for (const { languages, words: asked } of waiting.values()) {
     const words = [...asked];
-    ask(language, "check", words).then(
+    findWrong(languages, words).then(
       (wrong) => {
         if (known.size > KEPT) known.clear();
-        for (const word of words) known.set(word, false);
-        for (const word of wrong) known.set(word, null);
+        for (const word of words) known.set(keyOf(word, languages), false);
+        for (const word of wrong) known.set(keyOf(word, languages), null);
         // Before those left from earlier: these are in sight now.
         wrongWords = [
-          ...wrong.map((word) => ({ word, language })),
+          ...wrong.map((word) => ({ word, languages })),
           ...wrongWords,
         ];
         void suggest();
@@ -106,6 +132,19 @@ function askWaiting(): void {
   waiting.clear();
 }
 
+/** Those of `words` that no dictionary of `languages` knows. */
+async function findWrong(
+  languages: readonly SpellLanguage[],
+  words: string[],
+): Promise<string[]> {
+  let wrong = words;
+  for (const language of languages) {
+    if (wrong.length === 0) break;
+    wrong = await ask(language, "check", wrong);
+  }
+  return wrong;
+}
+
 /**
  * Asks what the wrong words could be, one at a time: it takes the worker
  * tens of milliseconds a word, and words to check come in between.
@@ -114,11 +153,14 @@ async function suggest(): Promise<void> {
   if (suggesting) return;
   suggesting = true;
   for (let next = wrongWords.shift(); next; next = wrongWords.shift()) {
-    const { word, language } = next;
+    const { word, languages } = next;
     const asked = worker;
     let words: string[] = [];
     try {
-      words = await ask(language, "suggest", [word]);
+      const lists = await Promise.all(
+        languages.map((language) => ask(language, "suggest", [word])),
+      );
+      words = mergeSuggestions(word, lists);
     } catch (reason) {
       // The worker stopped, and what was known is forgotten.
       if (worker !== asked) {
@@ -128,7 +170,7 @@ async function suggest(): Promise<void> {
       // Wrong all the same, with nothing to offer.
       log.error("No spelling suggestions", reason);
     }
-    known.set(word, words.slice(0, SUGGESTIONS));
+    known.set(keyOf(word, languages), words.slice(0, SUGGESTIONS));
     tellTimer ??= setTimeout(() => {
       tellTimer = undefined;
       changes.notify();

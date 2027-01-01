@@ -32,7 +32,7 @@ function decorate(view: EditorView, typing: boolean): DecorationSet {
       if (word.from < done) continue;
       done = word.to;
       if (typing && word.from <= head && head <= word.to) continue;
-      if (!isMisspelled(word.text, word.language)) continue;
+      if (!isMisspelled(word.text, word.languages)) continue;
       ranges.push(misspelled.range(word.from, word.to));
     }
   }
@@ -96,8 +96,8 @@ export const spelling = [
 export function misspelledAt(view: EditorView, pos: number): SpellWord | null {
   return (
     wordsIn(view.state, pos, pos).find(
-      ({ from, to, text, language }) =>
-        from <= pos && pos <= to && isMisspelled(text, language),
+      ({ from, to, text, languages }) =>
+        from <= pos && pos <= to && isMisspelled(text, languages),
     ) ?? null
   );
 }

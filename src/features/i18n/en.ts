@@ -394,7 +394,7 @@ export const en = {
   "modules.settings": "Settings of {name}",
   "modules.spelling": "Spelling",
   "modules.spelling.about":
-    "Underlines misspelled words in English and Russian, and suggests the right ones",
+    "Underlines misspelled words in English, Polish and Russian, and suggests the right ones",
   "modules.sync": "Sync",
   "modules.sync.about":
     "Keeps the vault the same on your devices. In the making: not available yet",
@@ -651,6 +651,7 @@ export const en = {
     "“Add to dictionary” in the menu of an underlined word puts it here",
   "spelling.nothing": "No suggestions",
   "spelling.ownWords": "Your words",
+  "spelling.polish": "Polish",
   "spelling.remove": "Remove “{word}” from the dictionary",
   "spelling.russian": "Russian",
   "start.chooseAndCreate": "Choose location and create",

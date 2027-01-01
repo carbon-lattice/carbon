@@ -15,12 +15,18 @@ export const spellingEnabledPreference = preference<boolean>(
     stored === "true" ? true : stored === "false" ? false : undefined,
 );
 
-export const SPELL_LANGUAGES: readonly SpellLanguage[] = ["en", "ru"];
+export const SPELL_LANGUAGES: readonly SpellLanguage[] = ["en", "pl", "ru"];
+
+/**
+ * Without Polish: its dictionary shares an alphabet with the English one,
+ * and a slip in an English word may be a word there.
+ */
+const DEFAULT_LANGUAGES: readonly SpellLanguage[] = ["en", "ru"];
 
 /** The languages checked; a word of another one is left alone. */
 export const spellLanguagesPreference = preference<readonly SpellLanguage[]>(
   "carbon.spelling.languages",
-  SPELL_LANGUAGES,
+  DEFAULT_LANGUAGES,
   (stored) => {
     const listed: unknown = JSON.parse(stored);
     return Array.isArray(listed)

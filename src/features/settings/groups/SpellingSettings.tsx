@@ -12,6 +12,7 @@ import { Row, Rows } from "./SettingsRows";
 
 const LANGUAGE_NAMES: Record<SpellLanguage, MessageKey> = {
   en: "spelling.english",
+  pl: "spelling.polish",
   ru: "spelling.russian",
 };
 

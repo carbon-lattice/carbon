@@ -405,7 +405,7 @@ export const ru: Record<keyof typeof en, Message> = {
   "modules.settings": "Настройки модуля «{name}»",
   "modules.spelling": "Орфография",
   "modules.spelling.about":
-    "Подчёркивает слова с ошибками на русском и английском и предлагает верные",
+    "Подчёркивает слова с ошибками на русском, английском и польском и предлагает верные",
   "modules.sync": "Синхронизация",
   "modules.sync.about":
     "Хранилище одинаковое на всех ваших устройствах. В разработке: пока недоступна",
@@ -668,6 +668,7 @@ export const ru: Record<keyof typeof en, Message> = {
     "Сюда попадают слова, которые вы добавили в словарь через меню подчёркнутого слова",
   "spelling.nothing": "Нет вариантов",
   "spelling.ownWords": "Ваши слова",
+  "spelling.polish": "Польский",
   "spelling.remove": "Убрать «{word}» из словаря",
   "spelling.russian": "Русский",
   "start.chooseAndCreate": "Выбрать место и создать",

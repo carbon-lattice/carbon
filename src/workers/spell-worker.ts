@@ -2,6 +2,8 @@ import { createHunspellFromStrings, type Hunspell } from "hunspell-wasm";
 // By path: the packages export only a reader of files for Node.
 import enAffixes from "../../node_modules/dictionary-en/index.aff?url";
 import enWords from "../../node_modules/dictionary-en/index.dic?url";
+import plAffixes from "../../node_modules/dictionary-pl/index.aff?url";
+import plWords from "../../node_modules/dictionary-pl/index.dic?url";
 import ruAffixes from "../../node_modules/dictionary-ru/index.aff?url";
 import ruWords from "../../node_modules/dictionary-ru/index.dic?url";
 import type { SpellLanguage, SpellReply, SpellRequest } from "./spell-messages";
@@ -19,6 +21,7 @@ const scope = self as unknown as {
 
 const FILES: Record<SpellLanguage, [affixes: string, words: string]> = {
   en: [enAffixes, enWords],
+  pl: [plAffixes, plWords],
   ru: [ruAffixes, ruWords],
 };
 

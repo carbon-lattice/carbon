@@ -14,18 +14,26 @@ function words(doc: string): string[] {
   });
   ensureSyntaxTree(state, doc.length, 1000);
   const parsed = state.update({}).state;
-  return wordsIn(parsed, 0, doc.length).map(({ from, to, language }) => {
-    return `${language}:${doc.slice(from, to)}`;
+  return wordsIn(parsed, 0, doc.length).map(({ from, to, languages }) => {
+    return `${languages.join("/")}:${doc.slice(from, to)}`;
   });
 }
 
 describe("wordsIn", () => {
-  test("words of both languages, whole", () => {
+  test("words of each alphabet, whole", () => {
     expect(words("Don't кто-то, ещё well-known")).toEqual([
-      "en:Don't",
+      "en/pl:Don't",
       "ru:кто-то",
       "ru:ещё",
-      "en:well-known",
+      "en/pl:well-known",
+    ]);
+  });
+
+  test("words with Polish letters are Polish alone", () => {
+    expect(words("ciąża Łódź tygodnia")).toEqual([
+      "pl:ciąża",
+      "pl:Łódź",
+      "en/pl:tygodnia",
     ]);
   });
 
@@ -37,28 +45,28 @@ describe("wordsIn", () => {
   test("not code, formulas, addresses, tags and names of notes", () => {
     expect(words("`code` $tex$ #tag/sub https://foo.bar ^block")).toEqual([]);
     expect(words("```js\ncode\n```\n\n$$\ntex\n$$")).toEqual([]);
-    expect(words("---\ntitle: name\n---\n\ntext")).toEqual(["en:text"]);
-    expect(words("<b>bold</b> &amp; [^one]")).toEqual(["en:bold"]);
+    expect(words("---\ntitle: name\n---\n\ntext")).toEqual(["en/pl:text"]);
+    expect(words("<b>bold</b> &amp; [^one]")).toEqual(["en/pl:bold"]);
   });
 
   test("the text of links, not where they go", () => {
     expect(words("[[Note#Head|alias]] [label](http://foo.bar)")).toEqual([
-      "en:alias",
-      "en:label",
+      "en/pl:alias",
+      "en/pl:label",
     ]);
   });
 
   test("the title of a callout, not its type", () => {
     expect(words("> [!warning]- Title\n> body")).toEqual([
-      "en:Title",
-      "en:body",
+      "en/pl:Title",
+      "en/pl:body",
     ]);
   });
 
   test("marked text, but not a word with a mark inside", () => {
     expect(words("**bold** ==light== при**вет**")).toEqual([
-      "en:bold",
-      "en:light",
+      "en/pl:bold",
+      "en/pl:light",
     ]);
   });
 });
