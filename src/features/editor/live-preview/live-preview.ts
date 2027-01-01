@@ -36,6 +36,8 @@ import {
   inlineCode,
   missingLinkText,
   quoteLine,
+  rawTask,
+  rawTaskStart,
   rule,
   task,
   taskDone,
@@ -103,8 +105,16 @@ function decorate(view: EditorView): DecorationSet {
       return;
     }
     const checked = state.sliceDoc(marker.from, marker.to) !== "[ ]";
-    // A task is raw while the cursor is in its "- [ ]".
-    if (!editing(mark.from, marker.to)) {
+    // A task is raw while the cursor or the selection is in its "- [ ]",
+    // which then ends where the box does, so the text does not move.
+    if (editing(mark.from, marker.to)) {
+      const from = bulleted ? mark.from : marker.from;
+      const text = state.sliceDoc(from, marker.to);
+      ranges.push(
+        rawTask.range(from, marker.to),
+        rawTaskStart(text).range(from, from + 1),
+      );
+    } else {
       if (bulleted) ranges.push(hide.range(mark.from, marker.from));
       ranges.push(task(checked).range(marker.from, marker.to));
     }

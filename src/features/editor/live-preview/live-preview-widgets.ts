@@ -4,6 +4,7 @@
  */
 import { Decoration, EditorView, WidgetType } from "@codemirror/view";
 import { t } from "../../i18n/i18n";
+import { rawTaskShift } from "./task-size";
 
 /** The dot shown in place of the "-", "*" or "+" of a list item. */
 class BulletWidget extends WidgetType {
@@ -144,6 +145,20 @@ export const calloutTitle = Decoration.mark({ class: "cm-callout-title" });
 
 export const task = (checked: boolean) =>
   Decoration.replace({ widget: new TaskWidget(checked) });
+
+/** The Markdown of a task, "- [ ]", shown to edit in place of the box. */
+export const rawTask = Decoration.mark({ class: "cm-task-raw" });
+
+/**
+ * On the first letter of `text`, the Markdown of a task: moves all of it to
+ * end where the box does. On one letter, which no highlighting splits, so
+ * it moves once.
+ */
+export const rawTaskStart = (text: string) =>
+  Decoration.mark({
+    class: "cm-task-raw-start",
+    attributes: { style: `margin-left: ${rawTaskShift(text)}em` },
+  });
 
 /** The opening tags of small text, their closing tag and how it is drawn. */
 export const SMALL_TEXT: Record<string, { close: string; mark: Decoration }> = {

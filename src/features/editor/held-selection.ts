@@ -68,21 +68,28 @@ export const heldSelection = [
 /** The selection held, all of its ranges, drawn no wider than the text. */
 function heldMarkers(view: EditorView): readonly RectangleMarker[] {
   if (!holding(view.state)) return [];
-  const markers = view.state.selection.ranges
-    .filter((range) => !range.empty)
-    .flatMap((range) =>
-      RectangleMarker.forRange(view, "cm-heldSelection", range),
-    );
   // Those of CodeMirror are placed from the edge of the editor.
   const left = contentLeft(view);
-  const { width } = view.contentDOM.getBoundingClientRect();
+  const column = view.contentDOM.getBoundingClientRect();
   const style = getComputedStyle(view.contentDOM);
-  return withinColumn(
-    markers,
-    left + parseFloat(style.paddingLeft) * view.scaleX,
-    left + width - parseFloat(style.paddingRight) * view.scaleX,
-    left,
-  );
+  const textLeft = left + parseFloat(style.paddingLeft) * view.scaleX;
+  const textRight =
+    left + column.width - parseFloat(style.paddingRight) * view.scaleX;
+  return view.state.selection.ranges
+    .filter((range) => !range.empty)
+    .flatMap((range) => {
+      // The "- [ ]" of a task starts in the margin (`rawTaskStart`): the
+      // selection of its line goes from there.
+      const oneLine = view.state.doc.lineAt(range.from).to >= range.to;
+      const start = oneLine ? view.coordsAtPos(range.from, 1) : null;
+      const from = start ? start.left - column.left + left : textLeft;
+      return withinColumn(
+        RectangleMarker.forRange(view, "cm-heldSelection", range),
+        Math.min(textLeft, from),
+        textRight,
+        left,
+      );
+    });
 }
 
 /**

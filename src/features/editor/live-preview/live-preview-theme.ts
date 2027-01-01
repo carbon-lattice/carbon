@@ -1,6 +1,7 @@
 import { EditorView } from "@codemirror/view";
 import { noteSize } from "../editor-theme";
 import { CALLOUT_COLORS } from "./live-preview-callout";
+import { TASK_BOX, TASK_GAP } from "./task-size";
 
 /**
  * Live preview (ARCHITECTURE.md, section 8): the marks of Markdown are
@@ -89,9 +90,9 @@ export const livePreviewTheme = EditorView.baseTheme({
   ".cm-task": {
     display: "inline-block",
     boxSizing: "border-box",
-    width: "1.15em",
-    height: "1.15em",
-    marginRight: "0.2em",
+    width: `${TASK_BOX}em`,
+    height: `${TASK_BOX}em`,
+    marginRight: `${TASK_GAP}em`,
     border: "1px solid var(--cb-faint)",
     borderRadius: "0.28em",
     lineHeight: "0",
@@ -112,6 +113,10 @@ export const livePreviewTheme = EditorView.baseTheme({
     strokeLinecap: "round",
     strokeLinejoin: "round",
   },
+  // The "- [ ]" of a task while it is edited: always in the font its
+  // letters were measured in (`rawTaskShift`), which is not to make the
+  // line taller beside another one.
+  ".cm-task-raw": { fontFamily: "var(--font-sans)", lineHeight: "1" },
   ".cm-task-done": {
     color: "var(--cb-faint)",
     textDecoration: "line-through",

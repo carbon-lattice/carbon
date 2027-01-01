@@ -3,6 +3,8 @@ import type { Extension } from "@codemirror/state";
 import { EditorView, RectangleMarker, type ViewUpdate } from "@codemirror/view";
 import type { SyntaxNode } from "@lezer/common";
 import { contentLayer } from "../content-layer";
+import { lineElement } from "./list-hanging-indent";
+import { TASK_BOX, TASK_GAP } from "./task-size";
 
 const LISTS = new Set(["BulletList", "OrderedList"]);
 
@@ -106,12 +108,37 @@ function guideX(
   const mark =
     item.getChild("Task")?.getChild("TaskMarker") ?? item.getChild("ListMark");
   if (mark === null) return null;
-  const start = view.coordsAtPos(mark.from, 1);
-  const end = view.coordsAtPos(mark.to, -1);
-  if (start === null || end === null) return null;
-  let x = Math.round((start.left + end.left) / 2);
+  const middle =
+    mark.name === "TaskMarker" && drawsTasks(view, mark.from)
+      ? boxMiddle(view, mark.to)
+      : markMiddle(view, mark);
+  if (middle === null) return null;
+  let x = Math.round(middle);
   const childMark = nested.firstChild?.getChild("ListMark");
   const child = childMark ? view.coordsAtPos(childMark.from, 1) : null;
   if (child !== null) x = Math.min(x, Math.round(child.left - GAP));
   return x;
+}
+
+function markMiddle(view: EditorView, mark: SyntaxNode): number | null {
+  const start = view.coordsAtPos(mark.from, 1);
+  const end = view.coordsAtPos(mark.to, -1);
+  return start && end && (start.left + end.left) / 2;
+}
+
+/** Whether the task at `at` has a checkbox, or its Markdown in its place. */
+function drawsTasks(view: EditorView, at: number): boolean {
+  const line = lineElement(view, at);
+  return line !== null && line.querySelector(".cm-task, .cm-task-raw") !== null;
+}
+
+/**
+ * The middle of the checkbox that ends at `to`, counted back from what is
+ * after it: the same while its Markdown is shown, so the guide stays.
+ */
+function boxMiddle(view: EditorView, to: number): number | null {
+  const after = view.coordsAtPos(to, 1);
+  if (after === null) return null;
+  const size = parseFloat(getComputedStyle(view.contentDOM).fontSize);
+  return after.left - (TASK_GAP + TASK_BOX / 2) * size * view.scaleX;
 }

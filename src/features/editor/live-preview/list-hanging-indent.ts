@@ -235,11 +235,30 @@ function measureHangs(view: EditorView): Hangs {
       const start = view.coordsAtPos(line.from, 1);
       const end = view.coordsAtPos(text, 1);
       if (start === null || end === null) return;
-      const hang = Math.round(end.left - start.left);
+      const shift = line.from === node.from ? rawShift(view, line.from) : 0;
+      const hang = Math.round(end.left - start.left + shift);
       if (hang > 0) hangs.set(line.from, hang);
     },
   });
   return hangs;
+}
+
+/**
+ * How far the "- [ ]" a line starts with is moved from its start, in
+ * pixels of the screen (`rawTaskStart`); 0 if it starts with no such.
+ */
+function rawShift(view: EditorView, at: number): number {
+  const start = lineElement(view, at)?.querySelector(".cm-task-raw-start");
+  return start
+    ? parseFloat(getComputedStyle(start).marginLeft) * view.scaleX
+    : 0;
+}
+
+/** The line of text at `at` on the page. */
+export function lineElement(view: EditorView, at: number): Element | null {
+  const { node } = view.domAtPos(at);
+  const element = node instanceof Element ? node : node.parentElement;
+  return element?.closest(".cm-line") ?? null;
 }
 
 function decorationsOf(hangs: Hangs, state: EditorState): DecorationSet {
