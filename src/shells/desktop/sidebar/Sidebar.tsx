@@ -47,7 +47,7 @@ export function Sidebar({
       <SlidePanel open={open} width={width} animate={!resizing}>
         <aside
           aria-label={t("shell.leftPanel")}
-          className="flex h-full flex-col border-r border-line bg-panel"
+          className="flex h-full flex-col bg-panel pr-px"
         >
           {/* Below the top row, which the tabs run along. */}
           <div className="min-h-0 flex-1 overflow-auto">{children}</div>

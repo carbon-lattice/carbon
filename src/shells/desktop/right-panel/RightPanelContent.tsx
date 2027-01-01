@@ -83,8 +83,8 @@ function RightPanelForNote(props: RightPanelProps & { path: string }) {
 /**
  * The right panel laid out as the left one: an empty top row, which drags
  * the window and leaves its buttons room, the tabs of what it can show,
- * and what it shows. The line at its edge starts below the top row, so the
- * row runs on from the one beside it.
+ * and what it shows. The line at its edge (`SlidePanel`) starts below the
+ * top row, so the row runs on from the one beside it.
  */
 function RightPanelFrame({
   view,
@@ -111,7 +111,7 @@ function RightPanelFrame({
         data-tauri-drag-region
         className={`h-bar shrink-0 border-b border-line ${WINDOW_CONTROLS_ROOM}`}
       />
-      <div className="flex min-h-0 flex-1 flex-col border-l border-line">
+      <div className="flex min-h-0 flex-1 flex-col pl-px">
         <ViewTabs
           label={t("shell.rightPanelViews")}
           views={[

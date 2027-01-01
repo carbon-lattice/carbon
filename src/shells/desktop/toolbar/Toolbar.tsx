@@ -63,7 +63,7 @@ export function Toolbar({
     <SlidePanel open={open} width={TOOLBAR_WIDTH}>
       <nav
         aria-label={t("shell.toolbar")}
-        className="flex h-full flex-col border-r border-line bg-panel"
+        className="flex h-full flex-col bg-panel pr-px"
       >
         <ContextMenu.Root>
           {/* Only the buttons it lists and the room below them: the
