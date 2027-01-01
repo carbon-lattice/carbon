@@ -27,6 +27,7 @@ import { handleTreeKey } from "./tree-keys";
 import { openClickPreference } from "./open-click";
 import { useTreeCommands } from "./use-tree-commands";
 import { useTreeDrag } from "./use-tree-drag";
+import { useUndoNoteDeletion } from "./use-undo-note-deletion";
 import { useDeselectOutside } from "./use-deselect-outside";
 
 /**
@@ -85,6 +86,7 @@ export function FileTree({
   const tree = useFileTree(vault, scope);
   const openClick = openClickPreference.use();
   useTreeCommands(tree, scope, onReveal);
+  useUndoNoteDeletion(tree);
   const { viewportRef, onScroll, first, end, totalHeight, scrollToIndex } =
     useVirtualRows(tree.rows.length, ROW_STEP, LIST_PADDING);
   const { motion, done } = useTreeMotion(tree.rows);

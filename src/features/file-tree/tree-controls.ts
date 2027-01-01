@@ -1,4 +1,5 @@
 import type { TreeScope } from "./tree-rows";
+import type { Undoable } from "./tree-history";
 import { createSignal, useSignal } from "../../lib/signal";
 
 /** What the buttons above a tree show of it. */
@@ -9,7 +10,7 @@ export interface TreeState {
   anyOpen: boolean;
 }
 
-/** What the buttons above a tree do in it. */
+/** What the buttons above a tree, and the menu of a note, do in it. */
 export interface TreeActions {
   /** Opens every folder (`true`), or closes them all. */
   setAllExpanded(open: boolean): void;
@@ -18,6 +19,8 @@ export interface TreeActions {
    * `parent` (`FileTree.startNew`).
    */
   startNew(what: "note" | "folder", parent?: string): void;
+  /** Keeps a change made outside the tree, for its "undo". */
+  remember(change: Undoable): void;
 }
 
 const NONE: TreeState = { hasFolders: false, anyOpen: false };

@@ -4,12 +4,19 @@ import { useCallback, useRef, useState } from "react";
  * A change made in the tree that "undo" can take back and "redo" make
  * again: a move or a rename (from `from` to `to`), a copy of `source`
  * made at `path`, or what was at `path` moved to the trash of the vault,
- * where `id` names it.
+ * where `id` names it; `fromNote` if from the menu of the open note
+ * (`useDeleteNote`), not in the tree.
  */
 export type Undoable =
   | { kind: "move"; from: string; to: string; folder: boolean }
   | { kind: "copy"; source: string; path: string; folder: boolean }
-  | { kind: "delete"; path: string; id: string; folder: boolean }
+  | {
+      kind: "delete";
+      path: string;
+      id: string;
+      folder: boolean;
+      fromNote?: boolean;
+    }
   /** Changes made together, to several picked rows: taken back as one. */
   | { kind: "batch"; changes: Undoable[] };
 
@@ -63,6 +70,12 @@ export function withDone(
   };
 }
 
+/** Whether "undo" would bring back a note deleted from its own menu. */
+export function undoesNoteDeletion({ undo }: TreeHistory): boolean {
+  const last = undo.at(-1);
+  return last?.kind === "delete" && last.fromNote === true;
+}
+
 /**
  * The undo and redo of the file tree: the history in a ref, so the steps
  * of a change in progress see the latest, and whether each can be done,
@@ -82,6 +95,8 @@ export function useTreeHistory() {
     canRedo,
     /** Keeps a new change, to be taken back. */
     remember: (change: Undoable) => set(withChange(history.current, change)),
+    /** `undoesNoteDeletion`, as it is now. */
+    undoesNoteDeletion: () => undoesNoteDeletion(history.current),
     /** Takes off the last change of `direction`, to be tried. */
     take: (direction: "undo" | "redo") => {
       const taken = takeLast(history.current, direction);

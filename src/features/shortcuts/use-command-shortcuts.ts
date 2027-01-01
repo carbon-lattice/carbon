@@ -44,7 +44,7 @@ export function useCommandShortcuts(): void {
 }
 
 /** Whether `element` takes text typed into it, as a field. */
-function ownsKeys(element: Element): boolean {
+export function ownsKeys(element: Element): boolean {
   return (
     element.closest("input, textarea, select, [contenteditable='true']") !==
     null

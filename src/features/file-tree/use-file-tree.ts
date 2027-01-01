@@ -140,6 +140,13 @@ export interface FileTree {
    * deleted for good.
    */
   undo(): void;
+  /**
+   * `undo`, if it brings back a note deleted from its own menu. Otherwise
+   * does nothing and gives `false`.
+   */
+  undoNoteDeletion(): boolean;
+  /** Keeps a change made outside the tree, for `undo` to take back. */
+  remember(change: Undoable): void;
   /** Whether there is a change taken back for `redo` to make again. */
   canRedo: boolean;
   /** Makes again the last change `undo` took back. */
@@ -501,6 +508,9 @@ export function useFileTree(
         const path = await vault.trash.restore(change.id);
         selectOnly(path);
         setExpanded((current) => withParents(current, path, root));
+        // It was open as it was deleted. In a tab of its own, so it takes
+        // the place of no other note.
+        if (change.fromNote) active.open(path, { target: "newTab" });
         return { ...change, path };
       }
       const options = { system: isSystem() };
@@ -717,6 +727,12 @@ export function useFileTree(
     },
     canUndo: history.canUndo,
     undo: () => step("undo"),
+    undoNoteDeletion() {
+      if (!history.undoesNoteDeletion()) return false;
+      step("undo");
+      return true;
+    },
+    remember,
     canRedo: history.canRedo,
     redo: () => step("redo"),
   };

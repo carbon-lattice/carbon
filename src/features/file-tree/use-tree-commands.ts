@@ -22,7 +22,11 @@ export function useTreeCommands(
     treeControls.publish(
       scope,
       { hasFolders: tree.hasFolders, anyOpen: tree.anyExpanded },
-      { setAllExpanded: tree.setAllExpanded, startNew: tree.startNew },
+      {
+        setAllExpanded: tree.setAllExpanded,
+        startNew: tree.startNew,
+        remember: tree.remember,
+      },
     );
   });
   useEffect(() => () => treeControls.withdraw(scope), [scope]);
