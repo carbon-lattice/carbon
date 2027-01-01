@@ -63,10 +63,12 @@ export const copyCodeWithoutCommentsPreference = preference<boolean>(
 /**
  * Whether a note opened in the active pane takes the focus: its scroll,
  * not the text, so the keys scroll it and no cursor shows until a click.
+ * Off until turned on: the focus stays where the note was opened from, as
+ * on its row in the file tree, for Delete and the arrows to act on.
  */
 export const focusOnOpenPreference = preference<boolean>(
   "carbon.editor.focusOnOpen",
-  true,
+  false,
   (stored) =>
     stored === "true" ? true : stored === "false" ? false : undefined,
 );

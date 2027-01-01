@@ -105,12 +105,12 @@ export function FileTree({
    */
   const [byKeys, setByKeys] = useState(false);
   /**
-   * Whether a note opened now may take the focus from the tree: opened
-   * with Enter or a double click. After one click the tree keeps it, so
-   * Delete and the arrows act on the row clicked; after a deletion too,
-   * as another note is shown, so Ctrl+Z takes it back.
+   * Whether the tree keeps the focus from a note shown now, even if notes
+   * take it as they open (`focusOnOpenPreference`): after a deletion, as
+   * another note is shown by itself, so Ctrl+Z takes the deletion back.
+   * Not after a click, nor Enter, which open a note.
    */
-  const [givesFocus, setGivesFocus] = useState(false);
+  const [keepsFocus, setKeepsFocus] = useState(false);
   /** The tree with the empty space below its rows. */
   const area = useRef<HTMLDivElement>(null);
   useDeselectOutside(area, tree.selected !== null, () => tree.select(null));
@@ -236,7 +236,6 @@ export function FileTree({
             !event.ctrlKey &&
             !event.metaKey
           ) {
-            setGivesFocus(true);
             tree.activate(node);
           }
         }}
@@ -364,7 +363,7 @@ export function FileTree({
               tree.selected === null ? undefined : rowId(tree.selected)
             }
             tabIndex={0}
-            data-keeps-focus={givesFocus ? undefined : ""}
+            data-keeps-focus={keepsFocus ? "" : undefined}
             className={`flex-1 focus-visible:bg-bg/40 ${
               dropFolder === tree.root ? "bg-raise" : ""
             }`}
@@ -373,12 +372,12 @@ export function FileTree({
               // Only the arrows move the row the keys act on: Escape or
               // Delete leave nothing to show.
               if (event.key.startsWith("Arrow")) setByKeys(true);
-              setGivesFocus(event.key === "Enter");
+              setKeepsFocus(event.key !== "Enter");
               handleTreeKey(event, tree);
             }}
             onPointerDown={() => {
               setByKeys(false);
-              setGivesFocus(false);
+              setKeepsFocus(false);
             }}
             // A click on the empty space, not on a row nor a name being
             // typed, lets the selection go: the open note stays marked.
@@ -447,7 +446,10 @@ export function FileTree({
           onNewNote={() => editLater(() => tree.startNew("note"))}
           onNewFolder={() => editLater(() => tree.startNew("folder"))}
           onRename={() => editLater(tree.startRename)}
-          onDelete={tree.remove}
+          onDelete={() => {
+            setKeepsFocus(true);
+            tree.remove();
+          }}
           onCut={tree.cutSelected}
           onCopy={tree.copySelected}
           onPaste={tree.paste}
