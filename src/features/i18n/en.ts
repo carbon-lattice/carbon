@@ -30,6 +30,7 @@ export const en = {
   "calendar.nextMonth": "Next month",
   "calendar.previousMonth": "Previous month",
   "calendar.today": "Today",
+  "calendar.week": "#",
   "color.hex": "Color code",
   "color.noRecent": "Colors you pick show here",
   "color.recent": "Recent",

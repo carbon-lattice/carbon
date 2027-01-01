@@ -20,6 +20,7 @@ export const ru: Record<keyof typeof en, Message> = {
   "calendar.nextMonth": "Следующий месяц",
   "calendar.previousMonth": "Предыдущий месяц",
   "calendar.today": "Сегодня",
+  "calendar.week": "№",
   "color.hex": "Код цвета",
   "color.noRecent": "Здесь появятся выбранные цвета",
   "color.recent": "Недавние",

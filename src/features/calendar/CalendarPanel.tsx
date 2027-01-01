@@ -77,11 +77,13 @@ export function CalendarPanel({
           onClick={() => setMonth(addMonths(month, 1))}
         />
       </div>
-      {/* The names of the days, set off from the weeks by a line that
-            the one beside their numbers comes down from. */}
-      <div className="flex gap-1.5 border-b border-line px-2 py-1">
-        <span className="w-7 shrink-0" />
-        <div className="grid min-w-0 flex-1 grid-cols-7 gap-0.5">
+      {/* The heads of the columns: of the numbers of the weeks, and the
+          names of the days. */}
+      <div className="flex gap-1.5 border-b border-line px-2">
+        <span className="flex w-7 shrink-0 items-center justify-center border-r border-line pr-1.5 text-label text-faint">
+          {t("calendar.week")}
+        </span>
+        <div className="grid min-w-0 flex-1 grid-cols-7 gap-0.5 py-1">
           {days.slice(0, 7).map((day) => (
             <span
               key={day.getDay()}
