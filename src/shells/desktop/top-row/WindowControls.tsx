@@ -15,8 +15,8 @@ import {
 /**
  * Minimize, maximize or restore, and close, in the top right corner of the
  * window, over the top row of the layout, with groups of buttons before
- * them: the sandbox, the dev tools, the graph, the calendar and the
- * notifications, and the buttons of the side panels. The element at the right end of that row
+ * them: the sandbox, the dev tools, the start page, the graph, the calendar
+ * and the notifications, and the buttons of the side panels. The element at the right end of that row
  * leaves `WINDOW_CONTROLS_ROOM` free for them.
  */
 export function WindowControls({
@@ -32,8 +32,8 @@ export function WindowControls({
   /** The dev tools, in a group of their own before the others: dev builds. */
   dev?: ReactNode;
   /**
-   * The graph of the whole vault, the calendar and the notifications, while
-   * a vault is open.
+   * The start page, the graph of the whole vault, the calendar and the
+   * notifications, while a vault is open.
    */
   tools?: ReactNode;
   panels?: ReactNode;

@@ -6,9 +6,9 @@ import { Tooltip } from "../../../ui/Tooltip";
 import { TopRowButton } from "../../../ui/TopRowButton";
 
 /**
- * The button in the top left corner, after the mark, that shows the start
- * page in place of the notes, or the notes again: pressed while it is
- * on the screen. The tabs start after it.
+ * The button in the top row that shows the start page in place of the
+ * notes, or the notes again: pressed while it is on the screen. The first
+ * of its group, before the graph.
  */
 export function HomeButton() {
   const t = useT();

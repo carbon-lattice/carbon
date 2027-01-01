@@ -325,9 +325,7 @@ export function DesktopShell({
         shown ? "" : "*:opacity-0"
       }`}
     >
-      <AppMark
-        home={vault !== null && homeButton ? <HomeButton /> : undefined}
-      />
+      <AppMark />
       <HeaderMenu enabled={vault !== null} />
       <WindowControls
         frame={frame}
@@ -341,8 +339,12 @@ export function DesktopShell({
         }
         tools={
           vault !== null &&
-          (graphButton || calendarButton || notificationsButton) ? (
+          (homeButton ||
+            graphButton ||
+            calendarButton ||
+            notificationsButton) ? (
             <>
+              {homeButton && <HomeButton />}
               {graphButton && <GraphButton />}
               {calendarButton && <CalendarButton vault={vault} />}
               {notificationsButton && <NotificationsButton />}

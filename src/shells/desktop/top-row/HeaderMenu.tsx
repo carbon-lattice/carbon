@@ -44,8 +44,6 @@ const GROUPS: readonly (readonly Item[])[] = [
       label: "topRow.home",
       icon: <HomeIcon className={ICON} />,
     },
-  ],
-  [
     {
       id: "graph",
       label: "topRow.graph",
