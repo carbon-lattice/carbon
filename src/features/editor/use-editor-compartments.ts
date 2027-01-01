@@ -20,7 +20,7 @@ import {
 } from "./editor-setup";
 import { keepingPlace } from "./editor-text";
 import { useNoteChecked } from "../spelling/spelling-options";
-import { spelling } from "./spelling/spelling";
+import { showSpelling, spelling, SPELLING_OUT_MS } from "./spelling/spelling";
 import { templateFields } from "./template-fields";
 import { templatesEnabledPreference } from "../templates/template-options";
 
@@ -107,9 +107,24 @@ export function useEditorCompartments(
   }, [showFields, compartments, editor]);
 
   useEffect(() => {
-    editor.current?.dispatch({
-      effects: compartments.spelling.reconfigure(checkSpelling ? spelling : []),
-    });
+    const view = editor.current;
+    if (view === null) return;
+    if (checkSpelling) {
+      view.dispatch({
+        effects: [
+          compartments.spelling.reconfigure(spelling),
+          showSpelling.of(true),
+        ],
+      });
+      return;
+    }
+    // The waves go out first.
+    view.dispatch({ effects: showSpelling.of(false) });
+    const timer = setTimeout(
+      () => view.dispatch({ effects: compartments.spelling.reconfigure([]) }),
+      SPELLING_OUT_MS,
+    );
+    return () => clearTimeout(timer);
   }, [checkSpelling, compartments, editor]);
 
   useEffect(() => {
