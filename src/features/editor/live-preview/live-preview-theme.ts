@@ -83,33 +83,32 @@ export const livePreviewTheme = EditorView.baseTheme({
   },
   ".cm-wiki-link-separator": { color: "var(--cb-faint)" },
   // Drawn, not the box of the system: that one sits low and draws its
-  // own coarse tick. One drawing for the box and the tick, so the tick
-  // is in the middle at any zoom; whole sizes, nothing nudged, so it
-  // sits the same on every line.
+  // own coarse tick. Its edge is a border, which is kept to whole pixels:
+  // a thin line, as sharp on every line. The tick is a drawing that fills
+  // the box, so it is in the middle at any zoom.
   ".cm-task": {
     display: "inline-block",
-    width: "1em",
-    height: "1em",
+    boxSizing: "border-box",
+    width: "1.15em",
+    height: "1.15em",
+    marginRight: "0.2em",
+    border: "1px solid var(--cb-faint)",
+    borderRadius: "0.28em",
     lineHeight: "0",
     // Its middle on the middle of the lower-case letters.
-    verticalAlign: "-0.15em",
+    verticalAlign: "-0.225em",
     cursor: "pointer",
   },
   ".cm-task svg": { display: "block", width: "100%", height: "100%" },
-  ".cm-task rect": {
-    fill: "none",
-    stroke: "var(--cb-faint)",
-    strokeWidth: "1.5",
-  },
-  ".cm-task:hover rect": { stroke: "var(--cb-muted)" },
-  ".cm-task-checked rect, .cm-task-checked:hover rect": {
-    fill: "var(--cb-accent)",
-    stroke: "var(--cb-accent)",
+  ".cm-task:hover": { borderColor: "var(--cb-muted)" },
+  ".cm-task-checked, .cm-task-checked:hover": {
+    backgroundColor: "var(--cb-accent)",
+    borderColor: "var(--cb-accent)",
   },
   ".cm-task path": {
     fill: "none",
     stroke: "var(--cb-on-accent)",
-    strokeWidth: "1.75",
+    strokeWidth: "1.9",
     strokeLinecap: "round",
     strokeLinejoin: "round",
   },

@@ -43,12 +43,13 @@ class TaskWidget extends WidgetType {
     box.setAttribute("role", "checkbox");
     box.setAttribute("aria-checked", String(this.checked));
     box.setAttribute("aria-label", t("editor.taskDone"));
-    // A 16 by 16 square; the tick is drawn around its middle, (8, 8).
-    box.innerHTML =
-      '<svg viewBox="0 0 16 16" aria-hidden="true">' +
-      '<rect x="1" y="1" width="14" height="14" rx="3.5"/>' +
-      (this.checked ? '<path d="M4.6 8.3l2.3 2.3 4.5-4.9"/>' : "") +
-      "</svg>";
+    // The box is the element itself (`.cm-task`). The tick is drawn
+    // around the middle, (8, 8).
+    if (this.checked) {
+      box.innerHTML =
+        '<svg viewBox="0 0 16 16" aria-hidden="true">' +
+        '<path d="M3.5 8.3l3 3 6-6.6"/></svg>';
+    }
     // On press, not on click: the press would otherwise move the cursor
     // next to the box first, which turns it back into "[ ]". It works in
     // reading mode too: ticking a task is the one edit made while reading.
